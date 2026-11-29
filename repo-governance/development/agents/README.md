@@ -22,7 +22,8 @@ holds for how an agent works: how it plans, delegates, asks, tracks, and reviews
 - [Harness Adapters](harness-adapters.md) — generating harness-specific files from canonical artifacts
 - [Harness Adapters Modules](harness-adapters/README.md) — the one instruction body, vendor notes, and harness
   configuration and discovery
-- [Last-Resort Questions](last-resort-questions.md) — when an agent may ask the user, and how little it asks
+- [Last-Resort Questions](last-resort-questions.md) — when an agent may ask the user or hand it a step, and how little
+  it asks
 - [PR Review Agent Procedures](pr-review-agent-procedures/README.md) — the procedure moved out of the pr-review-checker
   definition to fit its word budget
 - [Planning Capabilities](planning-capabilities.md) — the planning roster a repository exposes and its uniform contract
