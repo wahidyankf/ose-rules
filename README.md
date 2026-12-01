@@ -64,6 +64,11 @@ and `pre-push` scans the pushed range for leaks. The pull-request workflow repla
 four parallel jobs that the required `quality-gate` job aggregates. `npm run check:complete` runs the whole
 `pull-request` surface locally over your change.
 
+`./rhino` is a wrapper, not the tool: it installs the release `rhino.lock` pins, verifies the published archive digest
+before extracting and the executable's reported identity before running, and refuses rather than fall back to any
+`rhino` on `PATH`. Exit `125` is the wrapper refusing; every other code is RHINO's. A correction to the pin ships as a
+new version, never an edit to what a published tag resolved to.
+
 | Check                     | Surface                      | Scope         | Command                                                             |
 | ------------------------- | ---------------------------- | ------------- | ------------------------------------------------------------------- |
 | `format-staged`           | `pre-commit`, `pull-request` | changed files | `scripts/format-staged.sh` (rewrites locally, verifies clean in CI) |
