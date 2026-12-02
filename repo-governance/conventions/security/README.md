@@ -18,7 +18,7 @@ read real values; and what leaves the repository, which no later deletion recall
 | [Environment Variable Contract](environment-variable-contract.md) | the committed key template, key naming, validation, and the secret census        |
 | [Agent Environment-File Access](agent-env-file-access.md)         | which real environment files an agent never reads, writes, or edits by any route |
 | [Private-Key and Secret Access](private-key-and-secret-access.md) | agent reads of private keys anywhere, who runs key access, and session records   |
-| [Production Data Access](production-data-access.md)               | agents never connect to production data stores; they hand a human the query      |
+| [Production Data Access](production-data-access.md)               | agents never directly access production data stores; they hand a human the query |
 | [Public Outbound Safety](public-outbound-safety.md)               | what must be screened before anything is published                               |
 
 ## Directory Map
