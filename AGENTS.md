@@ -43,8 +43,9 @@ secret-wrapper pattern.
 
 ## Production Data
 
-Never connect to a production data store, even to read; hand a human the query to run, per
-[Production Data Access](repo-governance/conventions/security/production-data-access.md).
+Never directly connect to, query, inspect, or change a production data store, even to read; hand a human the query to
+run, per [Production Data Access](repo-governance/conventions/security/production-data-access.md). This limits only
+direct agent access, not user-authorized release or deploy tooling, health probes, or local, test, and ephemeral data.
 
 ## Authoring Rules
 
