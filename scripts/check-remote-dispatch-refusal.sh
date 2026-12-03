@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the catalog's remote-dispatch placement and refusal contract (RD-A2).
+# Verify the catalog's remote-dispatch target, refusal, and placement contract (RD-A2).
 set -euo pipefail
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -8,27 +8,33 @@ module="$repo_root/repo-governance/development/workflow/resource-aware-developme
 entrypoint="$repo_root/repo-governance/development/workflow/resource-aware-development.md"
 map="$repo_root/repo-governance/development/workflow/resource-aware-development/README.md"
 
-[[ -r "$module" ]] || {
-	printf 'FAIL: remote-dispatch module is missing or unreadable\n' >&2
+failed() {
+	printf 'FAIL: %s\n' "$1" >&2
 	exit 1
 }
+# Assertions use short phrases: proseWrap reflows long lines, so a long phrase can split. Keep each under ~30 characters.
+# A line break inside a phrase counts as a space.
+requires() {
+	local text
+	text=$(tr -s '[:space:]' ' ' <"$1")
+	[[ $text == *"$2"* ]] || failed "${1#"$repo_root/"} does not state \`$2\`"
+}
 
-grep -Fq 'REMOTE_DISPATCH_HOME' "$module"
-grep -Fq 'dispatch must not happen' "$module"
-grep -Fq 'recorded' "$module"
-grep -Fq 'refusal' "$module"
-grep -Fq 'single HIPPO boundary' "$module"
-grep -Fq 'placed on the target host' "$module"
-grep -Fq 'before remote work' "$module"
-grep -Fq 'delete it last' "$module"
-grep -Fq 'no-secrets-in-tracked-files.md' "$module"
-grep -Fq 'no-machine-specific-values.md' "$module"
-grep -Fq 'public-outbound-safety.md' "$module"
-grep -Fq '004-remote-dispatch.md' "$entrypoint"
-grep -Fq 'single guard sits on the target host' "$entrypoint"
-grep -Fq '004-remote-dispatch.md' "$map"
-# Assertions use short phrases: proseWrap reflows long lines, so a long phrase can split. Keep each under ~20 characters.
-grep -Fq 'max-worktree' "$module"
-grep -Fq 'never suffices' "$module"
+[[ -r "$module" ]] || failed 'remote-dispatch module is missing or unreadable'
+
+# The environment binding is retired: targets come from the agent context listing.
+! grep -Fq 'REMOTE_DISPATCH_HOME' "$module" "$entrypoint" || failed 'the retired REMOTE_DISPATCH_HOME binding is named'
+
+# The backticks are literal Markdown.
+# shellcheck disable=SC2016
+for phrase in 'context list' '`machines`' 'context: none' 'machines: none' 'invalid' 'command is unavailable' 'must not happen' 'recorded' \
+	'refusal' 'Never dispatch to' 'non-normal' 'read normal' 'HIPPO boundary' 'placed on the target host' \
+	'before remote work' 'delete it last' 'max-worktree' 'never suffices' 'no-secrets-in-tracked-files.md' 'no-machine-specific-values.md' \
+	'public-outbound-safety.md'; do
+	requires "$module" "$phrase"
+done
+requires "$entrypoint" '004-remote-dispatch.md'
+requires "$entrypoint" 'single guard sits on the target host'
+requires "$map" '004-remote-dispatch.md'
 
 printf '%s\n' 'Remote-dispatch refusal contract: PASS'

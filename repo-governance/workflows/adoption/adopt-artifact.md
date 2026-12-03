@@ -29,7 +29,9 @@ the option and its trade-off, and must stop there.
    5. stop, and report why, if any identity, reachability, or content check is ambiguous or unverifiable.
 
 2. **Read the target repository's instructions.** Adoption is intent-first: the artifact is mapped into local ownership,
-   not pasted into place.
+   not pasted into place. A family that spans rules, configuration, and scripts may publish its own notes, such as
+   [Adopting Local Customization](../../development/agents/harness-adapters/006-adopting-local-customization.md); follow
+   them inside this sequence.
 3. **Preserve stronger local requirements.** Where the local rule is stricter, it wins. Adoption never loosens a
    repository.
 4. **Refuse contradictions rather than resolving them silently.** An artifact that conflicts with a local rule stops and

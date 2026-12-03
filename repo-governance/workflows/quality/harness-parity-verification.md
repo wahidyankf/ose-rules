@@ -13,7 +13,8 @@ when_to_use: >-
 ## Entry
 
 The repository declares at least one supported harness and a deterministic parity check, and the working tree holds a
-change that could alter what a harness reads.
+change that could alter what a harness reads. Where agent adapters are machine-local, they are generated before the run
+starts, because the check reports no missing or stale one.
 
 - `harness` (`string`, optional): one declared harness to verify. Default: every declared harness. A name the repository
   does not declare ends the run as `blocked`, because narrowing asks a smaller question, never a quieter one.
@@ -75,7 +76,8 @@ An adopter runs the deterministic check in its own pull-request gate; this workf
 
 ## What the Check Cannot Prove
 
-The check covers canonical content and the adapters generated from it. It cannot show that a vendor model follows an
+The check covers canonical content and the committed adapters generated from it. It compares no machine-local adapter,
+so it says nothing about what this machine's agent adapters hold. It cannot show that a vendor model follows an
 instruction, that a user-global plugin leaves it intact, or that a harness enforces a restriction it cannot express.
 Step 5 keeps those out of `pass`, so a parity verdict never claims anything about vendor or local state.
 

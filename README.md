@@ -37,18 +37,59 @@ boundary, a build step, or a generated intermediate in between.
 | [`.agents/skills/`](.agents/skills/README.md)   | canonical skills, one directory per skill, each with a `SKILL.md` |
 
 Beside them, [`specs/`](specs/README.md) holds the shared fixture corpora, and `scripts/` holds the repository's own
-gates.
+gates. Some of those scripts, with the example files at the root, are also tested templates that the
+[Adopting Local Customization](repo-governance/development/agents/harness-adapters/006-adopting-local-customization.md)
+module copies into another repository.
 
 Every file under those roots is authored and read directly. None of them is generated from another source, and none of
 them is nested inside a package, workspace, or app directory. A harness-specific adapter, where a harness needs one, is
 generated _from_ these roots and never becomes the thing an editor edits.
 
-`./rhino harness adapters generate` writes every adapter this repository ships, reading the canon and the five declared
-profiles in `repo-config.yml`. `./rhino harness adapters validate` decides whether what is on disk matches that model;
-the generated output is never edited directly. Command Code has 65 generated native leaf adapters with static parity
-verified; native runtime discovery and enforcement remain unverified. It reads root `AGENTS.md` and `.agents/skills/`
-natively, without a shim or skill copies. Generation and validation commands were not exercised in the earlier
-documentation pass; repository generation and static validation have since passed with RHINO v0.12.0.
+`./rhino harness adapters generate` writes every adapter, reading the canon and the six declared profiles in
+`repo-config.yml`; the generated output is never edited directly. Command Code reads root `AGENTS.md` and
+`.agents/skills/` natively, without a shim or skill copies. Native runtime discovery and enforcement are not verified by
+any gate.
+
+### Machine-Local Adapters and Files
+
+[Value Homes](repo-governance/conventions/structure/value-homes.md) says which values are committed, machine-local, or
+read from the environment.
+
+Skill adapters and `CLAUDE.md` are committed. Agent adapters are not: each machine generates them, Git ignores them, and
+each person may bind their own models. Run once after cloning:
+
+```bash
+./rhino harness adapters generate
+```
+
+After that, [`scripts/generate-local-adapters.sh`](scripts/generate-local-adapters.sh) regenerates them on its own:
+after a merge, after a branch change, during `npm install` or `npm ci`, and at session start in Claude Code, Codex,
+Command Code, Muse, OpenCode, and Pi. It never fails its caller. It does nothing in CI, waits at most 60 seconds plus 15
+seconds to stop, and otherwise prints one warning with the command to run by hand.
+
+- A new linked worktree has no hook files of its own until its first `npm ci`, which also generates. Do not count on
+  `git worktree add` itself to generate.
+- Codex, Command Code, and Pi run project hooks only in a project the user trusts, and Codex also asks the user to trust
+  each hook definition. No gate proves that an installed harness runs its session hook, and the Muse `SessionStart`
+  entry has not been checked against Muse documentation.
+- A harness may read its agent list before the hook ends, so a new adapter can first appear in the next session.
+- `git pull --rebase` runs `post-merge` only when it fast-forwards. With diverged commits it runs `post-checkout` before
+  it replays them, so run the script afterwards when a replayed commit changes an agent.
+
+To make a checkout your own:
+
+- **Override a model.** Copy [`repo-config.local.example.yml`](repo-config.local.example.yml) to
+  `repo-config.local.yml`, edit the copy, and generate again.
+- **Describe this machine.** Copy [`agent-context.local.example.yml`](agent-context.local.example.yml) to
+  `agent-context.local.yml`, edit the copy, and check it with `./rhino context list`.
+- **Keep both private.** Git ignores them, and the staged-path guard refuses one in the Git index, in the `pre-commit`
+  hook and in the pull-request gate. Keep them writable by their owner only. A linked worktree without its own copy
+  reads the primary checkout's.
+- **After a pull.** The first pull past the commit that untracked the adapters deletes them from that clone; generate
+  again.
+
+`./rhino harness adapters validate` compares the committed adapters, checks both examples, and reports a tracked adapter
+and a tracked override or context file. It does not report a missing or stale machine-local adapter.
 
 ## Harness Capture
 
@@ -59,10 +100,10 @@ configuration, not in this repository, so nothing here forwards hook payloads. U
 ## Gate Inventory
 
 `repo-config.yml` declares every gate once, and `./rhino gate run --surface <surface>` dispatches it. The hooks hold
-only the work that must run on the author's machine: `pre-commit` rewrites staged files, `commit-msg` lints the message,
-and `pre-push` scans the pushed range for leaks. The pull-request workflow replays those and runs every other check as
-four parallel jobs that the required `quality-gate` job aggregates. `npm run check:complete` runs the whole
-`pull-request` surface locally over your change.
+only the work that must run on the author's machine: `pre-commit` rewrites staged files and then refuses a forbidden
+path in the Git index, `commit-msg` lints the message, and `pre-push` scans the pushed range for leaks. The pull-request
+workflow replays those and runs every other check as four parallel jobs that the required `quality-gate` job aggregates.
+`npm run check:complete` runs the whole `pull-request` surface locally over your change.
 
 `./rhino` is a wrapper, not the tool: it installs the release `rhino.lock` pins, verifies the published archive digest
 before extracting and the executable's reported identity before running, and refuses rather than fall back to any
@@ -72,6 +113,7 @@ new version, never an edit to what a published tag resolved to.
 | Check                     | Surface                      | Scope         | Command                                                             |
 | ------------------------- | ---------------------------- | ------------- | ------------------------------------------------------------------- |
 | `format-staged`           | `pre-commit`, `pull-request` | changed files | `scripts/format-staged.sh` (rewrites locally, verifies clean in CI) |
+| `staged-environment`      | `pre-commit`, `pull-request` | git index     | `scripts/check-tracked-paths.sh`                                    |
 | `commit-message`          | `commit-msg`, `pull-request` | commit        | `scripts/check-commit-message.sh`                                   |
 | `commit-history`          | `pull-request`               | commit range  | `scripts/check-commit-range.sh <base> <head>`                       |
 | `public-safety-range`     | `pre-push`, `pull-request`   | commit range  | `scripts/public-safety/check.sh`                                    |
@@ -85,7 +127,7 @@ new version, never an edit to what a published tag resolved to.
 | `quality-gates`           | `pull-request`               | global        | `./rhino governance quality-gates validate`                         |
 | `internal-links`          | `pull-request`               | global        | `./rhino md internal-link validate`                                 |
 | `mermaid`                 | `pull-request`               | global        | `./rhino md mermaid validate`                                       |
-| `remote-dispatch-refusal` | `pull-request`               | global        | `scripts/check-remote-dispatch-refusal.sh`                          |
+| `remote-dispatch-refusal` | `pull-request`               | global        | `scripts/check-remote-dispatch-refusal.sh` and its test             |
 | `harness-adapters`        | `pull-request`               | global        | `./rhino harness adapters validate` and the hook tests              |
 | `hippo-consumer`          | `pull-request`               | global        | `scripts/check-hippo-consumer.sh`                                   |
 | `shell-lint`              | `pull-request`               | global        | `scripts/check-shell-lint.sh` (ShellCheck at warning severity)      |

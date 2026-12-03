@@ -17,4 +17,4 @@ Read the [resource rule](../resource-aware-development.md), then the companion t
 - [Unadmitted Tool Runs](002-unadmitted-tool-runs.md) — allowed spellings, denied ones, and the residual gap.
 - [Resource Tiers](003-resource-tiers.md) — the tiers as reservations, their failure modes, the optional settings, and
   enforcement.
-- [Remote Dispatch](004-remote-dispatch.md) — binding, lifecycle, and confidentiality.
+- [Remote Dispatch](004-remote-dispatch.md) — targets, lifecycle, and confidentiality.

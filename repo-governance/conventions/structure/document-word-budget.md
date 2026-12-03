@@ -37,6 +37,9 @@ shell count is only an estimate.
 | a warning band    | none; closed only by relocation; or prompting a simplification or split | relocation-only blocks trimming back under the band; a prompt trusts the author; no band fails first     |
 | excluded trees    | exclude records sized by what they must say, or include them            | exclusion keeps a delivery record whole; inclusion catches a plan grown too large to follow              |
 
+The catalog's recommended default is one ceiling of 1000 words, counted as whitespace-separated tokens, for every
+governance document and root instruction file.
+
 When two surface classes match one file, the later declaration decides, so a narrower class is declared after any
 broader one it overlaps, and reordering declarations is a policy change. An excluded tree is outside the gate, not
 outside [Minimal Sufficiency](../../principles/minimal-sufficiency.md).

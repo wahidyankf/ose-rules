@@ -186,7 +186,7 @@ jobs:
           export PATH="${GITHUB_WORKSPACE}/node_modules/.bin:${PATH}"
           ./rhino gate run --surface pull-request \
             --entry remote-dispatch-refusal --entry harness-adapters \
-            --entry hippo-consumer --entry shell-lint \
+            --entry hippo-consumer --entry shell-lint --entry staged-environment \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   # The single required status check. A job that was skipped or cancelled is not

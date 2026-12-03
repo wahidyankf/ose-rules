@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # What runs here is declared in `repo-config.yml` and dispatched, not copied. The
-# surface holds staged-file formatting only (C6): the formatter rewrites the
-# staged files and restages them. Every check, test, and scan runs at the
-# pull-request surface, so a commit never waits on them.
+# surface holds staged-file formatting, which rewrites and restages the staged
+# files, and then the one staged-path guard, which refuses a forbidden staged
+# path such as a force-added machine-local file (C6). Every other check, test,
+# and scan runs at the pull-request surface, so a commit never waits on them.
 set -euo pipefail
 
 # Husky puts the relative `node_modules/.bin` on PATH. The formatter runs in a

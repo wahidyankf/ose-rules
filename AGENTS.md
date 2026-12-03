@@ -30,6 +30,12 @@ parity group, or shared release; members version, gate, and release independentl
 - **Publish through `main` only.** Do not create a repository version tag or GitHub Release. An adopter resolves the
   published `main` head to a full commit SHA, and published history is never rewritten.
 
+## Local Context
+
+When a task needs a path outside this checkout or another machine, run `./rhino context list` per
+[Use Local Context](repo-governance/workflows/maintenance/use-local-context.md) instead of guessing. Local files and
+agent adapters stay untracked, per [Value Homes](repo-governance/conventions/structure/value-homes.md).
+
 ## Public Safety
 
 All file content, names, commits, branches, pull-request text, and published logs are outbound.
@@ -51,7 +57,7 @@ direct agent access, not user-authorized release or deploy tooling, health probe
 
 - Every governed document declares `description` and `when_to_use` in frontmatter; skills and agents declare more, per
   [artifact-metadata.md](repo-governance/conventions/structure/artifact-metadata.md).
-- `AGENTS.md`, any root instruction shim a harness requires, and each `repo-governance/**/*.md` file hold **750 words**
+- `AGENTS.md`, any root instruction shim a harness requires, and each `repo-governance/**/*.md` file hold **1000 words**
   at most. An oversized document splits into an entrypoint plus ordered companion modules in a sibling directory named
   exactly after it.
 - Names are lowercase kebab-case. See [file-naming.md](repo-governance/conventions/structure/file-naming.md).
@@ -96,6 +102,6 @@ builds no command-line product.
 `./rhino` is a pinned wrapper; [README.md](README.md#gate-inventory) holds how it verifies and when it refuses.
 
 Delivery worktrees live only at `{repository location}/worktrees/<task>`; sibling `*-worktrees/` directories are
-forbidden. Delivery is worktree to pull request to merge, then cleanup. Hooks hold only staged-file formatting at
-commit, the commit-message lint, and the leak scan at push; the pull-request workflow runs every other check and ends in
-the required `quality-gate` check.
+forbidden. Delivery is worktree to pull request to merge, then cleanup. Hooks hold only staged-file formatting and the
+staged-path guard at commit, the commit-message lint, and the leak scan at push; the pull-request workflow runs every
+other check and ends in the required `quality-gate` check.
