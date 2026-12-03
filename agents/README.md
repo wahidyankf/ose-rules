@@ -10,8 +10,8 @@ when_to_use: >-
 
 Agent definitions in their canonical, harness-neutral form. One Markdown file per agent.
 
-Each declares what it needs and must not do in this repository's vocabulary; a harness adapter translates that. A human
-edits the canonical file, and an adapter is generated from it, never edited in place.
+Each declares its needs in this repository's vocabulary; a human edits the canonical file, and adapters are generated
+from it, never edited in place.
 
 ## Directory Map
 
@@ -37,6 +37,7 @@ edits the canonical file, and an adapter is generated from it, never edited in p
 - [plan-checker](plan-checker.md) — auditing a plan draft against the plan specification
 - [plan-execution-checker](plan-execution-checker.md) — auditing finished plan execution before archival
 - [plan-fixer](plan-fixer.md) — repairing the rows of a frozen plan ledger through Plan Propagation
+- [plan-leg-executor](plan-leg-executor.md) — executing one plan delivery unit to READY
 - [plan-maker](plan-maker.md) — authoring a formal plan through both decision gates
 - [pr-review-checker](pr-review-checker.md) — coordinating one review pass and publishing its single consolidated review
 - [pr-review-docs-checker](pr-review-docs-checker.md) — reviewing a change's documentation for completeness and drift
