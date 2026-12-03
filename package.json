@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && bash scripts/generate-local-adapters.sh",
     "format": "prettier --write .",
     "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- ./scripts/check-hippo-consumer.sh",
     "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- ./scripts/check-complete.sh"

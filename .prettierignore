@@ -5,16 +5,13 @@ worktrees/
 # Formatting it would change bytes that other repositories verify by digest.
 specs/fixtures/
 
-# Rhino owns these adapter bytes. Formatting generated outputs would make them
-# diverge from the canonical `.agents/` source; regenerate them instead.
+# Rhino owns these generated adapter bytes. Formatting them would diverge from the
+# canonical `agents/` and `.agents/skills/` sources; regenerate them instead. The
+# agent adapters are machine-local and ignored by Git; the skill adapters are not.
 .claude/agents/
 .claude/skills/
 .codex/agents/
 .opencode/agents/
 .commandcode/agents/
-
-# Rhino owns these generated adapter bytes; formatting them would diverge from
-# the canonical `agents/` source.
-.agents/agents/*/AGENT.md
-.agents/agents/catalog.json
-.agents/agents/provenance.json
+.pi/agents/
+.agents/agents/
