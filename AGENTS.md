@@ -41,6 +41,12 @@ meaning.
 See [Agent Environment-File Access](repo-governance/conventions/security/agent-env-file-access.md) for the portable
 secret-wrapper pattern.
 
+## Production Data
+
+Never directly connect to, query, inspect, or change a production data store, even to read; hand a human the query to
+run, per [Production Data Access](repo-governance/conventions/security/production-data-access.md). This limits only
+direct agent access, not user-authorized release or deploy tooling, health probes, or local, test, and ephemeral data.
+
 ## Authoring Rules
 
 - Every governed document declares `description` and `when_to_use` in frontmatter; skills and agents declare more, per
@@ -87,10 +93,7 @@ surface here — wrappers, hooks, shipped scripts — sits at the floor tier of 
 [Command-Line Interface](repo-governance/conventions/structure/command-line-interface.md) convention; this repository
 builds no command-line product.
 
-`./rhino` is a wrapper, not the tool: it installs the release `rhino.lock` pins, verifies the published archive digest
-before extracting and the executable's reported identity before running, and refuses rather than fall back to any
-`rhino` on `PATH`. Exit `125` is the wrapper refusing; every other code is RHINO's. A correction to the pin ships as a
-new version, never an edit to what a published tag resolved to.
+`./rhino` is a pinned wrapper; [README.md](README.md#gate-inventory) holds how it verifies and when it refuses.
 
 Delivery worktrees live only at `{repository location}/worktrees/<task>`; sibling `*-worktrees/` directories are
 forbidden. Delivery is worktree to pull request to merge, then cleanup. Hooks hold only staged-file formatting at
