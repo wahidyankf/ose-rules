@@ -66,8 +66,9 @@ repository. It does not apply to:
 
 ## Where It Is Already Applied
 
-[Harness Adapters](../../agents/harness-adapters.md) generates each harness file from its canonical artifact and
-verifies it by regeneration. [Gate Entries](../../../conventions/structure/repository-configuration/002-gate-entries.md)
-has hooks dispatch the declared gate list rather than transcribe it.
+[Harness Adapters](../../agents/harness-adapters.md) generates each harness file from its canonical artifact, verifies
+each committed one by regeneration, and keeps machine-local ones out of history.
+[Gate Entries](../../../conventions/structure/repository-configuration/002-gate-entries.md) has hooks dispatch the
+declared gate list rather than transcribe it.
 
 An adopter enforces the validation step in its own gate.

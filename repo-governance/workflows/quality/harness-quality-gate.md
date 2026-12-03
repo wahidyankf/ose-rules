@@ -39,9 +39,11 @@ The checker reports none of these properties. The entry and exit checks run thei
 
 | Property                                   | Owned by                 | This catalog runs                 |
 | ------------------------------------------ | ------------------------ | --------------------------------- |
-| Adapters match their canonical definitions | the adapter validator    | `rhino harness adapters validate` |
+| Committed adapters match their definitions | the adapter validator    | `rhino harness adapters validate` |
 | Canonical agent and skill front matter     | the metadata validator   | `rhino metadata validate`         |
 | Markdown formatting                        | the formatter and linter | `prettier`, `markdownlint-cli2`   |
+
+Machine-local agent adapters are generated before the subject is frozen, and the validator does not compare them.
 
 A red adapter validator is a red entry check, repaired at its cause before cycle 1, never a finding. An adopting
 repository replaces the last column with the tools its declared gate runs.

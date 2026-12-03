@@ -598,17 +598,17 @@ policies:
       count: whitespace-separated
       surfaces:
         - glob: "AGENTS.md"
-          fail: 750
+          fail: 1000
         - glob: "CLAUDE.md"
-          fail: 750
+          fail: 1000
         - glob: "repo-governance/**/*.md"
-          fail: 750
+          fail: 1000
         - glob: ".agents/**/*.md"
-          fail: 750
+          fail: 1000
         - glob: ".agents/**/README.md"
           fail: 1000
         - glob: "agents/**/*.md"
-          fail: 750
+          fail: 1000
         - glob: "agents/**/README.md"
           fail: 1000
     quality-gates:

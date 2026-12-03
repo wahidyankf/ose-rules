@@ -30,6 +30,8 @@ before opening it and a validator can check that prediction mechanically.
 | [Documentation Architecture](documentation-architecture.md) | where documentation lives and the one mode each page serves                              |
 | [Governance Layers](governance-layers.md)                   | what each governance level answers and which wins a conflict                             |
 | [Licensing](licensing.md)                                   | the root licensing model, exceptions, and dependency-license decisions                   |
+| [Local Agent Context](local-agent-context.md)               | one machine's places and dispatch targets, ignored and read through a listing            |
+| [Local Configuration](local-configuration.md)               | what an ignored per-person override may change                                           |
 | [Monorepo Layout](monorepo-layout.md)                       | dependency direction and project boundaries inside a monorepo                            |
 | [Principle Traceability](principle-traceability.md)         | how each rule traces to the principles it implements                                     |
 | [Project READMEs](project-readmes.md)                       | what a project's root README covers and leaves to its specification                      |
@@ -37,6 +39,7 @@ before opening it and a validator can check that prediction mechanically.
 | [Specification Tree](specification-tree.md)                 | one specification corpus per logical owner, fully specified for Gherkin, C4, and OpenAPI |
 | [Stack Packs](stack-packs.md)                               | stack standard and skill paths, stack IDs, the inventory, and the repository adapter     |
 | [Temporary Files](temporary-files.md)                       | where scratch files and reports go, and their naming and writing                         |
+| [Value Homes](value-homes.md)                               | whether a value is committed, machine-local, or from the environment                     |
 | [Workflow Pattern](workflow-pattern.md)                     | the contract, steps, checkpoints, and composition of a workflow document                 |
 
 ## Directory Map
@@ -71,6 +74,8 @@ before opening it and a validator can check that prediction mechanically.
 - [Governance Layers](governance-layers.md)
 - [Licensing](licensing.md)
 - [Licensing Modules](licensing/README.md) — the repository licensing model and dependency-license decisions
+- [Local Agent Context](local-agent-context.md)
+- [Local Configuration](local-configuration.md)
 - [Monorepo Layout](monorepo-layout.md)
 - [Principle Traceability](principle-traceability.md)
 - [Project READMEs](project-readmes.md)
@@ -79,6 +84,7 @@ before opening it and a validator can check that prediction mechanically.
 - [Stack Packs](stack-packs.md)
 - [Stack Packs Modules](stack-packs/README.md) — the repository adapter template and inventory extension
 - [Temporary Files](temporary-files.md)
+- [Value Homes](value-homes.md)
 - [Workflow Pattern](workflow-pattern.md)
 - [Workflow Pattern Modules](workflow-pattern/README.md) — document contract, steps and state, checkpoints, composition,
   and execution

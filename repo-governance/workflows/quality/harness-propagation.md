@@ -59,7 +59,8 @@ a restriction, or excludes a path to reach a clean result.
 
 Outputs: `status` (`enum`: `no-change`, `landed`, `partial`, `input-changed`) and the ledger, each row with its status
 and evidence. The caller [lands](../../conventions/structure/plans/009-portability.md#what-landed-means) the repairs
-with the regenerated adapters. A rerun on unchanged inputs changes nothing.
+with the regenerated committed adapters; machine-local ones are regenerated and never committed. A rerun on unchanged
+inputs changes nothing.
 
 ## Example Usage
 

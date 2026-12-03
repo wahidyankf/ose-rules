@@ -2,10 +2,10 @@
 name: maintenance
 description: >-
   Indexes the workflows that keep a repository clean, current, and releasable: artifact clean-up, dependency bumps,
-  release cuts, and rules grooming.
+  release cuts, and rules grooming, plus reading this machine's local context.
 when_to_use: >-
   Use after finishing a task, plan, or investigation that created scratch files, branches, or worktrees, when planning
-  dependency bumps or a release, or when sweeping rules for reductions.
+  dependency bumps or a release, when sweeping rules for reductions, or when a task needs another place or machine.
 ---
 
 # Maintenance Workflows
@@ -15,7 +15,8 @@ work is happening. All of it is a mistake once the work is done.
 
 A repository also drifts while nobody works in it: dependencies age, releases wait, and rules pile up copies. The rest
 of these workflows keep it current, releasable, and governed by rules written in one place. The propagations that write
-rules and documents sit in [`quality/`](../quality/README.md), beside the gates that judge them.
+rules and documents sit in [`quality/`](../quality/README.md), beside the gates that judge them. Work that reaches
+outside the checkout starts from this machine's declared context.
 
 ## Directory Map
 
@@ -24,3 +25,4 @@ rules and documents sit in [`quality/`](../quality/README.md), beside the gates 
 - [Dependency Bump Planning](dependency-bump-planning.md)
 - [Release Cut](release-cut.md)
 - [Rules Grooming](rules-grooming.md)
+- [Use Local Context](use-local-context.md)
