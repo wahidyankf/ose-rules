@@ -16,5 +16,6 @@ when_to_use: >-
   `muse` profile's tier mapping of the canonical `tier`, or from this machine's local override, never authored content.
 - [`agent-policy.json`](agent-policy.json) declares protected and permitted paths for the repository-owned
   [`agent-policy-hook.sh`](../scripts/agent-policy-hook.sh). Pi reaches the same hook through
-  [`.pi/extensions/agent-policy.js`](../.pi/extensions/agent-policy.js). Security and resource obligations remain in
-  governance.
+  [`.pi/extensions/agent-policy.js`](../.pi/extensions/agent-policy.js), and OpenCode through
+  [`.opencode/plugins/agent-policy.ts`](../.opencode/plugins/agent-policy.ts). Security and resource obligations remain
+  in governance.

@@ -994,8 +994,9 @@ gates:
           - literal:
               "./rhino harness adapters validate && bash scripts/check-tracked-paths.test.sh && bash
               scripts/generate-local-adapters.test.sh && bash scripts/pi-agent-policy.test.sh && bash
-              .commandcode/hooks/agent-policy-selector.test.sh && bash .commandcode/hooks/git-fixture-isolation.test.sh
-              && bash scripts/agent-hippo-guard.test.sh && exec bash .muse/hooks/run-policy-hook.test.sh"
+              scripts/opencode-agent-policy.test.sh && bash .commandcode/hooks/agent-policy-selector.test.sh && bash
+              .commandcode/hooks/git-fixture-isolation.test.sh && bash scripts/agent-hippo-guard.test.sh && exec bash
+              .muse/hooks/run-policy-hook.test.sh"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
