@@ -86,7 +86,8 @@ allows 'ordinary files whose names only mention a protected folder'
 for path in .env apps/web/.env.production apps/web/.env.example.local apps/.env.example/.env repo-config.local.yml nested/agent-context.local.yml \
 	.claude/agents/a.md .codex/agents/a.toml .opencode/agents/a.md .commandcode/agents/a.md .pi/agents/a.md \
 	.agents/agents/a/AGENT.md secrets/token apps/web/secrets/key credentials/key apps/web/credentials/deep/key \
-	secrets/.env.example apps/web/credentials/.env.example; do
+	secrets/.env.example apps/web/credentials/.env.example \
+	Secrets/.env.example apps/web/CREDENTIALS/.env.example; do
 	reset_fixture
 	commit_paths "$path"
 	refuses "$path committed, nothing staged" "$path"
