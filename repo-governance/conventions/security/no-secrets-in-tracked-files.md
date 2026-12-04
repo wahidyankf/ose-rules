@@ -76,4 +76,5 @@ Agent tools must not directly read, write, or edit `.env*` files, except `.env.e
 [`.agents/agent-policy.json`](../../../.agents/agent-policy.json) declares the path patterns for
 `scripts/agent-policy-hook.sh`; the tracked `.serena/project.yml` excludes the same paths from semantic indexing. Claude
 Code, OpenCode, and Command Code native bindings enforce their own physical checkout; neutral routing covers
-cross-repository operations. Compute-admission exemptions do not waive these restrictions.
+cross-repository operations. A binding is named here only where a tracked hook or plugin invokes the endpoint.
+Compute-admission exemptions do not waive these restrictions.

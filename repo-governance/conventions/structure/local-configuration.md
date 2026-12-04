@@ -58,7 +58,7 @@ serves every worktree. The tool refuses a primary file that another user owns or
 key and never the value.
 
 A tool with its own ignored local file, such as a resource policy, follows the same shape: a tracked example, an ignore
-entry, and no secret.
+entry, a staged-path guard entry for the root and nested paths, and no secret.
 
 ## Scope
 

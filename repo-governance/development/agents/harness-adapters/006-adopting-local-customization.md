@@ -55,11 +55,27 @@ Configuration is copied by meaning, not by file: `harness.machine-local`, `conte
 guard and its gate entry from `repo-config.yml`, the `.gitignore` blocks, and the formatter and linter ignores. The
 guard allows only exact paths in `allowed`; its script also allows the `.env.example` template beside each consumer.
 
+Beside the environment, secret, local-file, and adapter-folder patterns, the template list refuses these, each at the
+root and nested:
+
+- `hippo.local.json`
+- `.claude/settings.local.json`
+- `.commandcode/settings.local.json`
+- `.commandcode/taste/**`
+- `.serena/**`, with the tracked `.serena/project.yml` and `.serena/README.md` named in `allowed`
+- `.rhino-adapter-transaction-*/**`
+
+Check the guard list against the target's own documents and tools, per
+[Machine-Local Agent Adapters](003-machine-local-agent-adapters.md#what-the-repository-declares): add each local path
+they call refused, and name in `allowed` each tracked file a pattern would match. Keep a policy-endpoint claim in a
+copied document only for a binding whose tracked hook, plugin, or extension in the target invokes it. A session-start
+entry that only generates adapters is not such a binding.
+
 ## Order
 
 1. Pin a generator release that supports machine-local adapters, and change the configuration, ignore entries, examples,
    and index removal in one commit, per [Machine-Local Agent Adapters](003-machine-local-agent-adapters.md).
-2. Add the generation script test-first, then its hooks.
+2. Add the generation script test-first, then its hooks, each of which skips a revision without the script.
 3. Add the Pi extension where the target supports Pi and has a policy endpoint. Without one, report the gap instead of
    adding a second policy. First make Git ignore every path that policy protects, per
    [Pi Policy Extension](005-pi-policy-extension.md#precondition-git-ignores-every-protected-path).
@@ -71,6 +87,7 @@ per [Value Homes](../../../conventions/structure/value-homes.md), and tell the u
 ## Proof
 
 From a fresh clone with made-up local files: the validators pass; generation leaves `git status` clean; an override
-changes each supported profile's adapter and nothing becomes tracked; a forced add of a local file is refused at commit,
-and one committed anyway fails the pull-request gate; a linked worktree reads the primary checkout's local files; and
-the context listing prints them. Then run the target's gates, and record which harness hooks no live session has proven.
+changes each supported profile's adapter and nothing becomes tracked; a forced add of each guarded local path is refused
+at commit, and one committed anyway fails the pull-request gate; a linked worktree reads the primary checkout's local
+files; adding a worktree of a revision made before the adoption exits `0`; and the context listing prints them. Then run
+the target's gates, and record which harness hooks no live session has proven.
