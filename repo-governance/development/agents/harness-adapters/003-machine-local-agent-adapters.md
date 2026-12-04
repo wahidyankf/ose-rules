@@ -25,8 +25,11 @@ them in a fresh clone.
    supported.
 4. **Ignore entries** for every agent-adapter folder, the generator's transaction folders, and the local files. Never
    ignore a folder that also holds canonical sources.
-5. **A staged-path guard** over the same paths, before a commit and in the pull-request gate. It judges every path in
-   the Git index, per
+5. **A staged-path guard** over every machine-local path the documents call refused, before a commit and in the
+   pull-request gate: the adapter folders where generation writes them; and, at the root and nested, the transaction
+   folders, the local override and context files, a tool's own local file, and a harness's personal settings and state.
+   It never refuses a file the repository already tracks: `allowed` names each one a pattern would match. It judges
+   every path in the Git index, per
    [Surface Placement](../../quality/checks/test-and-gate-contract/002-surface-placement.md#c6-what-each-surface-holds):
    a pull-request checkout stages nothing.
 
