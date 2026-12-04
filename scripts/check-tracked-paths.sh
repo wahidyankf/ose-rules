@@ -24,7 +24,7 @@ done < <(git rev-parse --local-env-vars)
 # `allowed` takes exact paths only, so the one template each consumer may keep leaves the copy first. A template in a
 # protected folder stays, as the agent policy protects the whole folder.
 GIT_INDEX_FILE="$scratch/index" git ls-files -z -- ':(glob)**/.env.example' \
-	':(exclude,glob)**/secrets/**' ':(exclude,glob)**/credentials/**' |
+	':(exclude,glob,icase)**/secrets/**' ':(exclude,glob,icase)**/credentials/**' |
 	GIT_INDEX_FILE="$scratch/index" git update-index -z --force-remove --stdin
 git init -q "$scratch/empty"
 
