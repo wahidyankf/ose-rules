@@ -24,10 +24,10 @@ to the same text and nothing else.
 ## Repository Policy and Shared Integrations
 
 User-global approvals and shared integrations do not relocate repository compute admission, protected-path policy,
-quality gates, or Git obligations. Claude Code, OpenCode, and Command Code native bindings invoke the repository-owned
-endpoint for their physical checkout; a neutral global adapter routes a different destination without duplicating policy
-evaluation or containing those policies. A document states that a harness binding invokes the endpoint only where a
-hook, plugin, or extension tracked in the repository does so.
+quality gates, or Git obligations. Claude Code, OpenCode, Command Code, Muse, and Pi native bindings invoke the
+repository-owned endpoint for their physical checkout; a neutral global adapter routes a different destination without
+duplicating policy evaluation or containing those policies. A document states that a harness binding invokes the
+endpoint only where a hook, plugin, or extension tracked in the repository does so.
 
 The Claude Code and Command Code Serena proxy activates the physical checkout and requires successful recovery after
 activation failure. Tracked project configuration excludes protected indexing paths; caches and local state stay
@@ -64,7 +64,8 @@ recorded substitute reads as enforcement to everyone who did not read the record
 A profile whose native subagents cannot dispatch explicitly selects only canonical leaf agents. Any role declaring
 `subagent` or nonempty `dispatches` is read completely in the main session and coordinated there under its named
 dispatch allowlist. This is the exception to one native adapter per canonical role: native leaves cannot perform nested
-dispatch. The local main-session role is `swe-orchestrator`; adopters record their own roles in their harness contract.
+dispatch. The local main-session roles are `swe-orchestrator` and `plan-leg-executor`; adopters record their own roles
+in their harness contract.
 
 For a session-inheriting profile, commit no tier mapping and no model, featureModels, effort, or reasoningEffort pin in
 adapters, settings, shared global sources, or smoke commands. The active session supplies the model; omitted reasoning
