@@ -4,7 +4,8 @@ description: >-
   Removes the scratch files, reports, branches, and worktrees a task created, proves them gone, and reconciles the
   default branch, retaining with reasons what it cannot safely remove.
 when_to_use: >-
-  Use after finishing any task, plan, or investigation that produced artifacts the repository should not keep.
+  Use after finishing any task, plan, or investigation that produced artifacts the repository should not keep, and
+  immediately after a delivery lands on the default branch.
 ---
 
 # Dev Artifact Clean-Up
@@ -17,6 +18,14 @@ Finished means [landed](../../conventions/structure/plans/009-portability.md#wha
 abandoned: never between units sharing a worktree, except on a remote host
 ([Remote Dispatch](../../development/workflow/resource-aware-development/004-remote-dispatch.md)), never as a periodic
 sweep.
+
+A delivery landing on the default branch also starts this workflow, immediately and in the same session: whoever merged
+the pull request into `origin/main`, pushed to `origin/main`, or committed to local `main` runs it for exactly the
+artifacts that delivery created — the task worktree and branch, the regenerable build output and build cache it
+produced, and its `local-tmp/` scratch — before starting other work. Leaving the delivery's worktree in place while the
+next unit starts, or waiting until a session ends, violates this rule; step 5's re-listing is what shows it was
+followed. This trigger is enforced by instruction alone, with no deterministic check: only the delivering actor can
+prove which artifacts the delivery created.
 
 - `integration` (`enum`: `pull-request`, `local-main`; required): the adopter's integration path. `pull-request`
   isolates each task, reviews its head, and leaves worktrees and branches step 3 guards; `local-main` leaves only files
