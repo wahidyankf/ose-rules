@@ -5,6 +5,8 @@
     "checkJs": true,
     "noEmit": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "target": "ES2023",
@@ -14,5 +16,5 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*"]
+  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*", "commitlint.config.mjs"]
 }

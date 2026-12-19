@@ -24,6 +24,7 @@
     "markdownlint-cli2": "^0.23.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009"
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2"
   }
 }
