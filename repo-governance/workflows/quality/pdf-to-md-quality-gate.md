@@ -40,11 +40,11 @@ judgement applies.
 
 The checker reports none of these; entry and exit checks run their owners instead.
 
-| Property                                     | Owned by                 | This catalog runs               |
-| -------------------------------------------- | ------------------------ | ------------------------------- |
-| Markdown formatting and lint                 | the formatter and linter | `prettier`, `markdownlint-cli2` |
-| File names                                   | the file-name validator  | none                            |
-| Diagram accessibility, palette, label length | the diagram validator    | none                            |
+| Property                                     | Owned by                 | This catalog runs            |
+| -------------------------------------------- | ------------------------ | ---------------------------- |
+| Markdown formatting and lint                 | the formatter and linter | `oxfmt`, `markdownlint-cli2` |
+| File names                                   | the file-name validator  | none                         |
+| Diagram accessibility, palette, label length | the diagram validator    | none                         |
 
 An adopter replaces the last column with its declared gate's tools. Fidelity is never delegated: no generic check reads
 the PDF. Whether a diagram parses is judged unless the declared gate parses diagrams.

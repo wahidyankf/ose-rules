@@ -81,9 +81,9 @@ linting, which would break the digest another repository checks.
 ## Gates
 
 ```bash
-npm install          # once
-npm run check:complete   # the pull-request surface over your change
-npm run format       # rewrite what the format gate would reject
+pnpm install         # once
+pnpm run check:complete  # the pull-request surface over your change
+pnpm run format       # rewrite what the format gate would reject
 ```
 
 Compute-bearing scripts carry the checksum-pinned `./hippo` guard; invoke them directly, never double-wrapped. Inspect

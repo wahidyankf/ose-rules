@@ -26,6 +26,6 @@ in [React Standards](../react-standards.md).
 
 ## Illustrative Example
 
-As an illustration only: `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y` carry the lint rules; Testing Library
-with `user-event` gives role queries and user events; TanStack Query or SWR is a query cache; Zustand is a store;
-DOMPurify sanitises raw HTML; and `vitest-axe` runs the accessibility check.
+As an illustration only: oxlint's React and `jsx-a11y` rules carry the lint rules; Testing Library with `user-event`
+gives role queries and user events; TanStack Query or SWR is a query cache; Zustand is a store; DOMPurify sanitises raw
+HTML; and `vitest-axe` runs the accessibility check.

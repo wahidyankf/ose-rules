@@ -120,7 +120,7 @@ new version, never an edit to what a published tag resolved to.
 | `public-safety-message`   | `pull-request`               | commit range  | `scripts/public-safety/check.sh`                                    |
 | `public-safety-tree`      | `pull-request`               | global        | `scripts/public-safety/check.sh`                                    |
 | `public-safety-tests`     | `pull-request`               | global        | `scripts/public-safety/tests/run.sh`                                |
-| `markdown-format`         | `pull-request`               | global        | `prettier --check .`                                                |
+| `markdown-format`         | `pull-request`               | global        | `pnpm exec oxfmt --check .`                                         |
 | `markdown-lint`           | `pull-request`               | global        | `markdownlint-cli2`                                                 |
 | `artifact-metadata`       | `pull-request`               | global        | `./rhino metadata validate`                                         |
 | `word-budget`             | `pull-request`               | global        | `./rhino governance word-budget validate`                           |
@@ -137,8 +137,8 @@ index, registry, and harness-parity checks read the whole tree. The repository h
 integration, or end-to-end tests, no behaviour corpus, and no coverage floor, and no network denial applies. That
 exemption follows the maintainer's decision D19 on the standard for tests and gates: a Markdown catalog is exempt from
 behaviour-driven development, unit tests, and coverage, and still runs the document checks and the leak scan in its
-pull-request gate. Markdown line length (`MD013`) stays disabled by the catalog's own decision; Prettier wraps prose at
-120 columns instead.
+pull-request gate. Markdown line length (`MD013`) stays disabled by the catalog's own decision; oxfmt wraps prose at 120
+columns instead.
 
 ## Adoption
 

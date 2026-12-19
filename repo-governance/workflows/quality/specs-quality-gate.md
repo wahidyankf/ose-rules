@@ -38,7 +38,7 @@ The checker reports none of these properties. The entry and exit checks run thei
 | Index existence, file counts, scenario count | the specification validator | none                               |
 | Scenario syntax                              | the Gherkin linter          | none                               |
 | Scenarios pass against the implementation    | the test suites             | none; the catalog ships no product |
-| Markdown formatting                          | the formatter and linter    | `prettier`, `markdownlint-cli2`    |
+| Markdown formatting                          | the formatter and linter    | `oxfmt`, `markdownlint-cli2`       |
 | Internal links resolve                       | the link validator          | `rhino md internal-link validate`  |
 
 An adopting repository replaces the last column with the tools its declared gate runs. A property no tool of its own

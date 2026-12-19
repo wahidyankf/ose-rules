@@ -24,7 +24,7 @@ was; nothing restores the readability of an unwrapped paragraph in a terminal.
 
 ## The Formatter Owns the Wrap
 
-With Prettier the rule is two settings:
+With oxfmt the rule is two settings:
 
 ```json
 {

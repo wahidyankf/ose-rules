@@ -38,7 +38,7 @@ The checker reports none of these properties. The entry and exit checks run thei
 | ------------------------------------------- | ------------------------------- | ---------------------------------- |
 | What each declared check proves             | that check, run by hook or host | every `repo-config.yml` gate entry |
 | A hook runs the declared registry, in order | the gate runner                 | `rhino gate run --surface <hook>`  |
-| Markdown formatting                         | the formatter and linter        | `prettier`, `markdownlint-cli2`    |
+| Markdown formatting                         | the formatter and linter        | `oxfmt`, `markdownlint-cli2`       |
 
 The checker audits how checks are declared and wired, and never reruns or imitates them. Evidence that a delegated check
 passed on the current revision is consumed as it stands; missing or stale evidence stays `pending` and is not a finding.

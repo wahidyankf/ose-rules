@@ -41,7 +41,7 @@ The checker reports none of these properties. The entry and exit checks run thei
 | ------------------------------------------ | ------------------------ | --------------------------------- |
 | Committed adapters match their definitions | the adapter validator    | `rhino harness adapters validate` |
 | Canonical agent and skill front matter     | the metadata validator   | `rhino metadata validate`         |
-| Markdown formatting                        | the formatter and linter | `prettier`, `markdownlint-cli2`   |
+| Markdown formatting                        | the formatter and linter | `oxfmt`, `markdownlint-cli2`      |
 
 Machine-local agent adapters are generated before the subject is frozen, and the validator does not compare them.
 
