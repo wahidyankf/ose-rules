@@ -74,7 +74,7 @@ function parseJson(text) {
  */
 function record(value) {
   if (!isRecord(value)) {
-    throw new TypeError("Invalid object");
+    throw new Error("Invalid object");
   }
   return value;
 }
@@ -142,7 +142,8 @@ export function repositoryRoot(target) {
  */
 function quote(arg) {
   if (typeof arg !== "string") {
-    throw new TypeError("Invalid argv");
+    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
+    throw new Error("Invalid argv");
   }
   return /^[A-Za-z0-9_@%+=:,./-]+$/u.test(arg) ? arg : `'${arg.replaceAll("'", String.raw`'\''`)}'`;
 }
@@ -210,7 +211,8 @@ function inputOf(source, nativeName) {
 function sessionOf(source, startupCwd) {
   const sessionSource = firstPresent(source.session_cwd, source.cwd, startupCwd);
   if (typeof sessionSource !== "string") {
-    throw new TypeError("Invalid session directory");
+    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
+    throw new Error("Invalid session directory");
   }
   return physicalPath(sessionSource);
 }
@@ -256,7 +258,7 @@ function bashCommand(input, source, command) {
     return command;
   }
   if (!isList(input.args)) {
-    throw new TypeError("Invalid argv");
+    throw new Error("Invalid argv");
   }
   const canonical = source.version === 1 && source.tool_name === "Bash" && typeof source.native_tool_name === "string";
   if (input.args.length === 0 || canonical) {
@@ -317,11 +319,12 @@ function patchDestinations(input) {
   // Codex's native PreToolUse wire payload carries apply_patch text as command.
   const patch = input.patch ?? input.patchText ?? input.input ?? input.command;
   if (typeof patch !== "string") {
-    throw new TypeError("Missing patch");
+    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
+    throw new Error("Missing patch");
   }
-  const destinations = [...patch.matchAll(/^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (?<target>.+)$/gmu)].map(
-    (match) => String(match.groups?.target)
-  );
+  const destinations = [
+    ...patch.matchAll(/^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (?<destination>.+)$/gmu),
+  ].map((match) => match.groups?.destination ?? "");
   if (destinations.length === 0) {
     throw new Error("Patch has no destinations");
   }
@@ -372,7 +375,8 @@ function batchDirectory(cwd, multiRoot, applies) {
     return cwd;
   }
   if (typeof multiRoot !== "string") {
-    throw new TypeError("Invalid multi-file directory");
+    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
+    throw new Error("Invalid multi-file directory");
   }
   return physicalPath(path.resolve(cwd, multiRoot));
 }
@@ -403,6 +407,7 @@ export function normalize(payload, startupCwd = process.cwd()) {
     value = nativeReadEntries(input);
   }
   const entries = isList(value) ? value : [];
+  // oxlint-disable-next-line typescript/no-base-to-string -- the coercion origin/main applies to each entry
   const nativeBatch = nativeRead && (entries.length > 1 || /[*?[{]/u.test(String(entries[0] ?? "")));
   cwd = batchDirectory(cwd, multiRoot, nativeName === "read_multiple_files" || nativeBatch);
   if (nativeName === "read_multiple_files") {
@@ -417,7 +422,7 @@ export function normalize(payload, startupCwd = process.cwd()) {
   }
   return paths.map((entry) => {
     if (entry !== undefined && typeof entry !== "string") {
-      throw new TypeError("Invalid path");
+      throw new Error("Invalid path");
     }
     const requested = entry === undefined ? undefined : path.resolve(cwd, entry);
     const target = requested === undefined ? cwd : physicalPath(requested);
@@ -449,18 +454,41 @@ const memoryNames = new Set([
   "list_memories",
 ]);
 /** The keys a memory invocation's canonical destination must reproduce exactly. */
+/** @type {readonly ("session_root" | "repo_root" | "requested_path" | "target_path")[]} */
 const memoryDestinationKeys = ["session_root", "repo_root", "requested_path", "target_path"];
 /**
- * @param {string} project
- * @param {string} tool
+ * Node's own absolute-path test, called with the raw value so a non-string throws the argument error it always did.
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isAbsoluteValue(value) {
+  return Boolean(Reflect.apply(path.isAbsolute.bind(path), path, [value]));
+}
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isMemoryTool(value) {
+  return typeof value === "string" && memoryNames.has(value);
+}
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isDecision(value) {
+  return typeof value === "string" && ["deny", "allow", "ask"].includes(value);
+}
+/**
+ * @param {unknown} project
+ * @param {unknown} tool
  * @param {unknown} args
  * @param {unknown} descriptors
  * @returns {Invocation[]}
  */
 export function normalizeMemoryTargets(project, tool, args, descriptors) {
   if (
-    !path.isAbsolute(project) ||
-    !memoryNames.has(tool) ||
+    !isAbsoluteValue(project) ||
+    !isMemoryTool(tool) ||
     !isList(descriptors) ||
     descriptors.length === 0 ||
     descriptors.length > MAX_BATCH
@@ -481,7 +509,8 @@ export function normalizeMemoryTargets(project, tool, args, descriptors) {
       typeof source !== "string" ||
       !path.isAbsolute(source) ||
       source.includes("\0") ||
-      !["namespace", "dereference"].includes(String(kind)) ||
+      typeof kind !== "string" ||
+      !["namespace", "dereference"].includes(kind) ||
       (kind === "namespace" && !["delete_memory", "rename_memory"].includes(tool)) ||
       (tool === "delete_memory" && kind !== "namespace")
     ) {
@@ -497,7 +526,7 @@ export function normalizeMemoryTargets(project, tool, args, descriptors) {
       session_cwd: session,
       session_root: sessionRoot,
       repo_root: repositoryRoot(directory ?? target),
-      target_kind: String(kind),
+      target_kind: kind,
       source_path: source,
       requested_path: target,
       target_path: target,
@@ -532,8 +561,8 @@ export function normalizeEndpointInvocation(payload) {
         throw new Error("Invalid memory invocation");
       }
       const [canonical] = normalizeMemoryTargets(
-        String(invocation.session_cwd),
-        String(invocation.tool_name),
+        invocation.session_cwd,
+        invocation.tool_name,
         invocation.operation_arguments,
         [{ kind: invocation.target_kind, path: invocation.source_path }]
       );
@@ -586,7 +615,7 @@ export function hasLocalBinding(root, harness, nativeTool) {
     opencode: [".opencode/plugins/agent-policy.ts"],
     commandcode: [".commandcode/settings.json"],
   };
-  return (bindings[String(harness)] ?? []).some((file) => {
+  return (bindings[harness ?? ""] ?? []).some((file) => {
     try {
       const text = readFileSync(path.join(root, file), "utf8");
       if (file.endsWith(".json")) {
@@ -633,10 +662,7 @@ export async function evaluateEndpoint(root, payload, { harness } = {}) {
   try {
     const decision = record(parseJson(result.stdout));
     const output = record(decision.hookSpecificOutput);
-    if (
-      output.hookEventName !== "PreToolUse" ||
-      !["deny", "allow", "ask"].includes(String(output.permissionDecision))
-    ) {
+    if (output.hookEventName !== "PreToolUse" || !isDecision(output.permissionDecision)) {
       throw new Error("Invalid decision");
     }
     if (output.permissionDecision === "deny" || output.permissionDecision === "ask") {

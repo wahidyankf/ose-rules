@@ -45,7 +45,7 @@ export async function invokePolicy(
   harness: string,
   scope: string
 ): Promise<PolicyDecision | undefined> {
-  return new Promise((resolve) => {
+  return new Promise<PolicyDecision | undefined>((resolve) => {
     const router = fileURLToPath(new URL("agent-policy-router.sh", import.meta.url));
     const child = spawn("/bin/bash", [router, "--scope", scope, "--harness", harness, "--session-cwd", payload.cwd], {
       cwd: payload.cwd,
@@ -79,7 +79,8 @@ export async function invokePolicy(
         return;
       }
       if (!output.trim()) {
-        resolve();
+        // oxlint-disable-next-line unicorn/no-useless-undefined -- the promise type has no void arm, so undefined is passed
+        resolve(undefined);
         return;
       }
       try {

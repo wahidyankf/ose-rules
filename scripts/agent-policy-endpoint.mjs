@@ -30,7 +30,11 @@ function parseJson(text) {
   return parsed;
 }
 
-const root = realpathSync(path.resolve(path.dirname(process.argv[1]), ".."));
+const [, script] = process.argv;
+if (script === undefined) {
+  throw new Error("The endpoint was started without a script path.");
+}
+const root = realpathSync(path.resolve(path.dirname(script), ".."));
 /** @type {unknown} */
 let result;
 try {
