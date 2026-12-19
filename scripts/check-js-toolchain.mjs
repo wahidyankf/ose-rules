@@ -348,5 +348,7 @@ if (failures.length > 0) {
   }
   process.exitCode = 1;
 } else {
-  process.stdout.write(`js-toolchain: rules 1-4, 6-9, 13, 14, and 15 hold over ${files.length} tracked files\n`);
+  process.stdout.write(
+    `js-toolchain: rules 1-4, 6-9, 14, and 15 hold, and rule 13's heading, reason, and scope checks hold, over ${files.length} tracked files\n`
+  );
 }
