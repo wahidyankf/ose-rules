@@ -148,6 +148,26 @@ if [ "$bare_code" -ne 0 ] || [ -n "$bare_out" ]; then
 else
   echo "ok: router CLI below a bare .git ancestor stays silent"
 fi
+# A git that runs but refuses the repository has not shown the call to be outside a checkout, so it is refused: git
+# distrusting the repository's owner, or a repository format it does not support.
+fixture_git git init -q --template= "$odd_fixture/distrusted"
+dubious_out="$(cd "$odd_fixture/distrusted" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+  GIT_TEST_ASSUME_DIFFERENT_OWNER=1 "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+if ! printf '%s' "$dubious_out" | grep -q 'could not identify the repository root'; then
+  echo "FAIL: router CLI in a repository of dubious ownership: expected a refusal, got: $dubious_out"
+  failures=$((failures + 1))
+else
+  echo "ok: router CLI in a repository of dubious ownership refuses the call"
+fi
+fixture_git git init -q --template= "$odd_fixture/future"
+fixture_git git -C "$odd_fixture/future" config core.repositoryformatversion 2
+future_out="$(cd "$odd_fixture/future" && "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+if ! printf '%s' "$future_out" | grep -q 'could not identify the repository root'; then
+  echo "FAIL: router CLI in a repository of an unsupported format: expected a refusal, got: $future_out"
+  failures=$((failures + 1))
+else
+  echo "ok: router CLI in a repository of an unsupported format refuses the call"
+fi
 # A linked worktree's .git is a file; git names the worktree, so the call is routed to that worktree's policy.
 fixture_git git init -q --template= "$odd_fixture/main"
 fixture_git git -C "$odd_fixture/main" -c user.name=fixture -c user.email=fixture@example.invalid \
