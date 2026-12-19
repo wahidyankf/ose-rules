@@ -25,7 +25,9 @@ A direct call to the installed tool, or a package script that runs only these to
 
 - `npx --no <tool>`: when the tool is missing it exits 0 without running, so a `--check` gate passes falsely.
 - `npm exec --no-install <tool>`: npm only warns and still installs the missing tool.
-- `pnpm install`, `pnpm add`, `pnpm i`, and `pnpm dlx`, which fetch and run package code.
+- `pnpm` verbs that add, fetch, or run package code: `install`, `i`, `install-test`, `it`, `add`, `dlx`, `x`, `create`,
+  `update`, `up`, `upgrade`, `fetch`, `rebuild`, `rb`, `remove`, `rm`, `uninstall`, and `un`. The guard judges the verb
+  after pnpm's global flags, such as `-C` or `--filter`.
 - A version suffix such as `oxfmt@0.82.0`, a path, any other tool, any other flag before the tool, and a quoted tool
   name, which fails closed.
 - A compound line in which any other segment is guarded compute.
