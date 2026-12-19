@@ -62,7 +62,9 @@ classes:
   in JavaScript. The repository's strict-lint harness, if any, runs the rule with real types until a tsgolint release
   resolves those types.
 
-Each disabled rule carries a one-line reason in the configuration comment under its class heading.
+Each disabled rule carries a one-line reason in the configuration comment under its class heading. An options
+relaxation, such as `capitalized-comments` with `ignoreConsecutiveComments`, is not an exemption: it carries a one-line
+reason comment directly above the rule, as a disabled rule does.
 
 Reason: the strict profile stays strict, and each exception names why it is safe.
 
