@@ -25,7 +25,7 @@ function opened(text) {
 }
 
 // The arguments that Pi's own tools declare. A call to one of them that carries any other argument is refused, so the
-// policy judges the same call that Pi runs.
+// Policy judges the same call that Pi runs.
 /** @type {Map<string, string[]>} */
 const declared = new Map([
   ["read", ["path", "offset", "limit"]],
@@ -38,8 +38,8 @@ const declared = new Map([
   ["ls", ["path", "limit"]],
 ]);
 
-// refusal is why the extension itself refuses a call, or "". grep runs only without an including glob; a glob that
-// starts with ! only excludes.
+// Refusal is why the extension itself refuses a call, or "". grep runs only without an including glob; a glob that
+// Starts with ! only excludes.
 /**
  * @param {string} tool
  * @param {Record<string, unknown>} input
@@ -85,7 +85,7 @@ function answerReason(output, refused) {
   return typeof reason === "string" && reason !== "" ? reason : refused;
 }
 
-// ask resolves with why the endpoint refuses the call, or "" when it may run.
+// Ask resolves with why the endpoint refuses the call, or "" when it may run.
 /**
  * @param {string} cwd
  * @param {string} tool
@@ -118,7 +118,7 @@ function ask(cwd, tool, input) {
         resolve(refused);
       }
     });
-    child.stdin.end(JSON.stringify({ cwd, tool_name: tool, tool_input: input }));
+    child.stdin.end(JSON.stringify({ cwd, tool_input: input, tool_name: tool }));
   });
 }
 

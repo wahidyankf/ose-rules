@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { denial, normalizeEndpointInvocation, isSerenaTool } from "./agent-policy-router.mjs";
+import { denial, isSerenaTool, normalizeEndpointInvocation } from "./agent-policy-router.mjs";
 import { decide } from "./agent-secret-guard.mjs";
 
 /** The harnesses an adapter may name on the command line. */
@@ -84,12 +84,12 @@ try {
       }
       const child = spawnSync("/bin/bash", [delegate], {
         cwd: root,
-        input: JSON.stringify(call),
         encoding: "utf8",
-        timeout: GUARD_TIMEOUT_MS,
-        maxBuffer: GUARD_MAX_BUFFER,
         env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+        input: JSON.stringify(call),
+        maxBuffer: GUARD_MAX_BUFFER,
         stdio: ["pipe", "pipe", "ignore"],
+        timeout: GUARD_TIMEOUT_MS,
       });
       if (child.error || child.status !== 0) {
         result = denial("Repository compute guard failed; tool refused.");

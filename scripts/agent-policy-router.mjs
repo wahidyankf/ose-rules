@@ -130,8 +130,8 @@ export function repositoryRoot(target) {
   }
   const result = spawnSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
     encoding: "utf8",
-    timeout: GIT_TIMEOUT_MS,
     stdio: ["ignore", "pipe", "ignore"],
+    timeout: GIT_TIMEOUT_MS,
   });
   const top = result.stdout.trim();
   return result.status === 0 && top ? realpathSync(top) : undefined;
@@ -149,22 +149,22 @@ function quote(arg) {
 }
 /** @type {Record<string, string>} */
 const names = {
-  exec_command: "Bash",
-  shell_command: "Bash",
+  apply_patch: "Edit",
   bash: "Bash",
-  shell: "Bash",
+  edit: "Edit",
+  edit_file: "Edit",
+  exec_command: "Bash",
+  glob: "Glob",
+  grep: "Grep",
+  multiedit: "MultiEdit",
+  read: "Read",
+  read_directory: "Read",
   read_file: "Read",
   read_multiple_files: "Read",
-  read_directory: "Read",
-  read: "Read",
-  write_file: "Write",
+  shell: "Bash",
+  shell_command: "Bash",
   write: "Write",
-  edit_file: "Edit",
-  edit: "Edit",
-  grep: "Grep",
-  glob: "Glob",
-  multiedit: "MultiEdit",
-  apply_patch: "Edit",
+  write_file: "Write",
 };
 /**
  * The first value that is neither null nor undefined, as the `??` chains of a payload read them.
@@ -427,13 +427,11 @@ export function normalize(payload, startupCwd = process.cwd()) {
     const requested = entry === undefined ? undefined : path.resolve(cwd, entry);
     const target = requested === undefined ? cwd : physicalPath(requested);
     return {
-      version: 1,
-      tool_name: tool,
       native_tool_name: native,
-      session_cwd: session,
-      session_root: repositoryRoot(session),
       repo_root: repositoryRoot(target),
       requested_path: requested,
+      session_cwd: session,
+      session_root: repositoryRoot(session),
       target_path: requested === undefined ? undefined : target,
       tool_input: {
         ...input,
@@ -441,6 +439,8 @@ export function normalize(payload, startupCwd = process.cwd()) {
         workdir: cwd,
         ...(requested === undefined ? {} : { file_path: target }),
       },
+      tool_name: tool,
+      version: 1,
     };
   });
 }
@@ -519,19 +519,19 @@ export function normalizeMemoryTargets(project, tool, args, descriptors) {
     const directory = kind === "namespace" ? physicalPath(path.dirname(source)) : undefined;
     const target = directory === undefined ? physicalPath(source) : path.join(directory, path.basename(source));
     return {
-      version: MEMORY_VERSION,
-      transport: "serena-memory",
-      tool_name: tool,
       native_tool_name: tool,
+      operation_arguments: operation,
+      repo_root: repositoryRoot(directory ?? target),
+      requested_path: target,
       session_cwd: session,
       session_root: sessionRoot,
-      repo_root: repositoryRoot(directory ?? target),
-      target_kind: kind,
       source_path: source,
-      requested_path: target,
+      target_kind: kind,
       target_path: target,
-      operation_arguments: operation,
-      tool_input: { ...operation, workdir: session, file_path: target },
+      tool_input: { ...operation, file_path: target, workdir: session },
+      tool_name: tool,
+      transport: "serena-memory",
+      version: MEMORY_VERSION,
     };
   });
 }
@@ -612,8 +612,8 @@ export function hasLocalBinding(root, harness, nativeTool) {
   const bindings = {
     claude: [".claude/settings.json"],
     codex: [".codex/hooks.json"],
-    opencode: [".opencode/plugins/agent-policy.ts"],
     commandcode: [".commandcode/settings.json"],
+    opencode: [".opencode/plugins/agent-policy.ts"],
   };
   return (bindings[harness ?? ""] ?? []).some((file) => {
     try {
@@ -646,12 +646,12 @@ export async function evaluateEndpoint(root, payload, { harness } = {}) {
   }
   const result = spawnSync("bash", [endpoint, ...(harness === undefined ? [] : ["--harness", harness])], {
     cwd: root,
-    input: JSON.stringify(payload),
     encoding: "utf8",
-    timeout: ENDPOINT_TIMEOUT_MS,
-    maxBuffer: ENDPOINT_MAX_BUFFER,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    input: JSON.stringify(payload),
+    maxBuffer: ENDPOINT_MAX_BUFFER,
     stdio: ["pipe", "pipe", "ignore"],
+    timeout: ENDPOINT_TIMEOUT_MS,
   });
   if (result.error || result.status !== 0) {
     return denial("Destination policy endpoint failed; tool refused.");
@@ -682,7 +682,7 @@ function payloadFor(targets) {
   if (targets.length === 1 && only !== undefined) {
     return only;
   }
-  return { version: BATCH_VERSION, invocations: targets };
+  return { invocations: targets, version: BATCH_VERSION };
 }
 /**
  * @param {Invocation[]} calls
@@ -712,7 +712,7 @@ export async function evaluateDestinations(calls, { harness } = {}) {
   }
   for (const [root, targets] of roots) {
     const payload = memory
-      ? { version: MEMORY_VERSION, transport: "serena-memory", invocations: targets }
+      ? { invocations: targets, transport: "serena-memory", version: MEMORY_VERSION }
       : payloadFor(targets);
     // Destinations are evaluated in order and the first refusal ends the batch, so each waits for the last.
     // oxlint-disable-next-line eslint/no-await-in-loop -- sequential evaluation is the contract; a parallel run would lose the first-refusal stop

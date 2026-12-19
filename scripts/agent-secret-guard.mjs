@@ -1,5 +1,5 @@
 // This repository endpoint owns secret classification. Global transports never import this module.
-import { readFileSync, existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
