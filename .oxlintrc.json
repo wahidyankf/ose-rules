@@ -6,7 +6,7 @@
   //   (c) bans the platform the code runs on, scoped by an override to Node tooling paths
   //   (d) pure ordering, length, or description rule with no defect-prevention value
   // Run as: oxlint -c .oxlintrc.json --deny-warnings --type-aware <paths>
-  // Port gaps: @typescript-eslint/naming-convention (typeLike PascalCase) and node/no-process-exit have no oxlint 1.97 rule.
+  // Port gaps: the naming-convention rule for type-like names (PascalCase) and the rule that bans process.exit have no oxlint 1.97 rule.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "node", "jsdoc"],
   "env": { "builtin": true, "node": true, "es2024": true },
