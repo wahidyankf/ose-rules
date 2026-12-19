@@ -1,10 +1,6 @@
 {
-  // Canonical oxlint configuration for wkf projects. Every category runs at error, and the rule list below is the only
-  // exception catalog. A rule is off only in one of these classes, each with a reason:
-  //   (a) contradicts another enabled rule or oxfmt
-  //   (b) bans a language feature the code legitimately uses
-  //   (c) bans the platform the code runs on, scoped by an override to Node tooling paths
-  //   (d) pure ordering, length, or description rule with no defect-prevention value
+  // Canonical oxlint configuration for wkf projects. Every category runs at error; the rules below are the only
+  // exception catalog. A rule is off only under one of the class headings (a) to (f), each with a one-line reason.
   // Run as: oxlint -c .oxlintrc.json --deny-warnings --type-aware <paths>
   // Port gaps: the naming-convention rule for type-like names (PascalCase) and the rule that bans process.exit have no oxlint 1.97 rule.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
@@ -20,50 +16,39 @@
     "nursery": "error"
   },
   "rules": {
-    // (a) contradicts another enabled rule.
-    // import/no-default-export stays on, so no module may export a default; no-named-export would leave a module with no export.
+    // (a) it contradicts another enabled rule or oxfmt.
+    // With import/no-default-export on, a module that also loses its named exports could export nothing at all.
     "import/no-named-export": "off",
-    // Requires the default export import/no-default-export forbids.
+    // It asks for the default export that import/no-default-export forbids.
     "import/prefer-default-export": "off",
-    // no-ternary stays on, so no ternary is written; prefer-ternary asks for one.
-    "unicorn/prefer-ternary": "off",
-    // oxc/no-async-await stays on, so no await is written; prefer-await-to-then asks for await.
-    "promise/prefer-await-to-then": "off",
-    // (a) prefer-top-level-await asks for a top-level await, and node/no-top-level-await forbids one, so the two rules contradict.
-    // The entrypoints are ES modules that no CommonJS caller requires, so the top-level await is safe.
-    "node/no-top-level-await": "off",
-    // typescript/promise-function-async adds async to functions that return promises, and require-await would then flag every
-    // such function that awaits nothing. promise-function-async stays on: it makes a synchronous throw a rejection.
+    // promise-function-async makes every promise-returning function async; this rule flags those that await nothing.
     "require-await": "off",
+    // The same conflict as require-await, in the typed rule.
     "typescript/require-await": "off",
-    // (a) tsc noPropertyAccessFromIndexSignature requires bracket access on index signatures, which dot-notation rewrites.
-    "dot-notation": "off",
 
-    // (b) bans a language feature the code legitimately uses (the findings are idiomatic uses).
-    // Ternary expressions choose between two values in expressions.
-    "no-ternary": "off",
+    // (b) it bans a language feature the code legitimately uses.
+    // ESM entrypoints use top-level await, which Node 24 runs.
+    "node/no-top-level-await": "off",
     // async/await is the project's asynchronous style for Node I/O.
     "oxc/no-async-await": "off",
+    // Ternary expressions choose between two values in expressions.
+    "no-ternary": "off",
     // ++ and -- count loop positions and offsets.
     "no-plusplus": "off",
     // continue skips the rest of a loop body in validation loops.
     "no-continue": "off",
-    // undefined marks a missing optional value in typed TypeScript and JSON-shaped data.
+    // undefined marks a missing optional value in typed and JSON-shaped data.
     "no-undefined": "off",
     // null is the value Node APIs and JSON use for absence.
     "unicorn/no-null": "off",
-    // Bitwise operators compute flags and hashes in the cloud-devbox and herdr code.
-    "no-bitwise": "off",
-    // ?. reads an optional property; the project's typed code uses it for absent values.
+    // ?. reads an optional property that the code checks for absence.
     "oxc/no-optional-chaining": "off",
     // Object spread copies and merges configuration objects.
     "oxc/no-rest-spread-properties": "off",
-    // Wrapping a callback-based Node API in new Promise is the only way to await it.
+    // Wrapping a callback-based Node API in new Promise is how the code awaits it.
     "promise/avoid-new": "off",
-    // import * as ns reads a module's whole namespace, as the test runners and the TypeScript compiler API require.
-    "import/no-namespace": "off",
 
-    // (d) pure ordering, length, or description rules.
+    // (d) it is a pure ordering, length, or description rule with no defect-prevention value and no autofix.
     // Object key order carries no meaning and no defect.
     "sort-keys": "off",
     // Import order is a reading convention, not a defect.
@@ -72,38 +57,33 @@
     "capitalized-comments": "off",
     // Statement count per function is a size preference.
     "max-statements": "off",
-    // Parameter count per function is a design preference.
+    // Parameter count per function is a size preference.
     "max-params": "off",
-    // File and function length limits are size preferences; the code is split where a function reads badly.
+    // File length is a size preference; the code is split where a file reads badly.
     "max-lines": "off",
+    // Function length is a size preference.
     "max-lines-per-function": "off",
     // Nesting depth of call arguments is a size preference.
     "unicorn/max-nested-calls": "off",
     // Identifier length is a naming preference.
     "id-length": "off",
-    // Requiring an initializer at declaration is a style preference.
-    "init-declarations": "off",
-    // Declaration layout: one-var decides how declarations group, sort-vars orders the names, func-style picks arrow or
-    // declaration form. None prevents a defect, and the safe autofixes of one-var have already run.
-    "one-var": "off",
-    "sort-vars": "off",
-    "func-style": "off",
-    // Export grouping and order are layout preferences.
+    // Export grouping is a layout order, not a defect.
     "import/group-exports": "off",
+    // Export position is a layout order, not a defect.
     "import/exports-last": "off",
-    // Methods that do not use this are a design preference in the adapters.
-    "class-methods-use-this": "off",
     // Description text for JSDoc tags is documentation style; the tags themselves stay required.
     "jsdoc/require-param-description": "off",
+    // Description text for JSDoc tags is documentation style; the tags themselves stay required.
     "jsdoc/require-returns-description": "off",
-    "jsdoc/require-hyphen-before-param-description": "off",
+    // Description text for JSDoc tags is documentation style; the tags themselves stay required.
     "jsdoc/require-property-description": "off",
-    "jsdoc/require-template-description": "off",
-
-    // Zero, one, and minus one are the index, step, and sign values every loop and slice uses; naming them adds nothing.
+    // Declaration grouping is a layout order; the safe autofixes of one-var have already run.
+    "one-var": "off",
+    // Style preference between arrow and declaration forms; no defect is prevented.
+    "func-style": "off",
+    // Style preference for an initializer at declaration; no defect is prevented.
+    "init-declarations": "off",
     "eslint/no-magic-numbers": ["error", { "ignore": [-1, 0, 1], "ignoreArrayIndexes": true }],
-    // (a) promise/prefer-await-to-callbacks flags a catch handler whose parameter is named error, and this rule asks for that name.
-    "unicorn/catch-error-name": "off",
     "typescript/explicit-function-return-type": [
       "error",
       { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }
@@ -112,93 +92,42 @@
   },
   "overrides": [
     {
-      // (e) On untyped JavaScript the typed rules beyond the recommended subset are off; tsc checkJs owns type soundness
-      // there. The subset that stays on: no-unsafe-*, no-floating-promises, no-explicit-any, no-non-null-assertion,
-      // consistent-type-assertions.
+      // (e) a typed rule beyond the recommended typed set, on untyped JavaScript, where tsc checkJs owns type soundness.
       "files": ["**/*.{js,mjs,cjs}"],
       "rules": {
+        // Parameters of untyped JavaScript carry no readonly type; tsc checkJs owns the parameter types.
         "typescript/prefer-readonly-parameter-types": "off",
+        // Truthiness checks are the JavaScript idiom; tsc checkJs owns the value types.
         "typescript/strict-boolean-expressions": "off",
-        "typescript/no-unnecessary-condition": "off",
-        "typescript/prefer-nullish-coalescing": "off",
-        "typescript/strict-void-return": "off",
-        "typescript/promise-function-async": "off",
-        "typescript/no-unnecessary-type-conversion": "off",
-        "typescript/no-unsafe-type-assertion": "off",
+        // A function returns a value on some paths and nothing on others, as the guard and loader code does.
         "typescript/consistent-return": "off",
-        "typescript/no-misused-spread": "off",
-        "typescript/prefer-optional-chain": "off",
-        "typescript/require-array-sort-compare": "off",
-        "typescript/switch-exhaustiveness-check": "off",
-        "typescript/no-unnecessary-type-parameters": "off",
-        "typescript/prefer-string-starts-ends-with": "off",
-        "typescript/no-generated-empty-object-type": "off",
-        "typescript/prefer-includes": "off",
-        "typescript/no-unsafe-unary-minus": "off",
-        "typescript/no-unsafe-enum-comparison": "off",
-        "typescript/no-confusing-void-expression": "off",
-        "typescript/consistent-type-definitions": "off",
-        "typescript/no-redundant-type-constituents": "off",
-        "typescript/restrict-template-expressions": "off",
-        "typescript/no-unnecessary-boolean-literal-compare": "off",
-        "typescript/prefer-promise-reject-errors": "off",
-        "typescript/unbound-method": "off",
-        "typescript/no-base-to-string": "off",
-        "typescript/no-array-delete": "off",
-        "typescript/no-implied-eval": "off",
-        "typescript/no-for-in-array": "off",
-        "typescript/no-misused-promises": "off",
-        "typescript/await-thenable": "off",
-        "typescript/no-unsafe-declaration-merging": "off",
-        "typescript/only-throw-error": "off",
-        "typescript/no-duplicate-type-constituents": "off",
-        "typescript/no-meaningless-void-operator": "off",
-        "typescript/prefer-reduce-type-parameter": "off",
-        "typescript/prefer-return-this-type": "off",
-        "typescript/return-await": "off",
-        "typescript/no-mixed-enums": "off",
-        "typescript/no-empty-object-type": "off",
-        "typescript/no-invalid-void-type": "off",
-        "typescript/no-unnecessary-type-arguments": "off",
-        "typescript/no-useless-default-assignment": "off",
-        "typescript/no-unsafe-function-type": "off",
-        "typescript/use-unknown-in-catch-callback-variable": "off",
-        "typescript/related-getter-setter-pairs": "off",
-        "typescript/no-deprecated": "off"
+        // A callback that returns a value is passed where a void callback is expected; Node ignores the value.
+        "typescript/strict-void-return": "off",
+        // A function that returns a promise without async is valid JavaScript; tsc checkJs owns the promise type.
+        "typescript/promise-function-async": "off",
+        // A void call as an arrow body is how the Promise callbacks are written; tsc checkJs owns void checks.
+        "typescript/no-confusing-void-expression": "off"
       }
     },
     {
-      // (c) platform bans, scoped to the Node tooling paths that run on Node in this repository.
+      // (c) it bans the platform the code runs on, scoped here to the Node tooling paths.
       "files": ["scripts/**", ".opencode/plugins/**", ".pi/extensions/**"],
       "rules": {
+        // These paths are Node tooling, and Node tooling imports the Node standard library.
         "import/no-nodejs-modules": "off",
+        // The tooling reads and writes files synchronously in its startup and gate paths.
         "node/no-sync": "off",
+        // The tooling reads the environment that its host and the gates pass in.
         "node/no-process-env": "off"
       }
     },
     {
-      // (c) default exports are the contract a harness or tool loader reads: OpenCode and Pi load each extension by its
-      // default export, and commitlint loads its configuration the same way.
+      // (c) it bans the platform the code runs on; OpenCode, Pi, and commitlint load these files by their default export.
       "files": [".opencode/plugins/**", ".pi/extensions/**", "commitlint.config.mjs"],
       "rules": {
-        "import/no-default-export": "off",
-        "import/no-anonymous-default-export": "off",
-        "unicorn/no-anonymous-default-export": "off"
+        // The host or tool loader reads each module through its default export.
+        "import/no-default-export": "off"
       }
-    },
-    {
-      // (d) magic numbers are test data and fixture literals in the tests; source files keep the rule.
-      "files": [
-        "**/*.test.*",
-        "**/*.unit.*",
-        "**/*.integration.*",
-        "**/*.e2e.*",
-        "**/*.spec.*",
-        "**/tests/**",
-        "**/fixtures/**",
-        "**/support/**"
-      ],
-      "rules": { "eslint/no-magic-numbers": "off" }
     }
   ],
   "ignorePatterns": ["node_modules/**", "worktrees/**", "local-tmp/**", "specs/fixtures/**"]
