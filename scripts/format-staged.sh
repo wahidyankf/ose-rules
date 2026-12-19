@@ -11,14 +11,16 @@ for file in "$@"; do
 	# failure.
 	[[ -e "$file" || -L "$file" ]] || continue
 	case "$file" in
-	*.md | *.json | *.yml | *.yaml)
-		# Paths under .prettierignore are skipped by Prettier itself, so the
-		# generated adapter bytes and the byte-identical fixtures stay untouched.
-		# The gate runs this in a snapshot of the index or a detached worktree,
-		# where there is no node_modules, so Prettier comes from PATH. The hook
-		# and the hosted job both put this checkout's node_modules/.bin on PATH
-		# by absolute path, and a missing Prettier fails closed with exit 127.
-		prettier --write "$file"
+	*.md | *.json | *.yml | *.yaml | *.js | *.mjs | *.cjs | *.ts | *.tsx | *.jsx)
+		# Paths under .oxfmtrc.json ignorePatterns are skipped by oxfmt itself, so the
+		# generated adapter bytes, the byte-identical fixtures, and the lock file stay
+		# untouched. The gate runs this in a snapshot of the index or a detached worktree,
+		# where there is no node_modules, so oxfmt comes from PATH. The hook and the
+		# hosted job both put this checkout's node_modules/.bin on PATH, and a missing
+		# oxfmt fails closed with exit 127.
+		# A path the .oxfmtrc.json ignore list names is skipped, not an error: a staged generated
+		# adapter or fixture is a valid change, and the formatter must not fail the commit for it.
+		oxfmt --write --no-error-on-unmatched-pattern "$file"
 		;;
 	*) ;;
 	esac

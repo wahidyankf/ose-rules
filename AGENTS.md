@@ -81,9 +81,11 @@ linting, which would break the digest another repository checks.
 ## Gates
 
 ```bash
-npm install          # once
-npm run check:complete   # the pull-request surface over your change
-npm run format       # rewrite what the format gate would reject
+mise install         # once: the pinned Node.js and pnpm
+pnpm install         # once: dependencies from the lockfile
+pnpm run check:complete  # the pull-request surface over your change
+pnpm run lint         # the strict oxlint gate over the tree
+pnpm run format       # rewrite what the format gate would reject
 ```
 
 Compute-bearing scripts carry the checksum-pinned `./hippo` guard; invoke them directly, never double-wrapped. Inspect

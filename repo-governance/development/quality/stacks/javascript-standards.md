@@ -25,11 +25,11 @@ below follow [Native-First Toolchain](../../workflow/native-first-toolchain.md) 
   `checkJs`, or per file through `// @ts-check`
   ([JS projects](https://www.typescriptlang.org/docs/handbook/intro-to-js-ts.html)). The configuration enables `strict`
   and `noUncheckedIndexedAccess`.
-- **Lint:** a linter over a committed flat configuration. Where it runs type-aware rules, the lockfile pins a compiler
-  in the linter's supported range. Example: ESLint with typescript-eslint.
-- **Format:** one formatter; a shared configuration disables overlapping lint rules instead of running the formatter as
-  a lint rule. Example: Prettier with `eslint-config-prettier`
-  ([integrating with linters](https://prettier.io/docs/integrating-with-linters)).
+- **Lint:** a linter over a committed configuration. Where it runs type-aware rules, the lockfile pins a compiler in the
+  linter's supported range. Example: oxlint with oxlint-tsgolint.
+- **Format:** one formatter owns layout; a lint rule that asks for another layout is turned off in the shared
+  configuration rather than run against the formatter. Example: oxfmt, with each conflicting rule named in the
+  configuration's exception catalog.
 
 Findings fail at the [Lint Strictness](../checks/lint-strictness.md) threshold.
 
