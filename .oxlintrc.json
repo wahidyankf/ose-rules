@@ -2,7 +2,7 @@
   // Canonical oxlint configuration for wkf projects. Every category runs at error; the rules below are the only
   // exception catalog. A rule is off only under one of the class headings (a) to (f), each with a one-line reason.
   // Run as: oxlint -c .oxlintrc.json --deny-warnings --type-aware <paths>
-  // Port gaps: the naming-convention rule for type-like names (PascalCase) and the rule that bans process.exit have no oxlint 1.97 rule.
+  // Port gap: oxlint 1.97 has no naming-convention rule for type-like names (PascalCase).
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "node", "jsdoc"],
   "env": { "builtin": true, "node": true, "es2024": true },
@@ -48,13 +48,9 @@
     // Wrapping a callback-based Node API in new Promise is how the code awaits it.
     "promise/avoid-new": "off",
 
-    // (d) it is a pure ordering, length, or description rule with no defect-prevention value and no autofix.
-    // Object key order carries no meaning and no defect.
-    "sort-keys": "off",
-    // Import order is a reading convention, not a defect.
+    // (d) a layout, ordering, length or description style rule that is a contested style choice; see rule 13.
+    // The autofix sorted the named members; the residual is the order of import statements, a layout choice.
     "sort-imports": "off",
-    // Comment capitalisation is a typographic convention.
-    "capitalized-comments": "off",
     // Statement count per function is a size preference.
     "max-statements": "off",
     // Parameter count per function is a size preference.
@@ -77,11 +73,11 @@
     "jsdoc/require-returns-description": "off",
     // Description text for JSDoc tags is documentation style; the tags themselves stay required.
     "jsdoc/require-property-description": "off",
-    // Declaration grouping is a layout order; the safe autofixes of one-var have already run.
+    // The autofix combines declarations that sort-vars rejects and no-unsafe-argument flags, so it is not a safe fix.
     "one-var": "off",
-    // Style preference between arrow and declaration forms; no defect is prevented.
+    // Arrow and declaration forms are a contested style choice; oxlint has no autofix for it.
     "func-style": "off",
-    // Style preference for an initializer at declaration; no defect is prevented.
+    // Where a variable takes its initializer is a contested style choice; oxlint has no autofix for it.
     "init-declarations": "off",
     "eslint/no-magic-numbers": ["error", { "ignore": [-1, 0, 1], "ignoreArrayIndexes": true }],
     "typescript/explicit-function-return-type": [
@@ -92,7 +88,7 @@
   },
   "overrides": [
     {
-      // (e) a typed rule beyond the recommended typed set, on untyped JavaScript, where tsc checkJs owns type soundness.
+      // (e) a typed rule beyond the recommended typed set, on untyped JavaScript, where tsc checkJs owns types.
       "files": ["**/*.{js,mjs,cjs}"],
       "rules": {
         // Parameters of untyped JavaScript carry no readonly type; tsc checkJs owns the parameter types.
@@ -122,10 +118,18 @@
       }
     },
     {
-      // (c) it bans the platform the code runs on; OpenCode, Pi, and commitlint load these files by their default export.
-      "files": [".opencode/plugins/**", ".pi/extensions/**", "commitlint.config.mjs"],
+      // (b) it bans a language feature the code legitimately uses.
+      "files": ["commitlint.config.mjs"],
       "rules": {
-        // The host or tool loader reads each module through its default export.
+        // commitlint reads its configuration through the default export, the shape its loader requires.
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      // (c) it bans the platform the code runs on; OpenCode and Pi load these plugins by their default export.
+      "files": [".opencode/plugins/**", ".pi/extensions/**"],
+      "rules": {
+        // The host loader reads each plugin through its default export.
         "import/no-default-export": "off"
       }
     }
