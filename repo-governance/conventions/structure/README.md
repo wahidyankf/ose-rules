@@ -29,6 +29,7 @@ before opening it and a validator can check that prediction mechanically.
 | [Document Word Budget](document-word-budget.md)             | the instruction and governance document word ceiling, and repair                         |
 | [Documentation Architecture](documentation-architecture.md) | where documentation lives and the one mode each page serves                              |
 | [Governance Layers](governance-layers.md)                   | what each governance level answers and which wins a conflict                             |
+| [JavaScript Toolchain](javascript-toolchain.md)             | one pnpm, mise, oxlint, and oxfmt toolchain and the checks that hold it                  |
 | [Licensing](licensing.md)                                   | the root licensing model, exceptions, and dependency-license decisions                   |
 | [Local Agent Context](local-agent-context.md)               | one machine's places and dispatch targets, ignored and read through a listing            |
 | [Local Configuration](local-configuration.md)               | what an ignored per-person override may change                                           |
@@ -72,6 +73,8 @@ before opening it and a validator can check that prediction mechanically.
 - [Document Word Budget](document-word-budget.md)
 - [Documentation Architecture](documentation-architecture.md)
 - [Governance Layers](governance-layers.md)
+- [JavaScript Toolchain](javascript-toolchain.md)
+- [JavaScript Toolchain Modules](javascript-toolchain-details/README.md) — the ordered rules of the toolchain
 - [Licensing](licensing.md)
 - [Licensing Modules](licensing/README.md) — the repository licensing model and dependency-license decisions
 - [Local Agent Context](local-agent-context.md)
