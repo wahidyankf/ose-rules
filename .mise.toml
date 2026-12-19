@@ -1,0 +1,3 @@
+# Node is pinned here by mise. 24.22.3 is the version the repository's CI ran before the toolchain migration.
+[tools]
+node = "24.22.3"
