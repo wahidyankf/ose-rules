@@ -18,6 +18,7 @@ A boundary hook or guard allows exactly three launcher spellings, where `<tool>`
 - `npx --no-install <tool>`
 - `npm exec --no -- <tool>`, with the `--` optional
 - `pnpm exec <tool>`, which runs only a binary the lock file installed and never fetches one
+- `pnpm <tool>`, the shorthand for an admitted tool, judged the same way as `pnpm exec <tool>`
 
 A direct call to the installed tool, or a package script that runs only these tools, needs no wrapper either.
 
@@ -25,9 +26,14 @@ A direct call to the installed tool, or a package script that runs only these to
 
 - `npx --no <tool>`: when the tool is missing it exits 0 without running, so a `--check` gate passes falsely.
 - `npm exec --no-install <tool>`: npm only warns and still installs the missing tool.
-- `pnpm` verbs that add, fetch, or run package code: `install`, `i`, `install-test`, `it`, `add`, `dlx`, `x`, `create`,
-  `update`, `up`, `upgrade`, `fetch`, `rebuild`, `rb`, `remove`, `rm`, `uninstall`, and `un`. The guard judges the verb
-  after pnpm's global flags, such as `-C` or `--filter`.
+- `pnpm` verbs that add, fetch, install, or run package code or arbitrary commands: `install`, `i`, `install-test`,
+  `it`, `add`, `dlx`, `x`, `create`, `update`, `up`, `upgrade`, `fetch`, `rebuild`, `rb`, `remove`, `rm`, `uninstall`,
+  `un`, `ci`, `clean-install`, `ic`, `install-clean`, `pipeline`, `recursive`, `multi`, `m`, and `deploy`. The guard
+  judges the verb after pnpm's global flags, including the value-taking ones such as `-C`, `--filter`, `--store-dir`,
+  and `--lockfile-dir`.
+- Any other word that is not a pnpm command, such as `pnpm fakebin` or the script shorthand `pnpm lint`. pnpm runs a
+  binary from `node_modules/.bin` for such a word, so the guard judges it as `pnpm exec`. Run a package script with
+  `pnpm run <script>`.
 - A version suffix such as `oxfmt@0.82.0`, a path, any other tool, any other flag before the tool, and a quoted tool
   name, which fails closed.
 - A compound line in which any other segment is guarded compute.
@@ -37,3 +43,6 @@ A direct call to the installed tool, or a package script that runs only these to
 **Unenforced by decision** for ad hoc runs, because a pass that skips admission harms no shared capacity. The guard and
 any native hook allow the two spellings and deny the rest. The guard checks the first word of each segment, so a
 launcher such as `xargs` or `find -exec` can hide a guarded verb; that gap predates this rule and stays open here.
+
+The guard also allows `pnpm dedupe`, `import`, `link`, `patch-commit`, `env`, `runtime`, and `self-update`. npm's branch
+allows `npm dedupe` and `npm link`, and it has no counterpart for the other four, so this gap stays open.

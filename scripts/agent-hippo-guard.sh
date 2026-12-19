@@ -82,7 +82,10 @@ pnpm_verb_index() {
 	while [ "$index" -lt "${#all[@]}" ]; do
 		word="${all[$index]}"
 		case "$word" in
-		-C | --dir | -F | --filter | --filter-prod | --reporter | --loglevel | --workspace-concurrency)
+		-C | --dir | -F | --filter | --filter-prod | --reporter | --loglevel | --workspace-concurrency | --store-dir | \
+		--state-dir | --cache-dir | --lockfile-dir | --modules-dir | --virtual-store-dir | --registry | --env-file | \
+		--npmrc-auth-file | --userconfig | --workspace-packages | --test-pattern | --changed-files-ignore-pattern | \
+		--https-proxy | --http-proxy | --no-proxy)
 			index=$((index + 2))
 			;;
 		-*) index=$((index + 1)) ;;
@@ -293,15 +296,22 @@ while IFS= read -r seg; do
 		;;
 	pnpm)
 		# The verb is the first word after pnpm's global flags. `pnpm exec <tool>` takes the boundary unless it names an
-		# admitted tool. Verbs that add, fetch, or run package code take it too, as `npm install` does. Other pnpm verbs
-		# follow the npm rule: scripts are not judged here, because their own package.json entries already run inside the
-		# boundary.
-		verb_index="$(pnpm_verb_index "${words[@]}")" || verb_index=0
-		verb="${words[$verb_index]:-}"
+		# admitted tool. Verbs that add, fetch, install, or run package code or arbitrary commands take it too, as
+		# `npm install` does. A word that is no pnpm command runs a binary from node_modules/.bin, as `pnpm exec` does, so it
+		# is judged as an exec. The built-in script verbs, such as `run` and `test`, run their own package.json entries,
+		# which are not judged here.
+		verb_index="$(pnpm_verb_index "${words[@]}")" || verb_index=""
+		verb=""
+		if [ -n "$verb_index" ]; then verb="${words[$verb_index]}"; fi
 		case "$verb" in
+		"") ;;
 		exec) pnpm_exec_admitted "${words[@]:$((verb_index + 1))}" || deny "'pnpm exec'" ;;
-		install | i | install-test | it | add | dlx | x | create | update | up | upgrade | fetch | rebuild | rb | remove | rm | uninstall | un)
+		install | i | install-test | it | add | dlx | x | create | update | up | upgrade | fetch | rebuild | rb | remove | rm | uninstall | un | ci | clean-install | ic | install-clean | pipeline | recursive | multi | m | deploy)
 			deny "'pnpm $verb'"
+			;;
+		access | adduser | approve | approve-builds | audit | bin | bugs | c | cache | cat-file | cat-index | catalog | change | clean | completion | config | dedupe | deprecate | dislink | dist-tag | dist-tags | docs | doctor | edit | env | find | find-hash | fund | get | help | home | ignored-builds | import | info | init | issues | la | lane | licences | licenses | link | list | ll | ln | login | logout | ls | outdated | owner | owners | pack | pack-app | patch | patch-commit | patch-remove | peers | permissions | ping | pkg | prefix | profile | prune | publish | purge | repo | restart | root | rt | run | run-script | runtime | s | sbom | se | search | self-update | set | set-script | setup | shim | show | ss | stage | star | stars | start | stop | store | t | tasks | team | test | token | tst | undeprecate | uni | unlink | unpublish | unstar | v | version | view | whoami | why | with) ;;
+		*)
+			pnpm_exec_admitted "${words[@]:$verb_index}" || deny "'pnpm $verb', a binary rather than a pnpm command" "Use 'pnpm run $verb' for a package script, or 'pnpm exec $verb' for an admitted tool."
 			;;
 		esac
 		;;
