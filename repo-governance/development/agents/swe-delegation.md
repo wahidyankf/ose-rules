@@ -64,7 +64,7 @@ inherits the caller's model by default. A unit mixing execution with judgement r
 goes to a separate agent of the fitting tier.
 
 Never set the `model` parameter when dispatching. The agent's declared tier and the tier registry in `repo-config.yml`
-choose the model, and opus is not used for subagents. Changing a model is a registry edit, never a dispatch option.
+choose the model, and a dispatch never asks for opus. Changing a model is a registry edit, never a dispatch option.
 
 Reason: a general-purpose agent runs on the caller's model, so cost and quality follow the session, not the work. A
 named agent carries a tier the repository maps to a model and review compares with the work, and a model set on one
