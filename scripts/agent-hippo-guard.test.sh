@@ -687,5 +687,26 @@ else
 	fail=$((fail + 1))
 fi
 
+# Hooks may run the guard under the system bash, which can be an older release with other range semantics, so a few
+# verdicts are repeated under /bin/bash where it exists.
+if [ -x /bin/bash ]; then
+	for system_case in "npm ci" "npm installTest" "mise -V x -- pnpm install" "corepack pnpm install"; do
+		system_out="$(printf '%s' "$(bash_payload "$system_case")" | /bin/bash "$HOOK" 2>/dev/null)"
+		if printf '%s' "$system_out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
+			pass=$((pass + 1))
+		else
+			echo "FAIL: /bin/bash $system_case — expected a deny payload, got: ${system_out:-<empty>}"
+			fail=$((fail + 1))
+		fi
+	done
+	system_out="$(printf '%s' "$(bash_payload "npm run lint")" | /bin/bash "$HOOK" 2>/dev/null)"
+	if [ -z "$system_out" ]; then
+		pass=$((pass + 1))
+	else
+		echo "FAIL: /bin/bash npm run lint — expected silence, got: $system_out"
+		fail=$((fail + 1))
+	fi
+fi
+
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

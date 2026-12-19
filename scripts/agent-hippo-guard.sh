@@ -128,13 +128,14 @@ isnt=install isnta=install isntal=install isntall=install install-clean=ci isnta
 dist-tags=dist-tag upgrade=update udpate=update rum=run sit=install-ci-test urn=run ogr=org add-user=adduser
 "
 
-# Prints the command npm runs for a verb, or nothing when npm knows none.
+# Prints the command npm runs for a verb, or nothing when npm knows none. A character class, not a range, finds the
+# capitals: an older bash, such as the system one hooks may run under, matches a range by locale collation.
 npm_command() {
 	local verb="$1" kebab="" letter entry found="" count=0 position
 	for ((position = 0; position < ${#verb}; position++)); do
 		letter="${verb:position:1}"
 		case "$letter" in
-		[A-Z]) kebab+="-$(printf '%s' "$letter" | tr '[:upper:]' '[:lower:]')" ;;
+		[[:upper:]]) kebab+="-$(printf '%s' "$letter" | tr '[:upper:]' '[:lower:]')" ;;
 		*) kebab+="$letter" ;;
 		esac
 	done
