@@ -81,8 +81,10 @@ linting, which would break the digest another repository checks.
 ## Gates
 
 ```bash
-pnpm install         # once
+mise install         # once: the pinned Node.js and pnpm
+pnpm install         # once: dependencies from the lockfile
 pnpm run check:complete  # the pull-request surface over your change
+pnpm run lint         # the strict oxlint gate over the tree
 pnpm run format       # rewrite what the format gate would reject
 ```
 

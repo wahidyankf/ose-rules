@@ -63,12 +63,12 @@ each person may bind their own models. Run once after cloning:
 ```
 
 After that, [`scripts/generate-local-adapters.sh`](scripts/generate-local-adapters.sh) regenerates them on its own:
-after a merge, after a branch change, during `npm install` or `npm ci`, and at session start in Claude Code, Codex,
-Command Code, Muse, OpenCode, and Pi. It never fails its caller. It does nothing in CI, waits at most 60 seconds plus 15
-seconds to stop, and otherwise prints one warning with the command to run by hand.
+after a merge, after a branch change, during `pnpm install`, and at session start in Claude Code, Codex, Command Code,
+Muse, OpenCode, and Pi. It never fails its caller. It does nothing in CI, waits at most 60 seconds plus 15 seconds to
+stop, and otherwise prints one warning with the command to run by hand.
 
-- A new linked worktree has no hook files of its own until its first `npm ci`, which also generates. Do not count on
-  `git worktree add` itself to generate.
+- A new linked worktree has no hook files of its own until its first `pnpm install`, which also generates. Do not count
+  on `git worktree add` itself to generate.
 - Codex, Command Code, and Pi run project hooks only in a project the user trusts, and Codex also asks the user to trust
   each hook definition. No gate proves that an installed harness runs its session hook, and the Muse `SessionStart`
   entry has not been checked against Muse documentation.
@@ -103,7 +103,9 @@ configuration, not in this repository, so nothing here forwards hook payloads. U
 only the work that must run on the author's machine: `pre-commit` rewrites staged files and then refuses a forbidden
 path in the Git index, `commit-msg` lints the message, and `pre-push` scans the pushed range for leaks. The pull-request
 workflow replays those and runs every other check as four parallel jobs that the required `quality-gate` job aggregates.
-`npm run check:complete` runs the whole `pull-request` surface locally over your change.
+`pnpm run check:complete` runs the whole `pull-request` surface locally over your change. Run `mise install` once to get
+the pinned Node.js and pnpm, `pnpm install` to restore the lockfile, and `pnpm run lint` for the strict oxlint gate
+alone.
 
 `./rhino` is a wrapper, not the tool: it installs the release `rhino.lock` pins, verifies the published archive digest
 before extracting and the executable's reported identity before running, and refuses rather than fall back to any
@@ -121,7 +123,11 @@ new version, never an edit to what a published tag resolved to.
 | `public-safety-tree`      | `pull-request`               | global        | `scripts/public-safety/check.sh`                                    |
 | `public-safety-tests`     | `pull-request`               | global        | `scripts/public-safety/tests/run.sh`                                |
 | `markdown-format`         | `pull-request`               | global        | `pnpm exec oxfmt --check .`                                         |
-| `markdown-lint`           | `pull-request`               | global        | `markdownlint-cli2`                                                 |
+| `markdown-lint`           | `pull-request`               | global        | `pnpm exec markdownlint-cli2`                                       |
+| `js-toolchain`            | `pull-request`               | global        | `node scripts/check-js-toolchain.mjs`                               |
+| `js-lint`                 | `pull-request`               | global        | `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .` |
+| `js-typecheck`            | `pull-request`               | global        | `pnpm exec tsc -p tsconfig.json`                                    |
+| `js-audit`                | `pull-request`               | global        | `pnpm audit --audit-level=moderate`                                 |
 | `artifact-metadata`       | `pull-request`               | global        | `./rhino metadata validate`                                         |
 | `word-budget`             | `pull-request`               | global        | `./rhino governance word-budget validate`                           |
 | `quality-gates`           | `pull-request`               | global        | `./rhino governance quality-gates validate`                         |
