@@ -2,26 +2,12 @@
 // and exits 0, and a session start never fails because of it.
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 /** Milliseconds the generator may run before a session start stops waiting for it. */
 const GENERATOR_TIMEOUT_MS = 120_000;
 const script = fileURLToPath(new URL("../../scripts/generate-local-adapters.sh", import.meta.url));
-
-/**
- * Runs the generator with bash and resolves with its standard error, or rejects with the failure that ends its run.
- * @returns {Promise<{ stderr: string }>}
- */
-function runGenerator() {
-  return new Promise((resolve, reject) => {
-    execFile("bash", [script], { timeout: GENERATOR_TIMEOUT_MS }, (failure, _stdout, stderr) => {
-      if (failure) {
-        reject(failure instanceof Error ? failure : new Error(String(failure)));
-        return;
-      }
-      resolve({ stderr });
-    });
-  });
-}
+const execFileAsync = promisify(execFile);
 
 /**
  * Reads the standard error that a failed run carries, when the failure has one.
@@ -43,7 +29,7 @@ export default function generateAdapters(pi) {
     /** @type {string} */
     let warning;
     try {
-      const { stderr } = await runGenerator();
+      const { stderr } = await execFileAsync("bash", [script], { timeout: GENERATOR_TIMEOUT_MS });
       warning = stderr.trim();
     } catch (error) {
       warning = failedStderr(error).trim();

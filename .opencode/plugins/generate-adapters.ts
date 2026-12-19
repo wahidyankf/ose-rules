@@ -2,8 +2,11 @@
 // bounds its own wait, reports its failure as one warning, and exits 0, so nothing here waits for it.
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const script = fileURLToPath(new URL("../../scripts/generate-local-adapters.sh", import.meta.url));
+// oxlint-disable-next-line typescript/strict-void-return -- promisify(execFile) yields a promise by design
+const execFileAsync = promisify(execFile);
 
 interface Events {
   readonly subscribe: (filter: { readonly types: readonly string[] }) => AsyncIterable<unknown>;
@@ -12,19 +15,6 @@ interface Events {
 // Writes one warning line to the host's error stream.
 function warn(message: string): void {
   process.stderr.write(`${message}\n`);
-}
-
-// Runs the generator with bash and resolves with its standard error, or rejects with the failure that ends its run.
-async function runGenerator(): Promise<{ readonly stderr: string }> {
-  return new Promise((resolve, reject) => {
-    execFile("bash", [script], (failure: unknown, _stdout: unknown, stderr: string) => {
-      if (failure !== null && failure !== undefined) {
-        reject(failure instanceof Error ? failure : new Error("The adapter generator failed."));
-        return;
-      }
-      resolve({ stderr });
-    });
-  });
 }
 
 // The text a failed run reports: its standard error when it has one, otherwise its failure message.
@@ -47,7 +37,7 @@ const generateAdaptersPlugin = {
     const generateOnce = async (): Promise<void> => {
       let warning: string | undefined;
       try {
-        const { stderr } = await runGenerator();
+        const { stderr } = await execFileAsync("bash", [script]);
         warning = stderr.trim();
       } catch (error: unknown) {
         warning = failureText(error);
@@ -59,25 +49,32 @@ const generateAdaptersPlugin = {
       }
     };
     // A request that arrives while one run is active is dropped, because that run reads the same files.
-    const generate = (): void => {
+    const generate = async (): Promise<void> => {
       if (running) {
         return;
       }
       running = true;
-      generateOnce().catch((reason: unknown) => {
-        warn(`warning: adapter generation failed: ${String(reason)}`);
-      });
-    };
-    // OpenCode can create a project's first session before it loads the project's plugins, so loading generates too.
-    generate();
-    const watch = async (): Promise<void> => {
-      for await (const _ of event.subscribe({ types: ["session.created"] })) {
-        generate();
+      try {
+        await generateOnce();
+      } catch (error: unknown) {
+        warn(`warning: adapter generation failed: ${String(error)}`);
       }
     };
-    watch().catch((reason: unknown) => {
-      warn(`warning: adapter generation stopped watching: ${String(reason)}`);
-    });
+    // OpenCode can create a project's first session before it loads the project's plugins, so loading generates too.
+    // oxlint-disable-next-line eslint/no-void -- the run is detached; generate reports its own failures
+    void generate();
+    const watch = async (): Promise<void> => {
+      try {
+        for await (const _ of event.subscribe({ types: ["session.created"] })) {
+          // oxlint-disable-next-line eslint/no-void -- the run is detached; generate reports its own failures
+          void generate();
+        }
+      } catch (error: unknown) {
+        warn(`warning: adapter generation stopped watching: ${String(error)}`);
+      }
+    };
+    // oxlint-disable-next-line eslint/no-void -- the run is detached; generate reports its own failures
+    void watch();
   },
 };
 
