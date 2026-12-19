@@ -63,17 +63,21 @@ inherits the caller's model by default. A unit mixing execution with judgement r
 [`plan-leg-executor`](../../../agents/plan-leg-executor.md); each judgement step — review, leak review, quality gate —
 goes to a separate agent of the fitting tier.
 
+Never set the `model` parameter when dispatching. The agent's declared tier and the tier registry in `repo-config.yml`
+choose the model, and a dispatch never asks for opus. Changing a model is a registry edit, never a dispatch option.
+
 Reason: a general-purpose agent runs on the caller's model, so cost and quality follow the session, not the work. A
-named agent carries a tier the repository maps to a model and review compares with the work, per
+named agent carries a tier the repository maps to a model and review compares with the work, and a model set on one
+dispatch bypasses that map and its cost control, per
 [Portable Tiers](../../conventions/structure/artifact-metadata/003-portable-tiers.md).
 
 - **Conforming:** the dispatch names a canonical agent whose declared tier the Portable Tiers selection table gives the
-  workload; a mixed unit names `plan-leg-executor`.
-- **Violating:** the dispatch names a general-purpose agent or none, names a wrongly-tiered agent, or has
-  `plan-leg-executor` judge its own unit.
+  workload and sets no `model` parameter; a mixed unit names `plan-leg-executor`.
+- **Violating:** the dispatch names a general-purpose agent or none, names a wrongly-tiered agent, sets a `model`
+  parameter, or has `plan-leg-executor` judge its own unit.
 
-Unenforced by decision: only the dispatcher's transcript shows which agent a dispatch named; no check reads it. Review
-compares each named agent's declared `tier` with the workload.
+Unenforced by decision: only the dispatcher's transcript shows which agent and `model` a dispatch named; no check reads
+it. Review compares each named agent's declared `tier` with the workload and checks that no dispatch set a `model`.
 
 ## Why
 
