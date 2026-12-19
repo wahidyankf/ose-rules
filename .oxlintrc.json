@@ -36,7 +36,7 @@
     // such function that awaits nothing. promise-function-async stays on: it makes a synchronous throw a rejection.
     "require-await": "off",
     "typescript/require-await": "off",
-    // (a) tsc noPropertyAccessFromIndexSignature (scripts/strict-lint/tsconfig.base.json) requires bracket access on index signatures, which dot-notation rewrites.
+    // (a) tsc noPropertyAccessFromIndexSignature requires bracket access on index signatures, which dot-notation rewrites.
     "dot-notation": "off",
 
     // (b) bans a language feature the code legitimately uses (the findings are idiomatic uses).
