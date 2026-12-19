@@ -168,6 +168,19 @@ export function repositoryRoot(target) {
   return holder === undefined ? undefined : gitTopLevel(holder);
 }
 /**
+ * True when git could not run at all for the directory, as when it is not on PATH or the lookup timed out. A git that
+ * runs and names no work tree, such as beside a stale `.git` file or below a bare repository named `.git`, is not this.
+ * @param {string} directory
+ * @returns {boolean}
+ */
+function gitUnavailable(directory) {
+  const result = spawnSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
+    stdio: "ignore",
+    timeout: GIT_TIMEOUT_MS,
+  });
+  return result.error !== undefined;
+}
+/**
  * True when a `.git` entry sits at or above the directory, so the directory is inside a checkout.
  * @param {string} directory
  * @returns {boolean}
@@ -790,9 +803,9 @@ export async function route(payload, { scope = "global", harness, startupCwd = p
       return;
     }
     const owner = first.session_root;
-    // A call inside a checkout whose root git could not name (for example, git is not on PATH) is refused, not
-    // dropped as if it were outside every repository.
-    if (owner === undefined && insideCheckout(first.session_cwd)) {
+    // A call inside a checkout is refused when git could not run to name its root (for example, git is not on PATH),
+    // rather than dropped as if it were outside every repository. A git that ran and named no work tree is trusted.
+    if (owner === undefined && insideCheckout(first.session_cwd) && gitUnavailable(first.session_cwd)) {
       return denial("Policy router could not identify the repository root; tool refused.");
     }
     const selected = calls.filter((call) => {

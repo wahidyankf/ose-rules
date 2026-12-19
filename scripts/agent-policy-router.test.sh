@@ -123,6 +123,47 @@ else
 fi
 rm -rf "$git_fixture"
 
+# Only a git that could not run makes the router refuse. A git that runs and names no work tree leaves the call outside
+# every checkout, as before: a stale .git file whose gitdir was pruned, or a bare repository named .git in an ancestor
+# such as the home directory, must not lock every session below it.
+odd_fixture="$(mktemp -d)"
+odd_fixture="$(cd "$odd_fixture" && pwd -P)"
+mkdir -p "$odd_fixture/stale"
+printf 'gitdir: %s\n' "$odd_fixture/pruned/worktrees/gone" >"$odd_fixture/stale/.git"
+stale_out="$(cd "$odd_fixture/stale" && "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+stale_code=$?
+if [ "$stale_code" -ne 0 ] || [ -n "$stale_out" ]; then
+  echo "FAIL: router CLI beside a stale .git file: expected silence, got exit $stale_code: $stale_out"
+  failures=$((failures + 1))
+else
+  echo "ok: router CLI beside a stale .git file stays silent"
+fi
+fixture_git git init -q --bare --template= "$odd_fixture/home/.git"
+mkdir -p "$odd_fixture/home/work"
+bare_out="$(cd "$odd_fixture/home/work" && "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+bare_code=$?
+if [ "$bare_code" -ne 0 ] || [ -n "$bare_out" ]; then
+  echo "FAIL: router CLI below a bare .git ancestor: expected silence, got exit $bare_code: $bare_out"
+  failures=$((failures + 1))
+else
+  echo "ok: router CLI below a bare .git ancestor stays silent"
+fi
+# A linked worktree's .git is a file; git names the worktree, so the call is routed to that worktree's policy.
+fixture_git git init -q --template= "$odd_fixture/main"
+fixture_git git -C "$odd_fixture/main" -c user.name=fixture -c user.email=fixture@example.invalid \
+  commit -q --allow-empty -m init
+fixture_git git -C "$odd_fixture/main" worktree add -q --detach "$odd_fixture/linked" 2>/dev/null
+mkdir -p "$odd_fixture/linked/.agents"
+printf '{"protected_paths":[],"allowed_paths":[]}\n' >"$odd_fixture/linked/.agents/agent-policy.json"
+linked_out="$(cd "$odd_fixture/linked" && "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+if [ ! -f "$odd_fixture/linked/.git" ] || ! printf '%s' "$linked_out" | grep -q 'Destination policy endpoint is unavailable'; then
+  echo "FAIL: router CLI in a linked worktree: expected the worktree's policy to apply, got: $linked_out"
+  failures=$((failures + 1))
+else
+  echo "ok: router CLI in a linked worktree applies the worktree's policy"
+fi
+rm -rf "$odd_fixture"
+
 # The router must run when Node is given a symlink to it, as an installed binding is. Otherwise it exits silently
 # and allows every call.
 link_fixture="$(mktemp -d)"
