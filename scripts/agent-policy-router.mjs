@@ -117,6 +117,38 @@ export function physicalPath(target) {
   return path.resolve(realpathSync(parent), ...suffix);
 }
 /**
+ * The work tree git names for a directory, or undefined when git names none or cannot run.
+ * @param {string} directory
+ * @returns {string | undefined}
+ */
+function gitTopLevel(directory) {
+  const result = spawnSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+    timeout: GIT_TIMEOUT_MS,
+  });
+  if (result.error !== undefined || result.status !== 0) {
+    return;
+  }
+  const top = result.stdout.trim();
+  return top ? realpathSync(top) : undefined;
+}
+/**
+ * The directory that holds the outermost `.git` segment of a path, or undefined when the path has none.
+ * @param {string} directory
+ * @returns {string | undefined}
+ */
+function gitDirectoryHolder(directory) {
+  const segments = directory.split(path.sep);
+  const index = segments.indexOf(".git");
+  if (index < 1) {
+    return;
+  }
+  return segments.slice(0, index).join(path.sep) || path.sep;
+}
+/**
+ * The checkout root of a path, or undefined outside every checkout. Inside a `.git` directory git names no work tree,
+ * so the directory holding that `.git` is asked instead, because the `.git` directory belongs to its checkout.
  * @param {string} target
  * @returns {string | undefined}
  */
@@ -128,13 +160,27 @@ export function repositoryRoot(target) {
   if (!statSync(directory).isDirectory()) {
     directory = path.dirname(directory);
   }
-  const result = spawnSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-    timeout: GIT_TIMEOUT_MS,
-  });
-  const top = result.stdout.trim();
-  return result.status === 0 && top ? realpathSync(top) : undefined;
+  const top = gitTopLevel(directory);
+  if (top !== undefined) {
+    return top;
+  }
+  const holder = gitDirectoryHolder(directory);
+  return holder === undefined ? undefined : gitTopLevel(holder);
+}
+/**
+ * True when a `.git` entry sits at or above the directory, so the directory is inside a checkout.
+ * @param {string} directory
+ * @returns {boolean}
+ */
+function insideCheckout(directory) {
+  for (let current = directory; ; current = path.dirname(current)) {
+    if (existsSync(path.join(current, ".git"))) {
+      return true;
+    }
+    if (path.dirname(current) === current) {
+      return false;
+    }
+  }
 }
 /**
  * @param {unknown} arg
@@ -744,6 +790,11 @@ export async function route(payload, { scope = "global", harness, startupCwd = p
       return;
     }
     const owner = first.session_root;
+    // A call inside a checkout whose root git could not name (for example, git is not on PATH) is refused, not
+    // dropped as if it were outside every repository.
+    if (owner === undefined && insideCheckout(first.session_cwd)) {
+      return denial("Policy router could not identify the repository root; tool refused.");
+    }
     const selected = calls.filter((call) => {
       if (!call.repo_root) {
         return false;
@@ -789,6 +840,21 @@ async function main() {
     process.stdout.write(`${JSON.stringify(result)}\n`);
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * True when Node was asked to run this file. Node reports the path it was given without resolving symlinks, while
+ * import.meta.url is resolved, so the given path is resolved before the comparison.
+ * @returns {boolean}
+ */
+function isEntryPoint() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+if (isEntryPoint()) {
   await main();
 }
