@@ -12,7 +12,7 @@
   "scripts": {
     "prepare": "husky && bash scripts/generate-local-adapters.sh",
     "format": "oxfmt --write .",
-    "lint": "oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
+    "lint": "./hippo run --class ephemeral --resource-tier light --disk-path . -- oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
     "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- ./scripts/check-hippo-consumer.sh",
     "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- ./scripts/check-complete.sh"
   },
