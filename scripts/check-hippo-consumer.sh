@@ -45,7 +45,7 @@ if [ -n "$nested_findings" ]; then
 fi
 
 jq -e '
-  .scripts.format == "prettier --write ."
+  .scripts.format == "oxfmt --write ."
 ' "$repo_root/package.json" >/dev/null
 jq -e '
   .scripts["check:complete"] | contains("./hippo run --class ephemeral --resource-tier heavy") and contains("scripts/check-complete.sh")

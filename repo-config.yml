@@ -933,10 +933,10 @@ gates:
     - id: markdown-format
       type: check
       command:
-        executable: npx
+        executable: pnpm
         args:
-          - { literal: --no-install }
-          - { literal: prettier }
+          - { literal: exec }
+          - { literal: oxfmt }
           - { literal: --check }
           - { literal: . }
       run-on:
