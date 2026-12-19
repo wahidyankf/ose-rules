@@ -43,6 +43,13 @@ script that runs its own `./hippo run`, such as `lint`, is started as `pnpm run 
 - Any other word that is not a pnpm command, such as `pnpm fakebin` or the script shorthand `pnpm lint`. pnpm runs the
   package script of that name if one exists, and otherwise a binary from `node_modules/.bin`. The guard cannot read
   package scripts, so it denies such a word. Run a script with `pnpm run <script>` and a tool with `pnpm exec <tool>`.
+- `pnpx` and `pnx`, the dlx spellings under other bin names. `pn` is pnpm's short bin name, so every pnpm rule above
+  applies to `pn` too.
+- `yarn` and its other bin name `yarnpkg`, bare (an install) or with any verb except `test` and `run`. `yarn run <name>`
+  runs the binary of that name when no package script has it, and the guard cannot read package scripts, so it allows
+  `run` only for the test and lint script names `test`, `test:quick`, `test:integration`, `test:e2e`,
+  `test:behaviour:coverage`, `test:validators`, `lint`, `lint:md`, `typecheck`, `format:check`, and `format:md:check`,
+  with no flag before the name.
 - A version suffix such as `oxfmt@0.82.0`, a path, any other tool, any other flag before the tool, and a quoted tool
   name, which fails closed.
 - A compound line in which any other segment is guarded compute.
@@ -51,8 +58,9 @@ script that runs its own `./hippo run`, such as `lint`, is started as `pnpm run 
 
 **Unenforced by decision** for ad hoc runs, because a pass that skips admission harms no shared capacity. The guard and
 any native hook allow the four launcher spellings for those two tools and deny the rest. The guard checks the first word
-of each segment, so a launcher such as `xargs` or `find -exec` can hide a guarded verb; that gap predates this rule and
-stays open here.
+of each segment, and it also judges the program that `xargs` or `find -exec` launches. It does not judge a command
+string handed to `bash -c` or `sh -c`, so a guarded verb inside one runs unjudged; that gap predates this rule and stays
+open here.
 
 The guard allows the pnpm read and registry verbs, and the script runners `run`, `run-script`, `test`, `t`, `tst`,
 `start`, `stop`, `restart`, `tasks`, and `clean`. A script runner runs a package.json entry that carries its own
@@ -63,4 +71,14 @@ their help text are `outdated`, `audit`, `ignored-builds`, `view` (`v`), `search
 
 npm's branch allows `npm dedupe` and `npm link`. The guard denies `pnpm dedupe` and `pnpm link`, because pnpm's versions
 install packages and run lifecycle scripts, so pnpm is stricter here than npm. Any pnpm verb whose behaviour the guard
-has not traced is denied, which fails closed.
+has not traced is denied under `pnpm` and under its short name `pn`, which fails closed.
+
+`corepack` is judged by the program it launches: followed by `pnpm`, `pn`, `pnpx`, `pnx`, `yarn`, `yarnpkg`, `npm`, or
+`npx`, it takes that program's judgement, and `corepack enable` and `corepack disable` pass. Every other corepack
+subcommand, such as `prepare` or `use`, fetches a package manager, so it is denied.
+
+`mise exec`, also spelled `mise x`, is judged the same way by the program after its options and `--`, so
+`mise exec -- pnpm install` is denied as `pnpm install` is. A word before `--` names a tool that mise installs first
+when it is missing, so it is denied, which covers `mise x pnpm install` too. A `-c` command string, which the guard
+cannot read, and an option the guard does not know are denied. Launchers nest, so `mise x -- corepack pnpm install` is
+judged as `pnpm install`.
