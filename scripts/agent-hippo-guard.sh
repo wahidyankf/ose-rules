@@ -49,13 +49,14 @@ JSON
 	exit 0
 }
 
-launcher_hint="Run the program itself inside the boundary, not behind xargs or find -exec, which this guard cannot classify. Only echo, or prettier or markdownlint-cli2 named directly or in an allowed no-install spelling, may run behind them."
+launcher_hint="Run the program itself inside the boundary, not behind xargs or find -exec, which this guard cannot classify. Only echo, or oxfmt or markdownlint-cli2 named directly or in an allowed no-install or pnpm exec spelling, may run behind them."
 wrapper_hint="Run the program itself inside the boundary, without the wrapper or its options, because they hide the program from this guard."
 
 # Only these two tools run without HIPPO admission, and only through a no-install spelling that fails closed when the
 # tool is missing: `npx --no-install <tool>`, or `npm exec --no -- <tool>` where the `--` is optional. Verified with
 # npm 11: `npx --no` exits 0 without running a missing tool, and `npm exec --no-install` only warns and still
-# installs, so neither spelling is accepted. A version suffix, a path, any other flag, or any other tool stays guarded.
+# installs, so neither spelling is accepted. `pnpm exec <tool>` is admitted too: it runs only a binary that the lock
+# file installed and never fetches one. A version suffix, a path, any other flag, or any other tool stays guarded.
 # File arguments are never inspected.
 unadmitted_tool() {
 	# $1 is the no-install flag, $2 is `yes` when `--` may follow it, and the rest are the words after the launcher.
@@ -68,7 +69,15 @@ unadmitted_tool() {
 	[ "$seen" -eq 1 ] || return 1
 	if [ "$separator" = yes ] && [ "${1:-}" = "--" ]; then shift; fi
 	case "${1:-}" in
-	prettier | markdownlint-cli2) return 0 ;;
+	oxfmt | markdownlint-cli2) return 0 ;;
+	esac
+	return 1
+}
+
+# `pnpm exec` takes the same two admitted tools, by name, with no other program before them.
+pnpm_exec_admitted() {
+	case "${1:-}" in
+	oxfmt | markdownlint-cli2) return 0 ;;
 	esac
 	return 1
 }
@@ -78,9 +87,10 @@ unadmitted_tool() {
 # allowed spelling. Anything else, including no program at all, is refused.
 launched_safe() {
 	case "${1:-}" in
-	echo | prettier | markdownlint-cli2) return 0 ;;
+	echo | oxfmt | markdownlint-cli2) return 0 ;;
 	npx) unadmitted_tool --no-install no "${@:2}" ;;
 	npm) [ "${2:-}" = exec ] && unadmitted_tool --no yes "${@:3}" ;;
+	pnpm) [ "${2:-}" = exec ] && pnpm_exec_admitted "${@:3}" ;;
 	*) return 1 ;;
 	esac
 }
@@ -260,6 +270,15 @@ while IFS= read -r seg; do
 	npx)
 		# npm exec under another name; takes the boundary identically, except the no-install spelling above.
 		unadmitted_tool --no-install no "${words[@]:1}" || deny "'npx'"
+		;;
+	pnpm)
+		# `pnpm exec <tool>` takes the boundary unless it names an admitted tool. `pnpm install` and the verbs that add
+		# or fetch packages take it too, as `npm install` does. Other pnpm verbs follow the npm rule: scripts are not
+		# judged here, because their own package.json entries already run inside the boundary.
+		case "$second" in
+		exec) pnpm_exec_admitted "${words[@]:2}" || deny "'pnpm exec'" ;;
+		install | i | add | dlx) deny "'pnpm $second'" ;;
+		esac
 		;;
 	nx)
 		# A bare `nx` through a PATH shim expands into the same task graph as `npm exec nx`,
