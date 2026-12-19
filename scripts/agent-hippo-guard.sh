@@ -74,6 +74,26 @@ unadmitted_tool() {
 	return 1
 }
 
+# pnpm takes global flags before its verb. A flag that takes a value consumes the next word, so that
+# `pnpm -C apps install` and `pnpm --filter ./apps add x` are judged by the verb they really run.
+pnpm_verb_index() {
+	local index=1 word
+	local -a all=("$@")
+	while [ "$index" -lt "${#all[@]}" ]; do
+		word="${all[$index]}"
+		case "$word" in
+		-C | --dir | -F | --filter | --filter-prod | --reporter | --loglevel | --workspace-concurrency)
+			index=$((index + 2))
+			;;
+		-*) index=$((index + 1)) ;;
+		*)
+			printf '%s\n' "$index"
+			return 0
+			;;
+		esac
+	done
+	return 1
+}
 # `pnpm exec` takes the same two admitted tools, by name, with no other program before them.
 pnpm_exec_admitted() {
 	case "${1:-}" in
@@ -272,12 +292,17 @@ while IFS= read -r seg; do
 		unadmitted_tool --no-install no "${words[@]:1}" || deny "'npx'"
 		;;
 	pnpm)
-		# `pnpm exec <tool>` takes the boundary unless it names an admitted tool. `pnpm install` and the verbs that add
-		# or fetch packages take it too, as `npm install` does. Other pnpm verbs follow the npm rule: scripts are not
-		# judged here, because their own package.json entries already run inside the boundary.
-		case "$second" in
-		exec) pnpm_exec_admitted "${words[@]:2}" || deny "'pnpm exec'" ;;
-		install | i | add | dlx) deny "'pnpm $second'" ;;
+		# The verb is the first word after pnpm's global flags. `pnpm exec <tool>` takes the boundary unless it names an
+		# admitted tool. Verbs that add, fetch, or run package code take it too, as `npm install` does. Other pnpm verbs
+		# follow the npm rule: scripts are not judged here, because their own package.json entries already run inside the
+		# boundary.
+		verb_index="$(pnpm_verb_index "${words[@]}")" || verb_index=0
+		verb="${words[$verb_index]:-}"
+		case "$verb" in
+		exec) pnpm_exec_admitted "${words[@]:$((verb_index + 1))}" || deny "'pnpm exec'" ;;
+		install | i | install-test | it | add | dlx | x | create | update | up | upgrade | fetch | rebuild | rb | remove | rm | uninstall | un)
+			deny "'pnpm $verb'"
+			;;
 		esac
 		;;
 	nx)
