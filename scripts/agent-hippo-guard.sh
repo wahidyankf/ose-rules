@@ -105,6 +105,57 @@ pnpm_exec_admitted() {
 	return 1
 }
 
+# npm resolves a verb as its own deref does: camelCase becomes kebab-case, an exact command or alias wins, and
+# otherwise a prefix that only one command or alias name starts with stands for that name, as `npm install-cl` stands
+# for install-clean and so for ci. These are npm 11.13.0's commands and aliases (lib/utils/cmd-list.js), each as
+# name=command.
+npm_names="
+access=access adduser=adduser audit=audit bugs=bugs cache=cache ci=ci completion=completion config=config
+dedupe=dedupe deprecate=deprecate diff=diff dist-tag=dist-tag docs=docs doctor=doctor edit=edit exec=exec
+explain=explain explore=explore find-dupes=find-dupes fund=fund get=get help=help help-search=help-search
+init=init install=install install-ci-test=install-ci-test install-test=install-test link=link ll=ll
+login=login logout=logout ls=ls org=org outdated=outdated owner=owner pack=pack ping=ping pkg=pkg
+prefix=prefix profile=profile prune=prune publish=publish query=query rebuild=rebuild repo=repo
+restart=restart root=root run=run sbom=sbom search=search set=set shrinkwrap=shrinkwrap star=star
+stars=stars start=start stop=stop team=team test=test token=token trust=trust undeprecate=undeprecate
+uninstall=uninstall unpublish=unpublish unstar=unstar update=update version=version view=view whoami=whoami
+author=owner home=docs issues=bugs info=view show=view find=search add=install unlink=uninstall
+remove=uninstall rm=uninstall r=uninstall un=uninstall rb=rebuild list=ls ln=link create=init i=install
+it=install-test cit=install-ci-test u=update up=update c=config s=search se=search tst=test t=test
+ddp=dedupe v=view run-script=run clean-install=ci clean-install-test=install-ci-test x=exec why=explain
+la=ll verison=version ic=ci innit=init in=install ins=install inst=install insta=install instal=install
+isnt=install isnta=install isntal=install isntall=install install-clean=ci isntall-clean=ci hlep=help
+dist-tags=dist-tag upgrade=update udpate=update rum=run sit=install-ci-test urn=run ogr=org add-user=adduser
+"
+
+# Prints the command npm runs for a verb, or nothing when npm knows none.
+npm_command() {
+	local verb="$1" kebab="" letter entry found="" count=0 position
+	for ((position = 0; position < ${#verb}; position++)); do
+		letter="${verb:position:1}"
+		case "$letter" in
+		[A-Z]) kebab+="-$(printf '%s' "$letter" | tr '[:upper:]' '[:lower:]')" ;;
+		*) kebab+="$letter" ;;
+		esac
+	done
+	[ -n "$kebab" ] || return 0
+	for entry in $npm_names; do
+		if [ "${entry%%=*}" = "$kebab" ]; then
+			printf '%s\n' "${entry#*=}"
+			return 0
+		fi
+	done
+	for entry in $npm_names; do
+		case "${entry%%=*}" in
+		"$kebab"*)
+			found="${entry#*=}"
+			count=$((count + 1))
+			;;
+		esac
+	done
+	if [ "$count" -eq 1 ]; then printf '%s\n' "$found"; fi
+}
+
 # An intermediary that runs a program of its own is judged by that program. The words it appends come from stdin
 # or from find, so only the fixed words before them may decide. Harmless: `echo`, or one of the two tools in an
 # allowed spelling. Anything else, including no program at all, is refused.
@@ -112,7 +163,7 @@ launched_safe() {
 	case "${1:-}" in
 	echo | oxfmt | markdownlint-cli2) return 0 ;;
 	npx) unadmitted_tool --no-install no "${@:2}" ;;
-	npm) [ "${2:-}" = exec ] || [ "${2:-}" = x ] && unadmitted_tool --no yes "${@:3}" ;;
+	npm) [ "$(npm_command "${2:-}")" = exec ] && unadmitted_tool --no yes "${@:3}" ;;
 	pnpm) [ "${2:-}" = exec ] && pnpm_exec_admitted "${@:3}" ;;
 	*) return 1 ;;
 	esac
@@ -208,7 +259,8 @@ mise_launch() {
 			-y | --yes | --locked | --silent | --no-config | --no-env | --no-hooks | --raw)
 			i=$((i + 1))
 			;;
-		-h | --help | -V | --version) return 0 ;;
+		-V | --version) i=$((i + 1)) ;;
+		-h | --help) return 0 ;;
 		-*)
 			launcher_refusal="'mise $word'"
 			return 0
@@ -307,7 +359,7 @@ timeout_launch() {
 			i=$((i + 1))
 			;;
 		-*)
-			launcher_refusal="'timeout $word'"
+			launcher_refusal="'${argv[0]##*/} $word'"
 			return 0
 			;;
 		*) break ;;
@@ -331,7 +383,7 @@ stdbuf_launch() {
 		-i | -o | -e | --input | --output | --error) i=$((i + 2)) ;;
 		-i?* | -o?* | -e?* | --input=* | --output=* | --error=*) i=$((i + 1)) ;;
 		-*)
-			launcher_refusal="'stdbuf $word'"
+			launcher_refusal="'${argv[0]##*/} $word'"
 			return 0
 			;;
 		*) break ;;
@@ -397,8 +449,8 @@ fi
 # `bash -lc ...`, a Makefile target, an alias) is not in command position here and passes. That is
 # the same intermediary gap the enforcement disposition already records; text matching cannot close
 # it in principle, and closing it by matching argument text would reintroduce the false positives
-# above. The launchers xargs, find -exec, corepack, mise, nohup, timeout, and stdbuf are the exception: they are
-# judged by the program they run.
+# above. The launchers xargs, find -exec, corepack, mise, nohup, timeout, and stdbuf (gtimeout and gstdbuf too) are
+# the exception: they are judged by the program they run.
 segments="$(printf '%s' "$cmd" | sed -E 's/\$\(/\n/g; s/[|;&()`]/\n/g')"
 
 while IFS= read -r seg; do
@@ -428,8 +480,8 @@ while IFS= read -r seg; do
 			;;
 		mise) mise_launch "${words[@]}" ;;
 		nohup) nohup_launch "${words[@]}" ;;
-		timeout) timeout_launch "${words[@]}" ;;
-		stdbuf) stdbuf_launch "${words[@]}" ;;
+		timeout | gtimeout) timeout_launch "${words[@]}" ;;
+		stdbuf | gstdbuf) stdbuf_launch "${words[@]}" ;;
 		esac
 		if [ -n "$launcher_refusal" ]; then deny "$launcher_refusal" "$wrapper_hint"; fi
 		[ -n "$launcher_at" ] || break
@@ -473,16 +525,14 @@ while IFS= read -r seg; do
 		# reports `normal` — a failure that reads as a hang, not as a policy error, which is
 		# why this carve-out is load-bearing rather than a convenience.
 		#
-		# Every alias npm documents for install, install-test, ci, and install-ci-test is the same verb.
-		case "$second" in
-		exec | x)
+		# The verb is judged by the command npm resolves it to, so every alias and abbreviation of install,
+		# install-test, ci, install-ci-test, and exec is that verb.
+		case "$(npm_command "$second")" in
+		exec)
 			# `npm exec --no -- <tool>` is the admitted spelling; every other exec takes the boundary.
 			unadmitted_tool --no yes "${words[@]:2}" || deny "'npm $second'"
 			;;
-		install | add | i | in | ins | inst | insta | instal | isnt | isnta | isntal | isntall | install-test | it | ci | \
-			clean-install | ic | install-clean | isntall-clean | install-ci-test | cit | clean-install-test | sit)
-			deny "'npm $second'"
-			;;
+		install | install-test | ci | install-ci-test) deny "'npm $second'" ;;
 		esac
 		;;
 	pnpx | pnx)
