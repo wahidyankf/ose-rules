@@ -151,7 +151,10 @@ function probeWorkTree(directory) {
     const top = result.stdout.trim();
     return top ? { root: realpathSync(top), state: "root" } : { state: "unknown" };
   }
-  return NO_WORK_TREE.some((message) => result.stderr.includes(message)) ? { state: "none" } : { state: "unknown" };
+  // Git puts the repository path in some refusals, so only the message that opens the output counts: a path that spells
+  // a no-work-tree message, even after a line break, must not pass for one.
+  const [firstLine = ""] = result.stderr.split("\n", 1);
+  return NO_WORK_TREE.some((message) => firstLine.startsWith(message)) ? { state: "none" } : { state: "unknown" };
 }
 /**
  * The directory that holds the outermost `.git` segment of a path, or undefined when the path has none.
@@ -191,7 +194,8 @@ function nearestGitEntry(directory) {
  *
  * Git stops looking upward at an invalid `.git` file, such as a pruned worktree directory's, and at a bare repository
  * named `.git`, so a real checkout can enclose a directory that git calls outside every work tree. Git is asked again
- * from each directory above the nearest `.git` entry, and the first work tree it names is the checkout.
+ * from the directory holding the nearest `.git` entry and each one above it, and the first work tree it names is the
+ * checkout.
  * @param {string} directory
  * @returns {Checkout}
  */
@@ -216,7 +220,7 @@ function resolveCheckout(directory) {
   if (entry === undefined) {
     return { state: "outside" };
   }
-  for (let current = path.dirname(entry); ; current = path.dirname(current)) {
+  for (let current = entry; ; current = path.dirname(current)) {
     const above = probeWorkTree(current);
     if (above.state === "root") {
       return above;

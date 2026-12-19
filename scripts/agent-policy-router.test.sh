@@ -239,6 +239,31 @@ if ! printf '%s' "$refused_out" | grep -q 'could not identify the repository roo
 else
   echo "ok: router CLI in a pruned worktree directory of a distrusted checkout refuses the call"
 fi
+# A bare repository not named .git, below a checkout, is not a work tree either, and the checkout around it holds the
+# call. The directory holding the nearest .git entry is asked too, because that entry may belong to this checkout.
+mkdir -p "$odd_fixture/enclosing/libs"
+fixture_git git init -q --bare --template= "$odd_fixture/enclosing/libs/lib.git"
+expect_routed 'router CLI inside a bare repository named otherwise in a checkout applies the checkout policy' \
+  "$odd_fixture/enclosing/libs/lib.git"
+# git prints the repository path in some refusals, so a path that spells another message must not pass for that message.
+# One naming the stale-repository message, and one whose name breaks a line before it, must still be refused.
+expect_refused() {
+  local name="$1" directory="$2" out
+  out="$(cd "$directory" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TEST_ASSUME_DIFFERENT_OWNER=1 \
+    "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
+  if ! printf '%s' "$out" | grep -q 'could not identify the repository root'; then
+    echo "FAIL: $name: expected a refusal, got: $out"
+    failures=$((failures + 1))
+  else
+    echo "ok: $name"
+  fi
+}
+for injected in 'fatal: not a git repository' $'inject\nfatal: not a git repository' \
+  'fatal: this operation must be run in a work tree'; do
+  fixture_git git init -q --template= "$odd_fixture/injected/$injected"
+  expect_refused 'router CLI in a distrusted checkout whose path spells a no-work-tree message refuses the call' \
+    "$odd_fixture/injected/$injected"
+done
 rm -rf "$odd_fixture"
 
 # The router must run when Node is given a symlink to it, as an installed binding is. Otherwise it exits silently
