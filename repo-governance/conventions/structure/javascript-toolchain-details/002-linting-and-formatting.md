@@ -54,13 +54,13 @@ classes:
 - (b) it bans a language feature the project's code legitimately uses;
 - (c) it bans the platform the code runs on, and an `overrides` entry scopes it to the paths that run on that platform,
   such as Node standard-library, synchronous, or process rules in Node tooling;
-- (d) a layout, ordering, length or description style rule whose compliant form is a contested style choice with no
-  defect-prevention value; a rule with a safe autofix is run and fixed, not exempted;
+- (d) a layout, declaration-form, ordering, length, or description style rule whose compliant form is a contested style
+  choice with no defect-prevention value; a rule with a safe autofix is run and fixed, not exempted;
 - (e) it is a typed rule beyond the recommended typed set, on untyped JavaScript, where `tsc checkJs` owns type
   soundness;
 - (f) it is a typed JavaScript rule that the oxlint type-aware pass cannot run, because it cannot resolve `@types/node`
-  in JavaScript. The ESLint configuration in `scripts/strict-lint/` runs the rule with real types until a tsgolint
-  release resolves those types.
+  in JavaScript. The repository's strict-lint harness, if any, runs the rule with real types until a tsgolint release
+  resolves those types.
 
 Each disabled rule carries a one-line reason in the configuration comment under its class heading.
 
