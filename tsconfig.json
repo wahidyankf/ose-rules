@@ -1,5 +1,5 @@
 {
-  "$comment": "Type-aware lint scope for ose-rules: oxlint reads this file to resolve Node types for the JavaScript and TypeScript tooling.",
+  "$comment": "Type scope for ose-rules: oxlint reads this file to resolve Node types, and the js-typecheck gate runs tsc -p tsconfig.json with checkJs over the same included paths.",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
