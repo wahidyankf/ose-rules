@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { load } from "js-yaml";
 
 const root = path.resolve(import.meta.dirname, "..");
 const PNPM_PIN = /^pnpm@\d+\.\d+\.\d+$/u;
@@ -188,14 +189,15 @@ function checkTypeCheck(files) {
  * @returns {string[][]} Shell command segments.
  */
 function shellCommands(command) {
-  const tokens = command.match(/(?:[^\s;&|#"'\\]|\\.|"[^"]*"|'[^']*')+|&&|\|\||[;|]|#.*$/gu) ?? [];
+  const tokens =
+    command.replaceAll(/\\\r?\n/gu, " ").match(/(?:[^\s;&|#"'\\]|\\.|"[^"]*"|'[^']*')+|&&|\|\||[;|\n]|#[^\n]*/gu) ?? [];
   /** @type {string[][]} */
   const parts = [[]];
   for (const token of tokens) {
     if (token.startsWith("#")) {
-      break;
+      continue;
     }
-    if (/^(?:&&|\|\||[;|])$/u.test(token)) {
+    if (/^(?:&&|\|\||[;|\n])$/u.test(token)) {
       parts.push([]);
     } else {
       parts.at(-1)?.push(token.replaceAll(/["']/gu, ""));
@@ -229,58 +231,35 @@ function checkInstallCommand(command, where) {
 }
 
 /**
- * @param {string} source
- * @returns {string} Workflow with folded commands joined within their indentation boundary.
- */
-function foldWorkflow(source) {
-  let indent = -1;
-  const listMarkerWidth = 2;
-  const output = [];
-  for (const line of source.split("\n")) {
-    const level = line.length - line.trimStart().length;
-    if (indent >= 0 && line.trim() && level > indent) {
-      output[output.length - 1] += ` ${line.trim()}`;
-      continue;
-    }
-    indent = -1;
-    if (/^\s*(?:-\s*)?run:\s*>[-+]?\s*$/u.test(line)) {
-      indent = level + (line.trimStart().startsWith("- ") ? listMarkerWidth : 0);
-      output.push(line.replace(/>[-+]?\s*$/u, ""));
-    } else {
-      output.push(line);
-    }
-  }
-  return output.join("\n");
-}
-
-/**
  * @param {readonly string[]} files
  */
 function checkWorkflows(files) {
   for (const name of files.filter((file) => WORKFLOW.test(file))) {
-    let runIndent = -1;
-    for (const [index, line] of foldWorkflow(read(name).replaceAll(/\\\r?\n/gu, " "))
-      .split("\n")
-      .entries()) {
-      const where = `${name}:${index + 1}`;
-      const indent = line.length - line.trimStart().length;
-      const run = /^\s*(?:-\s*)?run:\s*(?<command>.*)$/u.exec(line);
-      if (line.trim() && !line.trimStart().startsWith("#") && indent <= runIndent) {
-        runIndent = -1;
+    /** @type {unknown} */
+    let document;
+    try {
+      document = load(read(name));
+    } catch {
+      fail("4", `${name} has invalid YAML`);
+      continue;
+    }
+    /** @type {unknown[]} */
+    const pending = [document];
+    const seen = new Set();
+    while (pending.length > 0) {
+      const value = pending.pop();
+      if (value === null || typeof value !== "object" || seen.has(value)) {
+        continue;
       }
-      if (run && /^[|>][-+]?$/u.test(run.groups?.command?.trim() ?? "")) {
-        const listMarkerWidth = 2;
-        runIndent = indent + (line.trimStart().startsWith("- ") ? listMarkerWidth : 0);
-      }
-      let command = "";
-      if (run) {
-        command = (run.groups?.command ?? "").replaceAll(/^["']|["']$/gu, "");
-      } else if (indent > runIndent && runIndent >= 0 && !line.trimStart().startsWith("#")) {
-        command = line;
-      }
-      checkInstallCommand(command, where);
-      if (/\bnode-version\s*:/u.test(line)) {
-        fail("6", `${where} sets a Node.js version outside mise`);
+      seen.add(value);
+      for (const [key, item] of Object.entries(value)) {
+        if (key === "run" && typeof item === "string") {
+          checkInstallCommand(item, name);
+        }
+        if (key === "node-version") {
+          fail("6", `${name} sets a Node.js version outside mise`);
+        }
+        pending.push(item);
       }
     }
   }

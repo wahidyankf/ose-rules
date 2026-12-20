@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+  symlinkSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -50,6 +59,8 @@ await test("the toolchain checker accepts supported headings and rejects class f
       maxBuffer: ARCHIVE_BUFFER_BYTES,
     });
     execFileSync("tar", ["-xf", "-", "-C", fixture], { input: archive });
+    mkdirSync(path.join(fixture, "node_modules"));
+    symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
     copyFileSync(
       path.join(root, "scripts/check-js-toolchain.mjs"),
       path.join(fixture, "scripts/check-js-toolchain.mjs")
@@ -148,6 +159,23 @@ await test("the toolchain checker accepts supported headings and rejects class f
     writeFileSync(workflow, "steps:\n  - run: >\n      echo done\n  - run: pnpm install\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1, "next step remains independently checked");
+    for (const separator of ["\n\n      ", "\n        "]) {
+      for (const [suffix, expected] of [
+        ["", 1],
+        [" --frozen-lockfile", 0],
+      ]) {
+        writeFileSync(workflow, `steps:\n  - run: >\n      echo ready${separator}pnpm install${suffix}\n`);
+        run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+        assert.equal(run.status, expected, `${separator} ${suffix}`);
+      }
+    }
+    writeFileSync(workflow, "steps: [broken\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /invalid YAML/u);
+    writeFileSync(workflow, "steps: &loop\n  - run: pnpm install --frozen-lockfile\n  - *loop\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
     writeFileSync(workflow, "steps:\n  - run: pnpm install --frozen-lockfile\n");
     writeFileSync(action, actionOriginal);
     const dockerfile = path.join(fixture, "Dockerfile");
