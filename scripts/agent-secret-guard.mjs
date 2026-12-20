@@ -171,10 +171,19 @@ export function decide(payload, policy, root, effectKind = "dereference") {
     if (/^\s*(?:rtk\s+)?(?:\/[-\w/.]+\/)?git\s+(?:check-ignore|ls-files|status)\b[^\n;&|<>`$()]*$/u.test(command)) {
       return;
     }
-    // Bounded literal reference guard, including quoted snippets and assignments. It is not a shell AST.
-    const text = command.replaceAll(/["']/gu, "");
-    const tokens = text.split(/[\s;|&()=<>`,]+/u).filter(Boolean);
-    if (tokens.some((token) => blocked(token))) {
+    // Check literal references in quoted snippets and assignments, plus conservative shell-escape spellings.
+    // Keep the literal view to protect names containing a real backslash; remove line continuations before splitting.
+    const literal = command.replaceAll(/["']/gu, "");
+    const unescaped = literal.replaceAll("\\\n", "").replaceAll("\\", "");
+    const references = new Set([literal, unescaped]);
+    if (
+      [...references].some((text) =>
+        text
+          .split(/[\s;|&()=<>`,]+/u)
+          .filter(Boolean)
+          .some((token) => blocked(token))
+      )
+    ) {
       return deny("Repository secret policy refuses shell references to protected paths.");
     }
   }

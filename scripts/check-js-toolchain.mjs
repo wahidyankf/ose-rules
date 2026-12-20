@@ -31,7 +31,13 @@ const SUPPRESSION_FILE = /(?:oxlint|eslint)[-.](?:suppressions?|baseline)/u;
 const FORMATTER_FILE =
   /^(?:\.prettierrc[^/]*|\.prettierignore|\.eslintrc[^/]*|\.eslintignore|eslint\.config\.[cm]?[jt]s|biome\.jsonc?)$/u;
 const FORMATTER_PACKAGE = /^(?:prettier|eslint|@biomejs\/biome)$/u;
-const FROM_IMAGE = /^\s*FROM\s+(?<image>\S+)/iu;
+const FROM_IMAGE = /^\s*FROM\s+(?:--platform=\S+\s+)?(?<image>\S+)(?:\s+AS\s+(?<stage>\S+))?/iu;
+const OFFICIAL_NODE_IMAGE =
+  /^(?:(?:docker\.io|index\.docker\.io|registry-1\.docker\.io)\/)?(?:library\/)?node(?=[:@]|$)/iu;
+// The image's Alpine and Debian variants retain the exact Node.js version, including the slim aliases.
+const NODE_IMAGE_TAG =
+  /^:(?<version>\d+\.\d+\.\d+)(?:-(?:alpine(?:\d+\.\d+)?|(?:bookworm|bullseye|trixie)(?:-slim)?|slim))?$/u;
+const IMAGE_DIGEST = /^sha256:[a-f\d]{64}$/u;
 const DOCKERFILE = /(?:^|\/)Dockerfile(?:\.[^/]*)?$/u;
 const WORKFLOW = /^\.github\/(?:workflows\/.+\.ya?ml|actions\/.+\/action\.ya?ml)$/u;
 const MAX_COLUMNS = 120;
@@ -292,11 +298,33 @@ function checkWorkflows(files) {
 }
 
 /**
+ * @param {string} image
+ * @param {string | null} nodeVersion
+ * @param {string} where
+ */
+function checkNodeImage(image, nodeVersion, where) {
+  const official = OFFICIAL_NODE_IMAGE.exec(image);
+  if (official === null) {
+    return;
+  }
+  const [tag, digest, ...extra] = image.slice(official[0].length).split("@");
+  const version = NODE_IMAGE_TAG.exec(tag ?? "")?.groups?.version;
+  if (nodeVersion === null || version !== nodeVersion) {
+    fail("14", `${where} names ${image}, not the .mise.toml node version`);
+  }
+  if (digest !== undefined && (!IMAGE_DIGEST.test(digest) || extra.length > 0)) {
+    fail("14", `${where} has an invalid Node image SHA-256 digest`);
+  }
+}
+
+/**
  * @param {readonly string[]} files
  * @param {string | null} nodeVersion
  */
 function checkDockerfiles(files, nodeVersion) {
   for (const name of files.filter((file) => DOCKERFILE.test(file))) {
+    /** @type {Set<string>} */
+    const stages = new Set();
     const lines = read(name)
       .replaceAll(/\\\r?\n/gu, " ")
       .split("\n");
@@ -316,13 +344,13 @@ function checkDockerfiles(files, nodeVersion) {
           fail("14", `${name}:${index + 1} installs Node.js outside the official image`);
         }
       }
-      const image = FROM_IMAGE.exec(line)?.groups?.image;
-      if (image === undefined || !image.startsWith("node:")) {
-        continue;
+      const from = FROM_IMAGE.exec(line)?.groups;
+      const image = from?.image;
+      if (image !== undefined && !stages.has(image.toLowerCase())) {
+        checkNodeImage(image, nodeVersion, `${name}:${index + 1}`);
       }
-      const [reference] = image.split("@");
-      if (nodeVersion === null || reference !== `node:${nodeVersion}`) {
-        fail("14", `${name}:${index + 1} names ${reference}, not the .mise.toml node version`);
+      if (from?.stage !== undefined) {
+        stages.add(from.stage.toLowerCase());
       }
     }
   }
