@@ -32,8 +32,9 @@ const FORMATTER_FILE =
   /^(?:\.prettierrc[^/]*|\.prettierignore|\.eslintrc[^/]*|\.eslintignore|eslint\.config\.[cm]?[jt]s|biome\.jsonc?)$/u;
 const FORMATTER_PACKAGE = /^(?:prettier|eslint|@biomejs\/biome)$/u;
 const FROM_IMAGE = /^\s*FROM\s+(?:--platform=\S+\s+)?(?<image>\S+)(?:\s+AS\s+(?<stage>\S+))?/iu;
+// Docker permits the default HTTPS port to be named explicitly on an official registry host.
 const OFFICIAL_NODE_IMAGE =
-  /^(?:(?:docker\.io|index\.docker\.io|registry-1\.docker\.io)\/)?(?:library\/)?node(?=[:@]|$)/iu;
+  /^(?:(?:docker\.io|index\.docker\.io|registry-1\.docker\.io)(?::0*443)?\/)?(?:library\/)?node(?=[:@]|$)/iu;
 // The image's Alpine and Debian variants retain the exact Node.js version, including the slim aliases.
 const NODE_IMAGE_TAG =
   /^:(?<version>\d+\.\d+\.\d+)(?:-(?:alpine(?:\d+\.\d+)?|(?:bookworm|bullseye|trixie)(?:-slim)?|slim))?$/u;

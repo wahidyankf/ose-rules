@@ -99,6 +99,45 @@ function physical(target) {
   return path.resolve(realpathSync(parent), path.relative(parent, target));
 }
 /**
+ * Joins POSIX line continuations for the metadata check. Leave newlines inside single quotes, after an escaped
+ * backslash, or in potential comments alone so they cannot hide a command separator.
+ * @param {string} command
+ * @returns {string}
+ */
+function metadataLine(command) {
+  if (!command.includes("\\\n")) {
+    return command;
+  }
+  /** @type {"'" | '"' | undefined} */
+  let quote;
+  let line = "";
+  for (let index = 0; index < command.length; index++) {
+    const char = command[index] ?? "";
+    const next = command[index + 1];
+    if (quote === undefined && char === "#") {
+      return command;
+    }
+    if (char === "\\" && quote !== "'") {
+      if (next === "\n") {
+        index++;
+        continue;
+      }
+      if (next !== undefined && (quote === undefined || ['"', "\\", "$", "`"].includes(next))) {
+        line += char + next;
+        index++;
+        continue;
+      }
+    }
+    if (char === quote) {
+      quote = undefined;
+    } else if (quote === undefined && (char === "'" || char === '"')) {
+      quote = char;
+    }
+    line += char;
+  }
+  return quote === undefined ? line : command;
+}
+/**
  * Decides whether one invocation touches a protected path. The result is a refusal, or nothing when it may run.
  * @param {unknown} payload
  * @param {unknown} policy
@@ -168,7 +207,11 @@ export function decide(payload, policy, root, effectKind = "dereference") {
       return deny("Invalid shell invocation; tool refused.");
     }
     // Metadata reveals filenames only. Chaining, redirection or substitution ends this carve-out.
-    if (/^\s*(?:rtk\s+)?(?:\/[-\w/.]+\/)?git\s+(?:check-ignore|ls-files|status)\b[^\n;&|<>`$()]*$/u.test(command)) {
+    if (
+      /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)\b[^\n;&|<>`$()]*$/u.test(
+        metadataLine(command)
+      )
+    ) {
       return;
     }
     // Check literal references in quoted snippets and assignments, plus conservative shell-escape spellings.

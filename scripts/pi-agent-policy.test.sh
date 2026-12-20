@@ -148,6 +148,35 @@ const literalInvocation = (command) => ({ tool_name: "Bash", tool_input: { comma
 const literalResult = decide(literalInvocation(String.raw`cat 'a\b.txt'`), literalPolicy, root);
 assert.equal(literalResult?.hookSpecificOutput?.permissionDecision, "deny");
 assert.equal(decide(literalInvocation(String.raw`cat 'c\d.txt'`), literalPolicy, root), undefined);
+// Only syntactic shell line continuations can join a metadata command.
+const metadataPolicy = { protected_paths: ["sample.fixture"], allowed_paths: [] };
+const continuation = "\\\n";
+for (const [command, subcommand] of [
+  [`git status -- ${continuation} sample.fixture`, "status"],
+  [`git ls-files ${continuation} -- sample.fixture`, "ls-files"],
+  [`git ${continuation} status -- sample.fixture`, "status"],
+  [`git status -- "sam${continuation}ple.fixture"`, "status"],
+]) {
+  const args = spawnSync("/bin/sh", ["-c", `set -- ${command}; printf '%s\\0' "$@"`], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(args.status, 0, args.stderr);
+  assert.deepEqual(args.stdout.split("\0"), ["git", subcommand, "--", "sample.fixture", ""]);
+  assert.equal(decide(literalInvocation(command), metadataPolicy, root), undefined, command);
+}
+for (const command of [
+  "git status\n sample.fixture",
+  "git\nstatus -- sample.fixture",
+  "git status -- \\\\\n sample.fixture",
+  `git status -- '${continuation} sample.fixture'`,
+  `git status # comment${continuation} sample.fixture`,
+  `git status -- ${continuation} sample.fixture; true`,
+  `git status -- ${continuation} sample.fixture > output`,
+]) {
+  const result = decide(literalInvocation(command), metadataPolicy, root);
+  assert.equal(result?.hookSpecificOutput?.permissionDecision, "deny", command);
+}
 await expect("block", "bash", { command: "npm ci" });
 // The carve-out for git status and ls-files reads no path only when nothing follows it; a pipe or xargs still reads one.
 await expect("block", "bash", { command: "git status | cat secrets/token" });
