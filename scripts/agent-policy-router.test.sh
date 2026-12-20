@@ -9,30 +9,50 @@ failures=0
 
 # Every fixture belongs to this fresh root, including when required setup aborts the suite.
 cleanup_fixture_root() {
-  local status="$1"
+  local status="$1" physical marker
+  if [ ! -d "$run_fixture" ] || [ -L "$run_fixture" ] || [ ! -O "$run_fixture" ] ||
+    ! physical="$(cd -- "$run_fixture" && pwd -P)" || [ "$physical" != "$run_fixture" ]; then
+    echo "FAIL: router fixture root identity changed before teardown" >&2
+    exit 1
+  fi
+  if [ "$marker_ready" = true ] && {
+    [ ! -f "$run_fixture/.router-test-owned" ] || [ -L "$run_fixture/.router-test-owned" ] ||
+      ! marker="$(cat -- "$run_fixture/.router-test-owned")" || [ "$marker" != "${run_fixture##*/}" ]
+  }; then
+    echo "FAIL: router fixture ownership marker changed before teardown" >&2
+    exit 1
+  fi
   if ! rm -rf -- "$run_fixture" || [ -e "$run_fixture" ] || [ -L "$run_fixture" ]; then
     echo "FAIL: router fixture teardown failed" >&2
     exit 1
   fi
   exit "$status"
 }
-temporary_parent=""
-if [ -n "${TMPDIR:-}" ]; then
-  temporary_parent="$(cd -- "$TMPDIR" && pwd -P)" || exit 1
-  # Darwin's unqualified mktemp -d need not honor TMPDIR.
-  run_fixture="$(mktemp -d "$temporary_parent/router-test.XXXXXX")" || exit 1
-else
-  run_fixture="$(mktemp -d)" || exit 1
-fi
-trap 'cleanup_fixture_root "$?"' EXIT
-[ -d "$run_fixture" ] && [ ! -L "$run_fixture" ] || exit 1
-physical_fixture="$(cd -- "$run_fixture" && pwd -P)" || exit 1
-run_fixture="$physical_fixture"
-if [ -n "$temporary_parent" ] && [ "$(dirname -- "$run_fixture")" != "$temporary_parent" ]; then
-  echo "FAIL: router fixture root escaped the temporary parent" >&2
+temporary_parent="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
+# Ask only for a name. Exclusive mkdir, not mktemp's output, establishes ownership.
+run_fixture="$(mktemp -u "${temporary_parent%/}/router-test.XXXXXX")" || exit 1
+case "$run_fixture" in
+  "${temporary_parent%/}"/router-test.??????) ;;
+  *) echo "FAIL: router fixture candidate escaped the temporary parent" >&2; exit 1 ;;
+esac
+if [ "$(dirname -- "$run_fixture")" != "$temporary_parent" ]; then
+  echo "FAIL: router fixture candidate escaped the temporary parent" >&2
   exit 1
 fi
-: >"$run_fixture/.router-test-owned" || exit 1
+if ! mkdir -m 700 -- "$run_fixture"; then
+  echo "FAIL: router fixture root could not be claimed" >&2
+  exit 1
+fi
+marker_ready=false
+trap 'cleanup_fixture_root "$?"' EXIT
+[ -d "$run_fixture" ] && [ ! -L "$run_fixture" ] && [ -O "$run_fixture" ] || exit 1
+physical_fixture="$(cd -- "$run_fixture" && pwd -P)" || exit 1
+[ "$physical_fixture" = "$run_fixture" ] || {
+  echo "FAIL: router fixture root identity changed after creation" >&2
+  exit 1
+}
+printf '%s\n' "${run_fixture##*/}" >"$run_fixture/.router-test-owned" || exit 1
+marker_ready=true
 
 # probe NAME PAYLOAD EXPECTED: EXPECTED is 'ok' when normalize accepts the call, or 'threw: <message>' when it refuses it.
 probe() {
@@ -471,6 +491,39 @@ SH
   else
     echo "ok: required bare Git setup failure stops the fixture"
   fi
+
+  # A misleading temporary-name result must not let teardown remove a resource the child never created.
+  mkdir "$setup_probe/foreign" "$setup_probe/ownership" "$setup_probe/ownership/router-test.EXIST1" || exit 1
+  printf 'synthetic sentinel\n' >"$setup_probe/foreign/sentinel" || exit 1
+  printf 'synthetic sentinel\n' >"$setup_probe/ownership/router-test.EXIST1/sentinel" || exit 1
+  ln -s "$setup_probe/foreign" "$setup_probe/ownership/router-test.LINK01" || exit 1
+  cat >"$setup_probe/mktemp" <<'SH' || exit 1
+#!/usr/bin/env bash
+printf '%s\n' "$ROUTER_MKTEMP_RETURN"
+SH
+  chmod +x "$setup_probe/mktemp" || exit 1
+  expect_unowned_root_refused() {
+    local name="$1" returned="$2" expected="$3" sentinel="$4" observed
+    if TMPDIR="$setup_probe/ownership" PATH="$setup_probe:$PATH" ROUTER_MKTEMP_RETURN="$returned" \
+      ROUTER_SETUP_FAILURE_PROBE=1 "$BASH" "$0" >"$setup_probe/ownership-output" 2>&1; then
+      echo "FAIL: $name: child accepted an unowned fixture root"
+      failures=$((failures + 1))
+    elif ! grep -Fxq "$expected" "$setup_probe/ownership-output" ||
+      grep -q '^ok:' "$setup_probe/ownership-output" ||
+      { [ ! -e "$returned" ] && [ ! -L "$returned" ]; } ||
+      ! observed="$(cat -- "$sentinel")" || [ "$observed" != 'synthetic sentinel' ]; then
+      echo "FAIL: $name: unowned fixture was not refused and retained"
+      failures=$((failures + 1))
+    else
+      echo "ok: $name"
+    fi
+  }
+  expect_unowned_root_refused 'temporary name outside the requested parent is refused' "$setup_probe/foreign" \
+    'FAIL: router fixture candidate escaped the temporary parent' "$setup_probe/foreign/sentinel"
+  expect_unowned_root_refused 'temporary name colliding with a symlink is refused' "$setup_probe/ownership/router-test.LINK01" \
+    'FAIL: router fixture root could not be claimed' "$setup_probe/foreign/sentinel"
+  expect_unowned_root_refused 'temporary name colliding with an existing directory is refused' "$setup_probe/ownership/router-test.EXIST1" \
+    'FAIL: router fixture root could not be claimed' "$setup_probe/ownership/router-test.EXIST1/sentinel"
 fi
 
 if [ "$failures" -ne 0 ]; then
