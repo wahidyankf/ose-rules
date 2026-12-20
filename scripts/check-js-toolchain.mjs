@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { load } from "js-yaml";
 
 const root = path.resolve(import.meta.dirname, "..");
 const PNPM_PIN = /^pnpm@\d+\.\d+\.\d+$/u;
@@ -32,7 +33,7 @@ const FORMATTER_FILE =
 const FORMATTER_PACKAGE = /^(?:prettier|eslint|@biomejs\/biome)$/u;
 const FROM_IMAGE = /^\s*FROM\s+(?<image>\S+)/iu;
 const DOCKERFILE = /(?:^|\/)Dockerfile(?:\.[^/]*)?$/u;
-const WORKFLOW = /^\.github\/workflows\/.+\.ya?ml$/u;
+const WORKFLOW = /^\.github\/(?:workflows\/.+\.ya?ml|actions\/.+\/action\.ya?ml)$/u;
 const MAX_COLUMNS = 120;
 // The line above a reason comment: a second comment line there means the reason runs past one line.
 const REASON_GAP = 2;
@@ -184,20 +185,107 @@ function checkTypeCheck(files) {
 }
 
 /**
+ * @param {string} command
+ * @returns {string[][]} Shell command segments.
+ */
+function shellCommands(command) {
+  const tokens =
+    command.replaceAll(/\\\r?\n/gu, " ").match(/(?:[^\s;&|#"'\\]|\\.|"[^"]*"|'[^']*')+|&&|\|\||[;|\n]|#[^\n]*/gu) ?? [];
+  /** @type {string[][]} */
+  const parts = [[]];
+  for (const token of tokens) {
+    if (token.startsWith("#")) {
+      continue;
+    }
+    if (/^(?:&&|\|\||[;|\n])$/u.test(token)) {
+      parts.push([]);
+    } else {
+      parts.at(-1)?.push(token.replaceAll(/["']/gu, ""));
+    }
+  }
+  for (const part of parts) {
+    while (/^(?:env|command|if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(part[0] ?? "")) {
+      part.shift();
+    }
+  }
+  return parts;
+}
+
+/** @param {string} command
+ * @param {string} where
+ */
+function checkInstallCommand(command, where) {
+  for (const part of shellCommands(command)) {
+    let index = 1;
+    const selectorWidth = 2;
+    while (/^(?:--dir(?:=.+)?|--filter(?:=.+)?|-C.*)$/u.test(part[index] ?? "")) {
+      index += ["--dir", "-C", "--filter"].includes(part[index] ?? "") ? selectorWidth : 1;
+    }
+    const install = part[0] === "pnpm" && ["install", "i"].includes(part[index] ?? "");
+    let frozen = false;
+    for (const option of part.slice(index + 1)) {
+      if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
+        frozen = true;
+      } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
+        frozen = false;
+      }
+    }
+    if (install && !frozen) {
+      fail("4", `${where} installs without --frozen-lockfile`);
+    }
+    if ((part[0] === "npm" && ["ci", "install", "i"].includes(part[1] ?? "")) || part[0] === "yarn") {
+      fail("4", `${where} runs npm or yarn`);
+    }
+  }
+}
+
+/** @param {unknown} value
+ * @returns {Record<string, unknown>} Mapping or an empty mapping.
+ */
+function mapping(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
+}
+
+/** @param {unknown} inputs
+ * @param {string} name
+ */
+function checkNodeInput(inputs, name) {
+  if (Object.hasOwn(mapping(inputs), "node-version")) {
+    fail("6", `${name} sets a Node.js version outside mise`);
+  }
+}
+
+/**
  * @param {readonly string[]} files
  */
 function checkWorkflows(files) {
   for (const name of files.filter((file) => WORKFLOW.test(file))) {
-    for (const [index, line] of read(name).split("\n").entries()) {
-      const where = `${name}:${index + 1}`;
-      if (/\bpnpm install\b/u.test(line) && !/--frozen-lockfile\b/u.test(line)) {
-        fail("4", `${where} installs without --frozen-lockfile`);
+    /** @type {unknown} */
+    let document;
+    try {
+      document = load(read(name));
+    } catch {
+      fail("4", `${name} has invalid YAML`);
+      continue;
+    }
+    const workflow = mapping(document);
+    const jobs = mapping(workflow.jobs);
+    const entries = name.startsWith(".github/actions/")
+      ? [mapping(workflow.runs)]
+      : Object.values(jobs).map((job) => mapping(job));
+    for (const entry of entries) {
+      checkNodeInput(entry.with, name);
+      if (!Array.isArray(entry.steps)) {
+        continue;
       }
-      if (/(?:^|[\s;&|])npm\s+(?:ci|install|i)\b|\byarn\b/u.test(line)) {
-        fail("4", `${where} runs npm or yarn`);
-      }
-      if (/\bnode-version\s*:/u.test(line)) {
-        fail("6", `${where} sets a Node.js version outside mise`);
+      for (const item of Object.values(entry.steps)) {
+        const step = mapping(item);
+        if (typeof step.run === "string") {
+          checkInstallCommand(step.run, name);
+        }
+        checkNodeInput(step.with, name);
       }
     }
   }
@@ -209,7 +297,25 @@ function checkWorkflows(files) {
  */
 function checkDockerfiles(files, nodeVersion) {
   for (const name of files.filter((file) => DOCKERFILE.test(file))) {
-    for (const [index, line] of read(name).split("\n").entries()) {
+    const lines = read(name)
+      .replaceAll(/\\\r?\n/gu, " ")
+      .split("\n");
+    for (const [index, line] of lines.entries()) {
+      const run = /^\s*RUN\s+(?<command>.*)$/iu.exec(line);
+      for (const part of shellCommands(run?.groups?.command ?? "")) {
+        const command = part.join(" ");
+        if (/^apt(?:-get)?\s+(?:-[^\s]+\s+)*install\b.*?\snodejs(?=\s|[=:]|$)/iu.test(command)) {
+          fail("14", `${name}:${index + 1} installs Node.js through apt`);
+        }
+        if (
+          /^(?:curl|wget)\b.*https?:\/\/nodejs\.org\/dist\/[^\s]+\/node-v[^\s]+\.(?:tar\.(?:xz|gz)|zip|msi|exe)/iu.test(
+            command
+          ) ||
+          /^(?:(?:mise|volta)\s+install\s+node(?:@|\s|$)|nvm\s+install\s+(?:node|v?\d))/iu.test(command)
+        ) {
+          fail("14", `${name}:${index + 1} installs Node.js outside the official image`);
+        }
+      }
       const image = FROM_IMAGE.exec(line)?.groups?.image;
       if (image === undefined || !image.startsWith("node:")) {
         continue;

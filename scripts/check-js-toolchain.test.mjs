@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+  symlinkSync,
+  lstatSync,
+  renameSync,
+  unlinkSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -50,21 +62,59 @@ await test("the toolchain checker accepts supported headings and rejects class f
       maxBuffer: ARCHIVE_BUFFER_BYTES,
     });
     execFileSync("tar", ["-xf", "-", "-C", fixture], { input: archive });
+    mkdirSync(path.join(fixture, "node_modules"));
+    symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
     copyFileSync(
       path.join(root, "scripts/check-js-toolchain.mjs"),
       path.join(fixture, "scripts/check-js-toolchain.mjs")
     );
     execFileSync("git", ["init", "--quiet", `--template=${templates}`, fixture], { env });
+    const fixturePath = realpathSync(fixture);
+    const gitPath = path.join(fixturePath, ".git");
+    const rootIdentity = lstatSync(fixturePath);
+    const gitIdentity = lstatSync(gitPath);
+    /** @param {string[]} args */
+    const guardedGit = (args) => {
+      assert.equal(realpathSync(fixture), fixturePath);
+      const currentRoot = lstatSync(fixturePath);
+      const currentGit = lstatSync(gitPath);
+      assert.ok(currentRoot.isDirectory() && currentGit.isDirectory());
+      assert.equal(currentRoot.dev, rootIdentity.dev);
+      assert.equal(currentRoot.ino, rootIdentity.ino);
+      assert.equal(currentGit.dev, gitIdentity.dev);
+      assert.equal(currentGit.ino, gitIdentity.ino);
+      assertFixture(fixture, env);
+      execFileSync("git", args, { cwd: fixture, env });
+    };
     const other = mkdtempSync(path.join(os.tmpdir(), "toolchain-other-"));
     try {
       const otherEnv = { ...env, GIT_DIR: path.join(other, ".git") };
       execFileSync("git", ["init", "--quiet", `--template=${templates}`, other], { env: otherEnv });
       assert.throws(() => assertFixture(fixture, otherEnv));
+      const otherIndex = execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv });
+      renameSync(gitPath, `${gitPath}.saved`);
+      try {
+        symlinkSync(path.join(other, ".git"), gitPath);
+        assert.throws(() => guardedGit(["add", "-A"]));
+        assert.deepEqual(execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv }), otherIndex);
+      } finally {
+        unlinkSync(gitPath);
+        renameSync(`${gitPath}.saved`, gitPath);
+      }
+      renameSync(fixturePath, `${fixturePath}.saved`);
+      try {
+        mkdirSync(fixturePath);
+        assert.throws(() => guardedGit(["add", "-A"]));
+        assert.deepEqual(execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv }), otherIndex);
+      } finally {
+        rmSync(fixturePath, { recursive: true });
+        renameSync(`${fixturePath}.saved`, fixturePath);
+      }
     } finally {
       rmSync(other, { force: true, recursive: true });
     }
     assertFixture(fixture, env);
-    execFileSync("git", ["add", "-A"], { cwd: fixture, env });
+    guardedGit(["add", "-A"]);
     const config = path.join(fixture, ".oxlintrc.json");
     const original = readFileSync(config, "utf8");
     for (const [letter, expected] of [
@@ -82,6 +132,163 @@ await test("the toolchain checker accepts supported headings and rejects class f
       if (letter === "f") {
         assert.match(run.stderr, /heading that is not one of the classes/u);
       }
+    }
+    writeFileSync(config, original);
+    const action = path.join(fixture, ".github/actions/setup-node/action.yml");
+    mkdirSync(path.dirname(action), { recursive: true });
+    const actionOriginal =
+      "runs:\n  using: composite\n  steps:\n    - run: pnpm install --frozen-lockfile\n      shell: bash\n";
+    writeFileSync(action, actionOriginal);
+    guardedGit(["add", ".github/actions/setup-node/action.yml"]);
+    writeFileSync(action, actionOriginal.replace("pnpm install --frozen-lockfile", "pnpm install"));
+    let run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /installs without --frozen-lockfile/u);
+    writeFileSync(action, `description: "Run pnpm install"\n${actionOriginal}`);
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    const workflow = path.join(fixture, ".github/workflows/fixture.yml");
+    writeFileSync(
+      workflow,
+      "name: Test\non: push\nenv:\n  run: >-\n    pnpm\n    install\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ready\n"
+    );
+    guardedGit(["add", ".github/workflows/fixture.yml"]);
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    /** @param {string} body */
+    const writeWorkflow = (body) => {
+      const indented = body
+        .split("\n")
+        .map((line) => (line ? `    ${line}` : line))
+        .join("\n");
+      writeFileSync(workflow, `name: Test\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n${indented}`);
+    };
+    writeWorkflow("env:\n  node-version: harmless\nsteps:\n  - run: echo ready\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    writeWorkflow("steps:\n  - uses: actions/setup-node@v4\n    with:\n      node-version: 24\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /rule 6/u);
+    writeWorkflow("uses: example/reusable.yml\nwith:\n  node-version: 24\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /rule 6/u);
+    writeWorkflow(
+      "steps:\n  - run: |\n      # pnpm install\n      pnpm install --frozen-lockfile\n    name: pnpm install\n"
+    );
+    guardedGit(["add", ".github/workflows/fixture.yml"]);
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    for (const command of ['"npm ci"', '"pnpm install"']) {
+      writeWorkflow(`steps:\n  - run: ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 1, command);
+    }
+    for (const command of [
+      "pnpm install --frozen-lockfile --no-frozen-lockfile",
+      "pnpm i --no-frozen-lockfile",
+      "pnpm --dir . install --no-frozen-lockfile",
+      "pnpm -C . install --no-frozen-lockfile",
+      "pnpm --filter test install --no-frozen-lockfile",
+      "pnpm --dir=. install --no-frozen-lockfile",
+      "pnpm --filter=test install --no-frozen-lockfile",
+      "pnpm -C. install --no-frozen-lockfile",
+      "command pnpm install",
+      "if pnpm install; then true; fi",
+      "CI=1 pnpm install",
+      "env CI=1 pnpm install",
+      "pnpm install --frozen-lockfile=false",
+      "pnpm install # --frozen-lockfile",
+      "pnpm install --frozen-lockfile && pnpm install",
+    ]) {
+      writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 1, command);
+    }
+    writeWorkflow("steps:\n  - run: |\n      pnpm install \\\n        --frozen-lockfile\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    for (const command of [
+      "pnpm install --no-frozen-lockfile --frozen-lockfile",
+      "pnpm --dir=. install --frozen-lockfile",
+      "pnpm --filter=test install --frozen-lockfile",
+      "pnpm -C. install --frozen-lockfile",
+      "command pnpm install --frozen-lockfile",
+      "if pnpm install --frozen-lockfile; then true; fi",
+      "CI=1 pnpm install --frozen-lockfile",
+      "env CI=1 pnpm install '--frozen-lockfile'",
+      'echo "hello && pnpm install"',
+    ]) {
+      writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 0, `${command}: ${run.stderr}`);
+    }
+    for (const [command, expected] of [
+      ["pnpm\n      install", 1],
+      ["pnpm\n      install --frozen-lockfile", 0],
+    ]) {
+      writeWorkflow(`steps:\n  - run: >\n      ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, expected, String(command));
+    }
+    writeWorkflow("steps:\n  - run: >\n      echo done\n  - run: pnpm install\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1, "next step remains independently checked");
+    for (const separator of ["\n\n      ", "\n        "]) {
+      for (const [suffix, expected] of [
+        ["", 1],
+        [" --frozen-lockfile", 0],
+      ]) {
+        writeWorkflow(`steps:\n  - run: >\n      echo ready${separator}pnpm install${suffix}\n`);
+        run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+        assert.equal(run.status, expected, `${separator} ${suffix}`);
+      }
+    }
+    writeWorkflow("steps: [broken\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /invalid YAML/u);
+    writeWorkflow("steps: &loop\n  - run: pnpm install --frozen-lockfile\n  - *loop\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    writeWorkflow("steps:\n  - run: pnpm install --frozen-lockfile\n");
+    writeFileSync(action, actionOriginal);
+    const dockerfile = path.join(fixture, "Dockerfile");
+    writeFileSync(dockerfile, "FROM debian:stable\n");
+    guardedGit(["add", "Dockerfile"]);
+    for (const command of [
+      "RUN apt-get update && apt-get install -y nodejs",
+      "RUN apt-get -y install nodejs",
+      "RUN curl -fsSL https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz | tar -xJ",
+      "RUN mise install node@24.24.0",
+      "RUN volta install node@24.24.0",
+      "RUN nvm install 24.24.0",
+      "RUN env CI=1 apt-get install nodejs",
+      "RUN command apt-get install nodejs",
+      `RUN apt-get install -y \\\n    nodejs`,
+    ]) {
+      writeFileSync(dockerfile, `FROM debian:stable\n${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 1, command);
+      assert.match(run.stderr, /installs Node.js/u);
+    }
+    for (const command of [
+      "RUN echo apt-get install nodejs",
+      'RUN printf "apt-get install nodejs done"',
+      'RUN echo "hello && apt-get install nodejs"',
+      'RUN echo "curl https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz"',
+      'RUN echo "mise install node@24.24.0"',
+      'RUN echo "nvm install 24.24.0"',
+      'RUN echo "volta install node@24.24.0"',
+      "# RUN apt-get install nodejs",
+      "RUN apt-get install -y curl",
+      "RUN apt-get install -y nodejs-doc",
+      "RUN curl https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+    ]) {
+      writeFileSync(dockerfile, `FROM debian:stable\n${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 0, `${command}: ${run.stderr}`);
     }
   } finally {
     rmSync(fixture, { force: true, recursive: true });
