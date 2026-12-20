@@ -18,6 +18,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 const ARCHIVE_BUFFER_BYTES = 134_217_728;
+const SHA256_HEX_LENGTH = 64;
 const root = path.resolve(import.meta.dirname, "..");
 
 /** @param {string} fixture
@@ -257,6 +258,71 @@ await test("the toolchain checker accepts supported headings and rejects class f
     const dockerfile = path.join(fixture, "Dockerfile");
     writeFileSync(dockerfile, "FROM debian:stable\n");
     guardedGit(["add", "Dockerfile"]);
+    const digest = `sha256:${"a".repeat(SHA256_HEX_LENGTH)}`;
+    for (const image of [
+      "registry-1.docker.io:443/library/node:24.23.0",
+      "registry-1.docker.io:0443/library/node:24.23.0",
+      "docker.io:443/node:latest",
+      "index.docker.io:443/library/node:24.24",
+      "node:24.24.0-slim-bookworm",
+      "node:24.24.0-buster-slim",
+      "node:24.24.0-alpine3.24.1",
+      "docker.io/library/node:24.23.0-bookworm",
+      "node",
+      "node:latest",
+      "node:24-alpine",
+      "node:24.24.0-rc.1",
+      "node:24.24.0-",
+      "node:24.24.0-unknown",
+      "node:24.24.0-alpine3.24-rc.1",
+      "library/node:24.23.0",
+      "docker.io/node:24.23.0",
+      "index.docker.io/library/node:24.23.0",
+      "registry-1.docker.io/library/node:24.23.0",
+      "--platform=linux/arm64 docker.io/library/node:24.23.0 AS builder",
+      "--platform=$BUILDPLATFORM \\\n  node:24.23.0",
+      `node@${digest}`,
+      "node:24.24.0@sha256:bad",
+      `node:24.24.0@${digest}@${digest}`,
+    ]) {
+      writeFileSync(dockerfile, `FROM ${image}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 1, image);
+      assert.match(run.stderr, /rule 14/u);
+    }
+    for (const image of [
+      "node:24.24.0",
+      "node:24.24.0-alpine",
+      "node:24.24.0-alpine3.24",
+      "node:24.24.0-alpine3.25",
+      "node:24.24.0-bookworm-slim",
+      "node:24.24.0-trixie",
+      "node:24.24.0-trixie-slim",
+      "node:24.24.0-slim",
+      "library/node:24.24.0",
+      "docker.io/node:24.24.0",
+      `docker.io/library/node:24.24.0-alpine3.24@${digest}`,
+      `index.docker.io/library/node:24.24.0-bookworm@${digest}`,
+      "registry-1.docker.io/library/node:24.24.0",
+      `registry-1.docker.io:443/library/node:24.24.0-alpine3.24@${digest}`,
+      "docker.io:443/node:24.24.0",
+      "index.docker.io:443/library/node:24.24.0",
+      "--platform=$BUILDPLATFORM docker.io/library/node:24.24.0",
+      "--platform=linux/amd64 node:24.24.0 AS builder",
+      "example.invalid/node:latest",
+      "example.invalid:443/node:latest",
+      "docker.io:5000/library/node:latest",
+      "docker.io/example/node:latest",
+      "node-builder:latest",
+      "scratch",
+    ]) {
+      writeFileSync(dockerfile, `FROM ${image}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 0, `${image}: ${run.stderr}`);
+    }
+    writeFileSync(dockerfile, "FROM node:24.24.0 AS node\nFROM node AS builder\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
     for (const command of [
       "RUN apt-get update && apt-get install -y nodejs",
       "RUN apt-get -y install nodejs",

@@ -32,6 +32,7 @@ extension="$repo/.pi/extensions/agent-policy.js"
 cp "$extension" "$work/.pi/extensions/"
 
 node --input-type=module - "$work" <<'JS'
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -120,6 +121,62 @@ await expect("allow", "powershell", { command: "git status", timeout: 1 });
 await expect("allow", "ls", { path: "docs" });
 await expect("allow", "bash", { command: "git status" });
 await expect("block", "bash", { command: "cat .env" });
+// POSIX quotes, escapes and continuations must not disguise a protected path from the endpoint.
+const escapedPaths = [
+  [String.raw`.en\v`, ".env"],
+  [String.raw`se\crets/token`, "secrets/token"],
+  [String.raw`credentials\/key`, "credentials/key"],
+  [".en\\\nv", ".env"],
+  [String.raw`.e'n'\v`, ".env"],
+];
+for (const [spelling, expected] of escapedPaths) {
+  const arg = spawnSync("/bin/sh", ["-c", 'set -- ' + spelling + '; printf "%s" "$1"'], { cwd: root, encoding: "utf8" });
+  assert.equal(arg.status, 0, arg.stderr);
+  assert.equal(arg.stdout, expected);
+  await expect("block", "bash", { command: "cat " + spelling });
+}
+await expect("block", "bash", { command: String.raw`TARGET=.en\v` });
+await expect("block", "bash", { command: String.raw`sh -c "cat .en\v"` });
+await expect("allow", "bash", { command: String.raw`git status -- .en\v` });
+await expect("block", "bash", { command: String.raw`git status; cat .en\v` });
+await expect("allow", "bash", { command: String.raw`cat docs/no\te.md` });
+await expect("allow", "bash", { command: String.raw`cat .en\v.example` });
+await expect("allow", "bash", { command: String.raw`printf "%s" 'hello\world'` });
+const { decide } = await import(pathToFileURL(join(root, "scripts/agent-secret-guard.mjs")).href);
+const literalPolicy = { protected_paths: [String.raw`a\b.txt`], allowed_paths: [] };
+const literalInvocation = (command) => ({ tool_name: "Bash", tool_input: { command } });
+const literalResult = decide(literalInvocation(String.raw`cat 'a\b.txt'`), literalPolicy, root);
+assert.equal(literalResult?.hookSpecificOutput?.permissionDecision, "deny");
+assert.equal(decide(literalInvocation(String.raw`cat 'c\d.txt'`), literalPolicy, root), undefined);
+// Only syntactic shell line continuations can join a metadata command.
+const metadataPolicy = { protected_paths: ["sample.fixture"], allowed_paths: [] };
+const continuation = "\\\n";
+for (const [command, subcommand] of [
+  [`git status -- ${continuation} sample.fixture`, "status"],
+  [`git ls-files ${continuation} -- sample.fixture`, "ls-files"],
+  [`git ${continuation} status -- sample.fixture`, "status"],
+  [`git status -- "sam${continuation}ple.fixture"`, "status"],
+]) {
+  const args = spawnSync("/bin/sh", ["-c", `set -- ${command}; printf '%s\\0' "$@"`], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(args.status, 0, args.stderr);
+  assert.deepEqual(args.stdout.split("\0"), ["git", subcommand, "--", "sample.fixture", ""]);
+  assert.equal(decide(literalInvocation(command), metadataPolicy, root), undefined, command);
+}
+for (const command of [
+  "git status\n sample.fixture",
+  "git\nstatus -- sample.fixture",
+  "git status -- \\\\\n sample.fixture",
+  `git status -- '${continuation} sample.fixture'`,
+  `git status # comment${continuation} sample.fixture`,
+  `git status -- ${continuation} sample.fixture; true`,
+  `git status -- ${continuation} sample.fixture > output`,
+]) {
+  const result = decide(literalInvocation(command), metadataPolicy, root);
+  assert.equal(result?.hookSpecificOutput?.permissionDecision, "deny", command);
+}
 await expect("block", "bash", { command: "npm ci" });
 // The carve-out for git status and ls-files reads no path only when nothing follows it; a pipe or xargs still reads one.
 await expect("block", "bash", { command: "git status | cat secrets/token" });
