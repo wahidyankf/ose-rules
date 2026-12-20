@@ -125,9 +125,10 @@ new version, never an edit to what a published tag resolved to.
 | `markdown-format`         | `pull-request`               | global        | `pnpm exec oxfmt --check .`                                         |
 | `markdown-lint`           | `pull-request`               | global        | `pnpm exec markdownlint-cli2`                                       |
 | `js-toolchain`            | `pull-request`               | global        | `node scripts/check-js-toolchain.mjs`                               |
+| `js-toolchain-tests`      | `pull-request`               | global        | `node --test scripts/check-js-toolchain.test.mjs`                   |
 | `js-lint`                 | `pull-request`               | global        | `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .` |
 | `js-typecheck`            | `pull-request`               | global        | `pnpm exec tsc -p tsconfig.json`                                    |
-| `js-audit`                | `pull-request`               | global        | `pnpm audit --audit-level=moderate`                                 |
+| `js-audit`                | `pull-request`               | global        | `pnpm audit --audit-level=low`                                      |
 | `artifact-metadata`       | `pull-request`               | global        | `./rhino metadata validate`                                         |
 | `word-budget`             | `pull-request`               | global        | `./rhino governance word-budget validate`                           |
 | `quality-gates`           | `pull-request`               | global        | `./rhino governance quality-gates validate`                         |

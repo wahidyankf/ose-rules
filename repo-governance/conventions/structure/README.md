@@ -74,7 +74,7 @@ before opening it and a validator can check that prediction mechanically.
 - [Documentation Architecture](documentation-architecture.md)
 - [Governance Layers](governance-layers.md)
 - [JavaScript Toolchain](javascript-toolchain.md)
-- [JavaScript Toolchain Modules](javascript-toolchain-details/README.md) — the ordered rules of the toolchain
+- [JavaScript Toolchain Modules](javascript-toolchain/README.md) — the ordered rules of the toolchain
 - [Licensing](licensing.md)
 - [Licensing Modules](licensing/README.md) — the repository licensing model and dependency-license decisions
 - [Local Agent Context](local-agent-context.md)
