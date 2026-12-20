@@ -9,6 +9,9 @@ import {
   writeFileSync,
   mkdirSync,
   symlinkSync,
+  lstatSync,
+  renameSync,
+  unlinkSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -66,16 +69,52 @@ await test("the toolchain checker accepts supported headings and rejects class f
       path.join(fixture, "scripts/check-js-toolchain.mjs")
     );
     execFileSync("git", ["init", "--quiet", `--template=${templates}`, fixture], { env });
+    const fixturePath = realpathSync(fixture);
+    const gitPath = path.join(fixturePath, ".git");
+    const rootIdentity = lstatSync(fixturePath);
+    const gitIdentity = lstatSync(gitPath);
+    /** @param {string[]} args */
+    const guardedGit = (args) => {
+      assert.equal(realpathSync(fixture), fixturePath);
+      const currentRoot = lstatSync(fixturePath);
+      const currentGit = lstatSync(gitPath);
+      assert.ok(currentRoot.isDirectory() && currentGit.isDirectory());
+      assert.equal(currentRoot.dev, rootIdentity.dev);
+      assert.equal(currentRoot.ino, rootIdentity.ino);
+      assert.equal(currentGit.dev, gitIdentity.dev);
+      assert.equal(currentGit.ino, gitIdentity.ino);
+      assertFixture(fixture, env);
+      execFileSync("git", args, { cwd: fixture, env });
+    };
     const other = mkdtempSync(path.join(os.tmpdir(), "toolchain-other-"));
     try {
       const otherEnv = { ...env, GIT_DIR: path.join(other, ".git") };
       execFileSync("git", ["init", "--quiet", `--template=${templates}`, other], { env: otherEnv });
       assert.throws(() => assertFixture(fixture, otherEnv));
+      const otherIndex = execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv });
+      renameSync(gitPath, `${gitPath}.saved`);
+      try {
+        symlinkSync(path.join(other, ".git"), gitPath);
+        assert.throws(() => guardedGit(["add", "-A"]));
+        assert.deepEqual(execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv }), otherIndex);
+      } finally {
+        unlinkSync(gitPath);
+        renameSync(`${gitPath}.saved`, gitPath);
+      }
+      renameSync(fixturePath, `${fixturePath}.saved`);
+      try {
+        mkdirSync(fixturePath);
+        assert.throws(() => guardedGit(["add", "-A"]));
+        assert.deepEqual(execFileSync("git", ["ls-files", "--stage"], { cwd: other, env: otherEnv }), otherIndex);
+      } finally {
+        rmSync(fixturePath, { recursive: true });
+        renameSync(`${fixturePath}.saved`, fixturePath);
+      }
     } finally {
       rmSync(other, { force: true, recursive: true });
     }
     assertFixture(fixture, env);
-    execFileSync("git", ["add", "-A"], { cwd: fixture, env });
+    guardedGit(["add", "-A"]);
     const config = path.join(fixture, ".oxlintrc.json");
     const original = readFileSync(config, "utf8");
     for (const [letter, expected] of [
@@ -100,7 +139,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
     const actionOriginal =
       "runs:\n  using: composite\n  steps:\n    - run: pnpm install --frozen-lockfile\n      shell: bash\n";
     writeFileSync(action, actionOriginal);
-    execFileSync("git", ["add", ".github/actions/setup-node/action.yml"], { cwd: fixture, env });
+    guardedGit(["add", ".github/actions/setup-node/action.yml"]);
     writeFileSync(action, actionOriginal.replace("pnpm install --frozen-lockfile", "pnpm install"));
     let run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1, run.stderr);
@@ -113,7 +152,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
       workflow,
       "name: Test\non: push\nenv:\n  run: >-\n    pnpm\n    install\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ready\n"
     );
-    execFileSync("git", ["add", ".github/workflows/fixture.yml"], { cwd: fixture, env });
+    guardedGit(["add", ".github/workflows/fixture.yml"]);
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     /** @param {string} body */
@@ -138,7 +177,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
     writeWorkflow(
       "steps:\n  - run: |\n      # pnpm install\n      pnpm install --frozen-lockfile\n    name: pnpm install\n"
     );
-    execFileSync("git", ["add", ".github/workflows/fixture.yml"], { cwd: fixture, env });
+    guardedGit(["add", ".github/workflows/fixture.yml"]);
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of ['"npm ci"', '"pnpm install"']) {
@@ -147,6 +186,14 @@ await test("the toolchain checker accepts supported headings and rejects class f
       assert.equal(run.status, 1, command);
     }
     for (const command of [
+      "pnpm install --frozen-lockfile --no-frozen-lockfile",
+      "pnpm i --no-frozen-lockfile",
+      "pnpm --dir . install --no-frozen-lockfile",
+      "pnpm -C . install --no-frozen-lockfile",
+      "pnpm --filter test install --no-frozen-lockfile",
+      "pnpm --dir=. install --no-frozen-lockfile",
+      "pnpm --filter=test install --no-frozen-lockfile",
+      "pnpm -C. install --no-frozen-lockfile",
       "command pnpm install",
       "if pnpm install; then true; fi",
       "CI=1 pnpm install",
@@ -163,6 +210,10 @@ await test("the toolchain checker accepts supported headings and rejects class f
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of [
+      "pnpm install --no-frozen-lockfile --frozen-lockfile",
+      "pnpm --dir=. install --frozen-lockfile",
+      "pnpm --filter=test install --frozen-lockfile",
+      "pnpm -C. install --frozen-lockfile",
       "command pnpm install --frozen-lockfile",
       "if pnpm install --frozen-lockfile; then true; fi",
       "CI=1 pnpm install --frozen-lockfile",
@@ -205,7 +256,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
     writeFileSync(action, actionOriginal);
     const dockerfile = path.join(fixture, "Dockerfile");
     writeFileSync(dockerfile, "FROM debian:stable\n");
-    execFileSync("git", ["add", "Dockerfile"], { cwd: fixture, env });
+    guardedGit(["add", "Dockerfile"]);
     for (const command of [
       "RUN apt-get update && apt-get install -y nodejs",
       "RUN apt-get -y install nodejs",

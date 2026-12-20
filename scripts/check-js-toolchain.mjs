@@ -216,12 +216,21 @@ function shellCommands(command) {
  */
 function checkInstallCommand(command, where) {
   for (const part of shellCommands(command)) {
-    if (
-      part[0] === "pnpm" &&
-      part[1] === "install" &&
-      ((!part.includes("--frozen-lockfile") && !part.includes("--frozen-lockfile=true")) ||
-        part.includes("--frozen-lockfile=false"))
-    ) {
+    let index = 1;
+    const selectorWidth = 2;
+    while (/^(?:--dir(?:=.+)?|--filter(?:=.+)?|-C.*)$/u.test(part[index] ?? "")) {
+      index += ["--dir", "-C", "--filter"].includes(part[index] ?? "") ? selectorWidth : 1;
+    }
+    const install = part[0] === "pnpm" && ["install", "i"].includes(part[index] ?? "");
+    let frozen = false;
+    for (const option of part.slice(index + 1)) {
+      if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
+        frozen = true;
+      } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
+        frozen = false;
+      }
+    }
+    if (install && !frozen) {
       fail("4", `${where} installs without --frozen-lockfile`);
     }
     if ((part[0] === "npm" && ["ci", "install", "i"].includes(part[1] ?? "")) || part[0] === "yarn") {
