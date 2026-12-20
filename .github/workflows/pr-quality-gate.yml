@@ -191,6 +191,7 @@ jobs:
             --entry remote-dispatch-refusal --entry harness-adapters \
             --entry hippo-consumer --entry shell-lint --entry staged-environment \
             --entry js-toolchain --entry js-lint --entry js-typecheck --entry js-audit \
+            --entry js-toolchain-tests \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   # The single required status check. A job that was skipped or cancelled is not

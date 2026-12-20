@@ -91,10 +91,10 @@ pnpm run format       # rewrite what the format gate would reject
 Compute-bearing scripts carry the checksum-pinned `./hippo` guard; invoke them directly, never double-wrapped. Inspect
 queue, admission, and bounded history with unguarded `./hippo status`, `./hippo watch`, and `./hippo history`.
 
-`repo-config.yml` decides what runs where, and only `./rhino gate run --surface <surface>` reads it. The hooks, the
-hosted workflow, and `check:complete` dispatch that registry rather than transcribing it, so a gate added there reaches
-every surface it declares without a second edit. Each gate chooses the files it inspects, since a runner guessing would
-be wrong differently for each.
+`repo-config.yml` declares gate commands and surfaces. Hooks and `check:complete` dispatch the registry through
+`./rhino gate run --surface <surface>`. Hosted jobs select their entries explicitly with `--entry`; when a hosted gate
+changes, keep those selections aligned with the registered pull-request surface and verify execution in the hosted job
+log. Each gate chooses the files it inspects.
 
 `./ferret` pins FERRET from `ferret.lock` the same way; [README.md](README.md#harness-capture) covers capture. Every
 surface here — wrappers, hooks, shipped scripts — sits at the floor tier of the

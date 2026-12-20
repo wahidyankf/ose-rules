@@ -38,9 +38,60 @@ probe 'null target_directory without targetDirectory is accepted' '{"tool_name":
 # The cases below clear PATH, so they need Node's own executable rather than a shim that finds Node through PATH.
 node_bin="$(node -p process.execPath)"
 # Fixture checkouts take no global or system Git configuration.
-fixture_git() {
-  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 "$@"
+fixture_git() (
+  set -e
+  local name target fixture_root git_dir top last
+  # A temporary function assignment can reveal an outer value after the first unset.
+  for name in ${!GIT_@}; do unset "$name"; unset "$name"; done
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
+  for last in "$@"; do :; done
+  if [ "$2" = init ]; then
+    target="$last"
+  else
+    [ "$2" = -C ] || exit 1
+    target="$3"
+  fi
+  fixture_root="${odd_fixture:-${git_fixture:-}}"
+  [ -n "$fixture_root" ] || exit 1
+  export GIT_CEILING_DIRECTORIES="$fixture_root"
+  # Resolve existing ancestors before any write, including a worktree destination.
+  "$node_bin" --input-type=module - "$fixture_root" "$target" "$last" <<'JS' || exit 1
+import fs from "node:fs";
+import path from "node:path";
+const root = fs.realpathSync(process.argv[2]);
+for (const candidate of process.argv.slice(3)) {
+  if (!path.isAbsolute(candidate)) continue;
+  let target = path.resolve(candidate);
+  while (!fs.existsSync(target)) target = path.dirname(target);
+  const relative = path.relative(root, fs.realpathSync(target));
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) process.exit(1);
 }
+JS
+  if [ "$2" != init ]; then
+    top="$(git -C "$target" rev-parse --show-toplevel)" || exit 1
+    git_dir="$(git -C "$target" rev-parse --absolute-git-dir)" || exit 1
+    [ "$(cd "$top" && pwd -P)" = "$(cd "$target" && pwd -P)" ] || exit 1
+    [ "$(cd "$git_dir" && pwd -P)" = "$(cd "$target/.git" && pwd -P)" ] || exit 1
+    export GIT_DIR="$git_dir"
+    if [ "$4" = worktree ]; then
+      case "$last" in "$fixture_root"/*) ;; *) exit 1 ;; esac
+    fi
+  fi
+  if [ "$2" = init ]; then
+    case " $* " in
+      *" --bare "*) export GIT_DIR="$target" ;;
+      *) export GIT_DIR="$target/.git" ;;
+    esac
+  fi
+  "$@"
+) || exit 1
+
+# Fixture verification reads ignore the caller's Git selectors, just like fixture writes.
+fixture_git_read() (
+  local name
+  for name in ${!GIT_@}; do unset "$name"; unset "$name"; done
+  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 git "$@"
+)
 
 # repositoryRoot must not throw when git cannot run, as with an empty PATH: it reports no root, and the router
 # then refuses the call rather than crashing.
@@ -128,6 +179,54 @@ rm -rf "$git_fixture"
 # such as the home directory, must not lock every session below it.
 odd_fixture="$(mktemp -d)"
 odd_fixture="$(cd "$odd_fixture" && pwd -P)"
+# An inherited Git directory must never redirect a fixture mutation to another repository.
+fixture_git git init -q --template= "$odd_fixture/guard-target"
+fixture_git git init -q --template= "$odd_fixture/guard-other"
+cp "$odd_fixture/guard-other/.git/config" "$odd_fixture/guard-other-config"
+outside_fixture="$(mktemp -d)"
+if (fixture_git git init -q --template= "$outside_fixture/escape"); then
+  echo "FAIL: fixture mutation outside its root was accepted"
+  failures=$((failures + 1))
+elif [ -e "$outside_fixture/escape/.git" ]; then
+  echo "FAIL: refused fixture mutation wrote outside its root"
+  failures=$((failures + 1))
+fi
+rm -rf "$outside_fixture"
+GIT_DIR="$odd_fixture/guard-other/.git" fixture_git git init -q --template= "$odd_fixture/guard-new"
+GIT_DIR="$odd_fixture/guard-other/.git" GIT_WORK_TREE="$odd_fixture/guard-other" \
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fixture.injected GIT_CONFIG_VALUE_0=unexpected \
+  fixture_git git -C "$odd_fixture/guard-target" config fixture.guard expected
+GIT_DIR="$odd_fixture/guard-other/.git" fixture_git git -C "$odd_fixture/guard-target" \
+  -c user.name=fixture -c user.email=fixture@example.invalid commit -q --allow-empty -m init
+GIT_DIR="$odd_fixture/guard-other/.git" fixture_git git -C "$odd_fixture/guard-target" \
+  worktree add -q --detach "$odd_fixture/guard-linked" 2>/dev/null
+if [ ! -d "$odd_fixture/guard-new/.git" ] || [ ! -f "$odd_fixture/guard-linked/.git" ] ||
+  ! observed="$(GIT_DIR="$odd_fixture/guard-other/.git" fixture_git_read -C "$odd_fixture/guard-target" config fixture.guard)" ||
+  [ "$observed" != expected ] ||
+  ! cmp -s "$odd_fixture/guard-other/.git/config" "$odd_fixture/guard-other-config" ||
+  [ -e "$odd_fixture/guard-other/.git/worktrees" ] ||
+  GIT_DIR="$odd_fixture/guard-target/.git" fixture_git_read -C "$odd_fixture/guard-other" config fixture.guard >/dev/null ||
+  GIT_DIR="$odd_fixture/guard-target/.git" fixture_git_read -C "$odd_fixture/guard-other" rev-parse --verify HEAD >/dev/null 2>&1; then
+  echo "FAIL: inherited GIT_DIR redirected fixture mutation"
+  failures=$((failures + 1))
+else
+  echo "ok: inherited GIT_DIR cannot redirect fixture mutation"
+fi
+# Both an exported selector and a temporary function assignment must be cleared independently.
+if fixture_git git init -q --template= "$odd_fixture/guard-outer" &&
+  cp "$odd_fixture/guard-outer/.git/config" "$odd_fixture/guard-outer-config" && (
+  export "GIT_DIR=$odd_fixture/guard-outer/.git" || exit 1
+  GIT_DIR="$odd_fixture/guard-other/.git" fixture_git git -C "$odd_fixture/guard-target" config fixture.layered expected || exit 1
+  observed="$(GIT_DIR="$odd_fixture/guard-other/.git" fixture_git_read -C "$odd_fixture/guard-target" config fixture.layered)" || exit 1
+  [ "$observed" = expected ]
+) && cmp -s "$odd_fixture/guard-outer/.git/config" "$odd_fixture/guard-outer-config" &&
+  cmp -s "$odd_fixture/guard-other/.git/config" "$odd_fixture/guard-other-config" &&
+  [ ! -e "$odd_fixture/guard-outer/.git/refs/heads/main" ]; then
+  echo "ok: nested Git selectors cannot redirect fixture reads or writes"
+else
+  echo "FAIL: nested Git selectors redirected fixture reads or writes"
+  failures=$((failures + 1))
+fi
 mkdir -p "$odd_fixture/stale"
 printf 'gitdir: %s\n' "$odd_fixture/pruned/worktrees/gone" >"$odd_fixture/stale/.git"
 stale_out="$(cd "$odd_fixture/stale" && "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
