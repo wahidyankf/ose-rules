@@ -7,6 +7,33 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROUTER="$root/scripts/agent-policy-router.mjs"
 failures=0
 
+# Every fixture belongs to this fresh root, including when required setup aborts the suite.
+cleanup_fixture_root() {
+  local status="$1"
+  if ! rm -rf -- "$run_fixture" || [ -e "$run_fixture" ] || [ -L "$run_fixture" ]; then
+    echo "FAIL: router fixture teardown failed" >&2
+    exit 1
+  fi
+  exit "$status"
+}
+temporary_parent=""
+if [ -n "${TMPDIR:-}" ]; then
+  temporary_parent="$(cd -- "$TMPDIR" && pwd -P)" || exit 1
+  # Darwin's unqualified mktemp -d need not honor TMPDIR.
+  run_fixture="$(mktemp -d "$temporary_parent/router-test.XXXXXX")" || exit 1
+else
+  run_fixture="$(mktemp -d)" || exit 1
+fi
+trap 'cleanup_fixture_root "$?"' EXIT
+[ -d "$run_fixture" ] && [ ! -L "$run_fixture" ] || exit 1
+physical_fixture="$(cd -- "$run_fixture" && pwd -P)" || exit 1
+run_fixture="$physical_fixture"
+if [ -n "$temporary_parent" ] && [ "$(dirname -- "$run_fixture")" != "$temporary_parent" ]; then
+  echo "FAIL: router fixture root escaped the temporary parent" >&2
+  exit 1
+fi
+: >"$run_fixture/.router-test-owned" || exit 1
+
 # probe NAME PAYLOAD EXPECTED: EXPECTED is 'ok' when normalize accepts the call, or 'threw: <message>' when it refuses it.
 probe() {
   local name="$1" payload="$2" expected="$3" actual
@@ -115,8 +142,8 @@ fi
 
 # With no git on PATH, a call inside a checkout is refused rather than dropped; a call outside any checkout is still
 # allowed, because there is no policy to enforce there.
-cli_fixture="$(mktemp -d)"
-mkdir -p "$cli_fixture/checkout/.git" "$cli_fixture/plain"
+cli_fixture="$run_fixture/cli"
+mkdir -p "$cli_fixture/checkout/.git" "$cli_fixture/plain" || exit 1
 cli_payload='{"tool_name":"Bash","tool_input":{"command":"git status"}}'
 cli_out="$(cd "$cli_fixture/checkout" && PATH='' "$node_bin" "$ROUTER" --scope external --harness claude <<<"$cli_payload" 2>&1)"
 cli_code=$?
@@ -134,12 +161,11 @@ if [ "$cli_plain_code" -ne 0 ] || [ -n "$cli_plain" ]; then
 else
   echo "ok: router CLI outside a checkout with an empty PATH stays silent"
 fi
-rm -rf "$cli_fixture"
 
 # A session inside the .git directory belongs to the checkout around it. git names no work tree there, so the root is
 # taken from the directory that holds .git, and the call is routed to that checkout rather than refused.
-git_fixture="$(mktemp -d)"
-git_fixture="$(cd "$git_fixture" && pwd -P)"
+git_fixture="$run_fixture/git"
+mkdir "$git_fixture" || exit 1
 fixture_git git init -q --template= "$git_fixture/checkout" || exit 1
 gitdir_root="$(
   ROUTER_PATH="$ROUTER" "$node_bin" --input-type=module - "$git_fixture/checkout/.git/objects" <<'JS' 2>&1
@@ -172,18 +198,18 @@ if ! printf '%s' "$routed_out" | grep -q 'Destination policy endpoint is unavail
 else
   echo "ok: router CLI with a session inside .git applies the checkout's policy"
 fi
-rm -rf "$git_fixture"
 
 # Only a git that could not run makes the router refuse. A git that runs and names no work tree leaves the call outside
 # every checkout, as before: a stale .git file whose gitdir was pruned, or a bare repository named .git in an ancestor
 # such as the home directory, must not lock every session below it.
-odd_fixture="$(mktemp -d)"
-odd_fixture="$(cd "$odd_fixture" && pwd -P)"
+odd_fixture="$run_fixture/odd"
+mkdir "$odd_fixture" || exit 1
 # An inherited Git directory must never redirect a fixture mutation to another repository.
 fixture_git git init -q --template= "$odd_fixture/guard-target" || exit 1
 fixture_git git init -q --template= "$odd_fixture/guard-other" || exit 1
 cp "$odd_fixture/guard-other/.git/config" "$odd_fixture/guard-other-config"
-outside_fixture="$(mktemp -d)"
+outside_fixture="$run_fixture/outside"
+mkdir "$outside_fixture" || exit 1
 if (fixture_git git init -q --template= "$outside_fixture/escape"); then
   echo "FAIL: fixture mutation outside its root was accepted"
   failures=$((failures + 1))
@@ -191,7 +217,6 @@ elif [ -e "$outside_fixture/escape/.git" ]; then
   echo "FAIL: refused fixture mutation wrote outside its root"
   failures=$((failures + 1))
 fi
-rm -rf "$outside_fixture"
 GIT_DIR="$odd_fixture/guard-other/.git" fixture_git git init -q --template= "$odd_fixture/guard-new" || exit 1
 GIT_DIR="$odd_fixture/guard-other/.git" GIT_WORK_TREE="$odd_fixture/guard-other" \
   GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fixture.injected GIT_CONFIG_VALUE_0=unexpected \
@@ -363,11 +388,11 @@ for injected in 'fatal: not a git repository' $'inject\nfatal: not a git reposit
   expect_refused 'router CLI in a distrusted checkout whose path spells a no-work-tree message refuses the call' \
     "$odd_fixture/injected/$injected"
 done
-rm -rf "$odd_fixture"
 
 # The router must run when Node is given a symlink to it, as an installed binding is. Otherwise it exits silently
 # and allows every call.
-link_fixture="$(mktemp -d)"
+link_fixture="$run_fixture/link"
+mkdir "$link_fixture" || exit 1
 ln -s "$ROUTER" "$link_fixture/router-link.mjs"
 link_out="$("$node_bin" "$link_fixture/router-link.mjs" --help 2>&1)"
 link_code=$?
@@ -398,12 +423,12 @@ if ! printf '%s' "$guard_denied" | grep -q '"permissionDecision":"deny"' ||
 else
   echo "ok: secret guard through a symlink refuses a protected path under the checkout's policy"
 fi
-rm -rf "$link_fixture"
 
 # A failed required bare-repository setup must not pass the expected-silent case vacuously.
 if [ "${ROUTER_SETUP_FAILURE_PROBE:-}" != 1 ]; then
-  setup_probe="$(mktemp -d)" || exit 1
-  real_fixture_git="$(command -v git)" || { rm -rf "$setup_probe"; exit 1; }
+  setup_probe="$run_fixture/setup-probe"
+  mkdir -p "$setup_probe/child" || exit 1
+  real_fixture_git="$(command -v git)" || exit 1
   if ! cat >"$setup_probe/git" <<'SH'
 #!/usr/bin/env bash
 init_seen=false
@@ -414,6 +439,10 @@ for argument in "$@"; do
     --bare) bare_seen=true ;;
     */home/.git)
       if [ "$init_seen" = true ] && [ "$bare_seen" = true ]; then
+        case "$argument" in
+          "$TMPDIR"/*) ;;
+          *) echo 'router-test: bare-init fixture escaped the child temporary parent' >&2; exit 1 ;;
+        esac
         echo 'router-test: injected bare-init failure' >&2
         exit 1
       fi
@@ -423,12 +452,11 @@ done
 exec "$REAL_FIXTURE_GIT" "$@"
 SH
   then
-    rm -rf "$setup_probe"
     exit 1
   fi
-  chmod +x "$setup_probe/git" || { rm -rf "$setup_probe"; exit 1; }
-  if TMPDIR="$setup_probe" PATH="$setup_probe:$PATH" REAL_FIXTURE_GIT="$real_fixture_git" ROUTER_SETUP_FAILURE_PROBE=1 \
-    bash "$0" >"$setup_probe/output" 2>&1; then
+  chmod +x "$setup_probe/git" || exit 1
+  if TMPDIR="$setup_probe/child" PATH="$setup_probe:$PATH" REAL_FIXTURE_GIT="$real_fixture_git" ROUTER_SETUP_FAILURE_PROBE=1 \
+    "$BASH" "$0" >"$setup_probe/output" 2>&1; then
     echo "FAIL: required bare Git setup failure was accepted"
     failures=$((failures + 1))
   elif ! grep -qx 'router-test: injected bare-init failure' "$setup_probe/output"; then
@@ -437,10 +465,12 @@ SH
   elif grep -q 'router CLI below a bare .git ancestor stays silent' "$setup_probe/output"; then
     echo "FAIL: expected-silent case ran after required Git setup failed"
     failures=$((failures + 1))
+  elif ! leftovers="$(ls -A "$setup_probe/child")" || [ -n "$leftovers" ]; then
+    echo "FAIL: required Git setup failure left fixtures in the child temporary parent"
+    failures=$((failures + 1))
   else
     echo "ok: required bare Git setup failure stops the fixture"
   fi
-  rm -rf "$setup_probe"
 fi
 
 if [ "$failures" -ne 0 ]; then
