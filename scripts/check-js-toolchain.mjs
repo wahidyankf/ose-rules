@@ -230,6 +230,24 @@ function checkInstallCommand(command, where) {
   }
 }
 
+/** @param {unknown} value
+ * @returns {Record<string, unknown>} Mapping or an empty mapping.
+ */
+function mapping(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
+}
+
+/** @param {unknown} inputs
+ * @param {string} name
+ */
+function checkNodeInput(inputs, name) {
+  if (Object.hasOwn(mapping(inputs), "node-version")) {
+    fail("6", `${name} sets a Node.js version outside mise`);
+  }
+}
+
 /**
  * @param {readonly string[]} files
  */
@@ -243,23 +261,22 @@ function checkWorkflows(files) {
       fail("4", `${name} has invalid YAML`);
       continue;
     }
-    /** @type {unknown[]} */
-    const pending = [document];
-    const seen = new Set();
-    while (pending.length > 0) {
-      const value = pending.pop();
-      if (value === null || typeof value !== "object" || seen.has(value)) {
+    const workflow = mapping(document);
+    const jobs = mapping(workflow.jobs);
+    const entries = name.startsWith(".github/actions/")
+      ? [mapping(workflow.runs)]
+      : Object.values(jobs).map((job) => mapping(job));
+    for (const entry of entries) {
+      checkNodeInput(entry.with, name);
+      if (!Array.isArray(entry.steps)) {
         continue;
       }
-      seen.add(value);
-      for (const [key, item] of Object.entries(value)) {
-        if (key === "run" && typeof item === "string") {
-          checkInstallCommand(item, name);
+      for (const item of Object.values(entry.steps)) {
+        const step = mapping(item);
+        if (typeof step.run === "string") {
+          checkInstallCommand(step.run, name);
         }
-        if (key === "node-version") {
-          fail("6", `${name} sets a Node.js version outside mise`);
-        }
-        pending.push(item);
+        checkNodeInput(step.with, name);
       }
     }
   }

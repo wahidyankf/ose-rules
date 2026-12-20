@@ -111,13 +111,38 @@ await test("the toolchain checker accepts supported headings and rejects class f
     const workflow = path.join(fixture, ".github/workflows/fixture.yml");
     writeFileSync(
       workflow,
+      "name: Test\non: push\nenv:\n  run: >-\n    pnpm\n    install\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ready\n"
+    );
+    execFileSync("git", ["add", ".github/workflows/fixture.yml"], { cwd: fixture, env });
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    /** @param {string} body */
+    const writeWorkflow = (body) => {
+      const indented = body
+        .split("\n")
+        .map((line) => (line ? `    ${line}` : line))
+        .join("\n");
+      writeFileSync(workflow, `name: Test\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n${indented}`);
+    };
+    writeWorkflow("env:\n  node-version: harmless\nsteps:\n  - run: echo ready\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    writeWorkflow("steps:\n  - uses: actions/setup-node@v4\n    with:\n      node-version: 24\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /rule 6/u);
+    writeWorkflow("uses: example/reusable.yml\nwith:\n  node-version: 24\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /rule 6/u);
+    writeWorkflow(
       "steps:\n  - run: |\n      # pnpm install\n      pnpm install --frozen-lockfile\n    name: pnpm install\n"
     );
     execFileSync("git", ["add", ".github/workflows/fixture.yml"], { cwd: fixture, env });
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of ['"npm ci"', '"pnpm install"']) {
-      writeFileSync(workflow, `steps:\n  - run: ${command}\n`);
+      writeWorkflow(`steps:\n  - run: ${command}\n`);
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, 1, command);
     }
@@ -130,11 +155,11 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "pnpm install # --frozen-lockfile",
       "pnpm install --frozen-lockfile && pnpm install",
     ]) {
-      writeFileSync(workflow, `steps:\n  - run: |\n      ${command}\n`);
+      writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, 1, command);
     }
-    writeFileSync(workflow, "steps:\n  - run: |\n      pnpm install \\\n        --frozen-lockfile\n");
+    writeWorkflow("steps:\n  - run: |\n      pnpm install \\\n        --frozen-lockfile\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of [
@@ -144,7 +169,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "env CI=1 pnpm install '--frozen-lockfile'",
       'echo "hello && pnpm install"',
     ]) {
-      writeFileSync(workflow, `steps:\n  - run: |\n      ${command}\n`);
+      writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, 0, `${command}: ${run.stderr}`);
     }
@@ -152,11 +177,11 @@ await test("the toolchain checker accepts supported headings and rejects class f
       ["pnpm\n      install", 1],
       ["pnpm\n      install --frozen-lockfile", 0],
     ]) {
-      writeFileSync(workflow, `steps:\n  - run: >\n      ${command}\n`);
+      writeWorkflow(`steps:\n  - run: >\n      ${command}\n`);
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, expected, String(command));
     }
-    writeFileSync(workflow, "steps:\n  - run: >\n      echo done\n  - run: pnpm install\n");
+    writeWorkflow("steps:\n  - run: >\n      echo done\n  - run: pnpm install\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1, "next step remains independently checked");
     for (const separator of ["\n\n      ", "\n        "]) {
@@ -164,19 +189,19 @@ await test("the toolchain checker accepts supported headings and rejects class f
         ["", 1],
         [" --frozen-lockfile", 0],
       ]) {
-        writeFileSync(workflow, `steps:\n  - run: >\n      echo ready${separator}pnpm install${suffix}\n`);
+        writeWorkflow(`steps:\n  - run: >\n      echo ready${separator}pnpm install${suffix}\n`);
         run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
         assert.equal(run.status, expected, `${separator} ${suffix}`);
       }
     }
-    writeFileSync(workflow, "steps: [broken\n");
+    writeWorkflow("steps: [broken\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1);
     assert.match(run.stderr, /invalid YAML/u);
-    writeFileSync(workflow, "steps: &loop\n  - run: pnpm install --frozen-lockfile\n  - *loop\n");
+    writeWorkflow("steps: &loop\n  - run: pnpm install --frozen-lockfile\n  - *loop\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
-    writeFileSync(workflow, "steps:\n  - run: pnpm install --frozen-lockfile\n");
+    writeWorkflow("steps:\n  - run: pnpm install --frozen-lockfile\n");
     writeFileSync(action, actionOriginal);
     const dockerfile = path.join(fixture, "Dockerfile");
     writeFileSync(dockerfile, "FROM debian:stable\n");
