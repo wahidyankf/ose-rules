@@ -111,6 +111,8 @@ await test("the toolchain checker accepts supported headings and rejects class f
       assert.equal(run.status, 1, command);
     }
     for (const command of [
+      "command pnpm install",
+      "if pnpm install; then true; fi",
       "CI=1 pnpm install",
       "env CI=1 pnpm install",
       "pnpm install --frozen-lockfile=false",
@@ -125,6 +127,8 @@ await test("the toolchain checker accepts supported headings and rejects class f
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of [
+      "command pnpm install --frozen-lockfile",
+      "if pnpm install --frozen-lockfile; then true; fi",
       "CI=1 pnpm install --frozen-lockfile",
       "env CI=1 pnpm install '--frozen-lockfile'",
       'echo "hello && pnpm install"',
@@ -133,6 +137,18 @@ await test("the toolchain checker accepts supported headings and rejects class f
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, 0, `${command}: ${run.stderr}`);
     }
+    for (const [command, expected] of [
+      ["pnpm\n      install", 1],
+      ["pnpm\n      install --frozen-lockfile", 0],
+    ]) {
+      writeFileSync(workflow, `steps:\n  - run: >\n      ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, expected, String(command));
+    }
+    writeFileSync(workflow, "steps:\n  - run: >\n      echo done\n  - run: pnpm install\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1, "next step remains independently checked");
+    writeFileSync(workflow, "steps:\n  - run: pnpm install --frozen-lockfile\n");
     writeFileSync(action, actionOriginal);
     const dockerfile = path.join(fixture, "Dockerfile");
     writeFileSync(dockerfile, "FROM debian:stable\n");
@@ -142,6 +158,10 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "RUN apt-get -y install nodejs",
       "RUN curl -fsSL https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz | tar -xJ",
       "RUN mise install node@24.24.0",
+      "RUN volta install node@24.24.0",
+      "RUN nvm install 24.24.0",
+      "RUN env CI=1 apt-get install nodejs",
+      "RUN command apt-get install nodejs",
       `RUN apt-get install -y \\\n    nodejs`,
     ]) {
       writeFileSync(dockerfile, `FROM debian:stable\n${command}\n`);
@@ -150,6 +170,13 @@ await test("the toolchain checker accepts supported headings and rejects class f
       assert.match(run.stderr, /installs Node.js/u);
     }
     for (const command of [
+      "RUN echo apt-get install nodejs",
+      'RUN printf "apt-get install nodejs done"',
+      'RUN echo "hello && apt-get install nodejs"',
+      'RUN echo "curl https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz"',
+      'RUN echo "mise install node@24.24.0"',
+      'RUN echo "nvm install 24.24.0"',
+      'RUN echo "volta install node@24.24.0"',
       "# RUN apt-get install nodejs",
       "RUN apt-get install -y curl",
       "RUN apt-get install -y nodejs-doc",

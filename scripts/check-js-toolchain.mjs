@@ -185,9 +185,9 @@ function checkTypeCheck(files) {
 
 /**
  * @param {string} command
- * @param {string} where
+ * @returns {string[][]} Shell command segments.
  */
-function checkInstallCommand(command, where) {
+function shellCommands(command) {
   const tokens = command.match(/(?:[^\s;&|#"'\\]|\\.|"[^"]*"|'[^']*')+|&&|\|\||[;|]|#.*$/gu) ?? [];
   /** @type {string[][]} */
   const parts = [[]];
@@ -202,12 +202,18 @@ function checkInstallCommand(command, where) {
     }
   }
   for (const part of parts) {
-    if (part[0] === "env") {
+    while (/^(?:env|command|if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(part[0] ?? "")) {
       part.shift();
     }
-    while (/^[A-Za-z_][A-Za-z0-9_]*=/u.test(part[0] ?? "")) {
-      part.shift();
-    }
+  }
+  return parts;
+}
+
+/** @param {string} command
+ * @param {string} where
+ */
+function checkInstallCommand(command, where) {
+  for (const part of shellCommands(command)) {
     if (
       part[0] === "pnpm" &&
       part[1] === "install" &&
@@ -223,13 +229,37 @@ function checkInstallCommand(command, where) {
 }
 
 /**
+ * @param {string} source
+ * @returns {string} Workflow with folded commands joined within their indentation boundary.
+ */
+function foldWorkflow(source) {
+  let indent = -1;
+  const listMarkerWidth = 2;
+  const output = [];
+  for (const line of source.split("\n")) {
+    const level = line.length - line.trimStart().length;
+    if (indent >= 0 && line.trim() && level > indent) {
+      output[output.length - 1] += ` ${line.trim()}`;
+      continue;
+    }
+    indent = -1;
+    if (/^\s*(?:-\s*)?run:\s*>[-+]?\s*$/u.test(line)) {
+      indent = level + (line.trimStart().startsWith("- ") ? listMarkerWidth : 0);
+      output.push(line.replace(/>[-+]?\s*$/u, ""));
+    } else {
+      output.push(line);
+    }
+  }
+  return output.join("\n");
+}
+
+/**
  * @param {readonly string[]} files
  */
 function checkWorkflows(files) {
   for (const name of files.filter((file) => WORKFLOW.test(file))) {
     let runIndent = -1;
-    for (const [index, line] of read(name)
-      .replaceAll(/\\\r?\n/gu, " ")
+    for (const [index, line] of foldWorkflow(read(name).replaceAll(/\\\r?\n/gu, " "))
       .split("\n")
       .entries()) {
       const where = `${name}:${index + 1}`;
@@ -266,16 +296,20 @@ function checkDockerfiles(files, nodeVersion) {
       .replaceAll(/\\\r?\n/gu, " ")
       .split("\n");
     for (const [index, line] of lines.entries()) {
-      if (/^\s*RUN\s+[^#]*\bapt(?:-get)?\s+(?:-[^\s]+\s+)*install\b[^;&|#]*?\snodejs(?=\s|[=:;&|#]|$)/iu.test(line)) {
-        fail("14", `${name}:${index + 1} installs Node.js through apt`);
-      }
-      if (
-        /^\s*RUN\s+[^#]*\b(?:curl|wget)\b[^#]*https?:\/\/nodejs\.org\/dist\/[^\s|;&]+\/node-v[^\s|;&]+\.(?:tar\.(?:xz|gz)|zip|msi|exe)/iu.test(
-          line
-        ) ||
-        /^\s*RUN\s+[^#]*\b(?:(?:mise|volta)\s+install\s+node(?:@|\s|$)|nvm\s+install\s+(?:node|v?\d))/iu.test(line)
-      ) {
-        fail("14", `${name}:${index + 1} installs Node.js outside the official image`);
+      const run = /^\s*RUN\s+(?<command>.*)$/iu.exec(line);
+      for (const part of shellCommands(run?.groups?.command ?? "")) {
+        const command = part.join(" ");
+        if (/^apt(?:-get)?\s+(?:-[^\s]+\s+)*install\b.*?\snodejs(?=\s|[=:]|$)/iu.test(command)) {
+          fail("14", `${name}:${index + 1} installs Node.js through apt`);
+        }
+        if (
+          /^(?:curl|wget)\b.*https?:\/\/nodejs\.org\/dist\/[^\s]+\/node-v[^\s]+\.(?:tar\.(?:xz|gz)|zip|msi|exe)/iu.test(
+            command
+          ) ||
+          /^(?:(?:mise|volta)\s+install\s+node(?:@|\s|$)|nvm\s+install\s+(?:node|v?\d))/iu.test(command)
+        ) {
+          fail("14", `${name}:${index + 1} installs Node.js outside the official image`);
+        }
       }
       const image = FROM_IMAGE.exec(line)?.groups?.image;
       if (image === undefined || !image.startsWith("node:")) {
