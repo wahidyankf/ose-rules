@@ -27,7 +27,8 @@ Each holds at merge time:
    [Integration Hygiene](integration-hygiene.md), and the hosting service reports no conflict. A conflict in a generated
    file is resolved in the generator's source, then regenerated and checked for drift, never hand-edited.
 3. **Closed conversations.** Every review conversation is resolved or dismissed by the user. Review may be optional; the
-   conversations it opens still bind.
+   conversations it opens still bind. An agent applies only a review it has verified against the code or evidence,
+   answering any other with its reason.
 4. **Surface gates.** Each deterministic check the changed reachable behaviour requires, whether a running interface,
    endpoint, or other boundary, must have a passing terminal result. A surface quality gate's verdict is advisory, per
    the [Quality Gate Contract](quality-gate-contract.md), so it need not be a pass: it is recorded for the exact head,
@@ -38,6 +39,11 @@ Each holds at merge time:
    [PR Leak Review](../../workflows/quality/pr-leak-review.md) for that revision. A suspected secret halts merge
    handling and follows [No Secrets in Tracked Files](../../conventions/security/no-secrets-in-tracked-files.md); no
    green check, closed conversation, or earlier clean screen permits merging it.
+6. **Agent review window.** For an AI agent or automation merge, at least 30 minutes have passed since the pull request
+   was last marked ready for review — the latest `ReadyForReviewEvent` on its timeline, or the host's `createdAt` for a
+   pull request never opened as a draft — unless the user has said, for that pull request, to merge without the
+   cooldown. A reopen, force-push, or new head does not reset it; marking ready again after a return to draft does. The
+   merge record shows the ready timestamp, the merge instant, and their difference, or the quoted waiver.
 
 Preconditions are evaluated per merge; meeting them once says nothing about the next pull request. Before merging,
 present each precondition's status and its evidence.
