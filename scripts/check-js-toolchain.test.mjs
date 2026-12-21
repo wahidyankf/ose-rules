@@ -234,6 +234,112 @@ await test("the toolchain checker accepts supported headings and rejects class f
     writeWorkflow("env:\n  node-version: harmless\nsteps:\n  - run: echo ready\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
+    const hippoRun = "./hippo run --class transactional --resource-tier standard --disk-path . --";
+    for (const [command, expected] of [
+      [`${hippoRun} pnpm install`, 1],
+      [`${hippoRun} npm ci`, 1],
+      [`${hippoRun} yarn install`, 1],
+      [`${hippoRun} pnpm install --frozen-lockfile --no-frozen-lockfile`, 1],
+      [`${hippoRun} pnpm install --frozen-lockfile`, 0],
+      [`${hippoRun} pnpm --filter=test install --frozen-lockfile`, 0],
+      [`sudo -n ${hippoRun} env CI=1 /usr/bin/pnpm install`, 1],
+      [`${hippoRun} /usr/bin/time -p npm ci`, 1],
+      [`${hippoRun} echo pnpm install`, 0],
+      [`echo "${hippoRun} npm ci"`, 0],
+      [`${hippoRun} CI=1 pnpm install`, 0],
+      [`CI=1 ${hippoRun} pnpm install`, 1],
+      ["hippo run -- pnpm install", 1],
+      ['"/tmp/dir space/hippo" run -- npm ci', 1],
+      ["./hippo --color never --output=json run -- pnpm install", 1],
+      ["./hippo --color=never --output json run -- pnpm install", 1],
+      ["./hippo run --tag checkout=worktree --tag scope=tests -- pnpm install", 1],
+      ["./hippo run --label 'pnpm install' -- echo ready", 0],
+      ["./hippo run --label='npm ci' -- echo ready", 0],
+      ["./hippo run --label= -- pnpm install", 1],
+      ["./hippo run --label -- pnpm install", 0],
+      ["./hippo run --class -- pnpm install", 0],
+      ["./hippo run --label 'run -- pnpm install'", 0],
+      ["./hippo run --label 'npm ci' pnpm install", 0],
+      ["./hippo run --hel -- pnpm install", 0],
+      ["./hippo run --lease -- pnpm install", 0],
+      ["./hippo run --unknown=flag -- pnpm install", 0],
+      ["./hippo run --unknown flag -- pnpm install", 0],
+      ["./hippo run -h -- pnpm install", 0],
+      ["./hippo run --help -- pnpm install", 0],
+      ["./hippo run --help=true -- pnpm install", 0],
+      ["./hippo --help run -- pnpm install", 0],
+      ["./hippo help run -- pnpm install", 0],
+      ["./hippo status -- pnpm install", 0],
+      ["./hippo run --help=false -- pnpm install", 1],
+      ["./hippo run -h=false -- pnpm install", 1],
+      ["./hippo run -- pnpm install --help --frozen-lockfile", 0],
+      ["./hippo run --color never pnpm install --", 0],
+      ["./hippo run --", 0],
+      ["./hippo --class transactional run -- pnpm install", 1],
+      ["./hippo --class=transactional run -- pnpm install", 1],
+    ]) {
+      writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, expected, `${command}: ${run.stderr}`);
+      if (expected === 1) {
+        assert.match(run.stderr, /rule 4:/u);
+      }
+    }
+    const hippoFlags = {
+      class: "transactional",
+      color: "never",
+      "concurrency-env": "JOBS",
+      config: "hippo.json",
+      cwd: ".",
+      "disk-path": ".",
+      label: "install",
+      "lease-max": "9000",
+      "lease-min": "8000",
+      "lease-owner": "fixture",
+      "lease-port": "8080",
+      output: "text",
+      profile: "balanced",
+      "reserve-cpu": "1",
+      "reserve-memory-mib": "2048",
+      "resource-tier": "standard",
+      source: "fixture",
+      tag: "checkout=worktree",
+      "wait-for-admission": "30s",
+    };
+    for (const [flag, value] of Object.entries(hippoFlags)) {
+      for (const separator of [" ", "="]) {
+        const command = `./hippo run --${flag}${separator}${value} -- pnpm install`;
+        writeWorkflow(`steps:\n  - run: |\n      ${command}\n`);
+        run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+        assert.equal(run.status, 1, command);
+        assert.match(run.stderr, /rule 4:/u);
+        writeWorkflow(`steps:\n  - run: |\n      ${command} --frozen-lockfile\n`);
+        run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+        assert.equal(run.status, 0, `${command}: ${run.stderr}`);
+      }
+    }
+    writeWorkflow(
+      "steps:\n  - run: |\n      ./hippo run --class transactional \\\n        --resource-tier standard --disk-path . -- pnpm install\n"
+    );
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /rule 4:/u);
+    writeWorkflow(
+      "steps:\n  - run: >-\n      ./hippo run --class transactional\n      --resource-tier standard --disk-path . -- pnpm install --frozen-lockfile\n"
+    );
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    writeFileSync(action, actionOriginal.replace("pnpm install --frozen-lockfile", `${hippoRun} npm ci`));
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /rule 4: \.github\/actions\/setup-node\/action.yml runs npm or yarn/u);
+    writeFileSync(
+      action,
+      actionOriginal.replace("pnpm install --frozen-lockfile", `${hippoRun} pnpm install --frozen-lockfile`)
+    );
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
+    writeFileSync(action, actionOriginal);
     writeWorkflow("steps:\n  - uses: actions/setup-node@v4\n    with:\n      node-version: 24\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1);
