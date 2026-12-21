@@ -450,177 +450,381 @@ function shellCommands(command) {
   return parts;
 }
 
-/** @param {string} option
- * @param {boolean} shortFlags
- * @param {"prefix" | "install" | "install-test"} phase
+// Pinned pnpm v12.29.0 CLI arities: revalidate with flag_relocation, config_overrides/tokens,
+// parse_boundary, and the install-family/global CLI arguments when the pnpm pin changes.
+const PNPM_VALUE_OPTIONS = new Set([
+  "--dir",
+  "--prefix",
+  "--filter",
+  "--filter-prod",
+  "--reporter",
+  "--loglevel",
+  "--env-file",
+  "--store-dir",
+  "--store",
+  "--state-dir",
+  "--npmrc-auth-file",
+  "--userconfig",
+  "--workspace-packages",
+  "--registry",
+  "--https-proxy",
+  "--http-proxy",
+  "--no-proxy",
+  "--test-pattern",
+  "--changed-files-ignore-pattern",
+  "--workspace-concurrency",
+  "--resume-from",
+  "--lockfile-dir",
+  "--cpu",
+  "--os",
+  "--libc",
+  "--merge-git-branch-lockfiles-branch-pattern",
+  "--network-concurrency",
+  "--fetch-timeout",
+  "--fetch-warn-timeout-ms",
+  "--fetch-min-speed-ki-bps",
+  "--user-agent",
+  "--pnpr-server",
+  "--node-linker",
+  "--allow-build",
+]);
+const PNPM_BOOLEAN_OPTIONS = new Set([
+  "--prod",
+  "--dev",
+  "--optional",
+  "--ignore-scripts",
+  "--ignore-pnpmfile",
+  "--offline",
+  "--prefer-offline",
+  "--frozen-lockfile",
+  "--lockfile-only",
+  "--fix-lockfile",
+  "--prefer-frozen-lockfile",
+  "--ignore-manifest-check",
+  "--auto-dedupe",
+  "--merge-git-branch-lockfiles",
+  "--trust-lockfile",
+  "--update-checksums",
+  "--dry-run",
+  "--force",
+  "--verify-deps-before-run-install",
+  "--frozen-store",
+  "--yes",
+  "--ignore-workspace",
+  "--progress",
+  "--stream",
+  "--aggregate-output",
+  "--use-stderr",
+  "--recursive",
+  "--workspace-root",
+  "--fail-if-no-match",
+  "--include-workspace-root",
+  "--sort",
+  "--reverse",
+  "--parallel",
+  "--report-summary",
+  "--bail",
+]);
+const PNPM_CONFIG_BOOLEAN_SETTINGS = new Set([
+  "--allow-unused-patches",
+  "--auto-dedupe",
+  "--dangerously-allow-all-builds",
+  "--engine-strict",
+  "--force-legacy-deploy",
+  "--frozen-lockfile",
+  "--frozen-store",
+  "--hoist",
+  "--ignore-pnpmfile",
+  "--ignore-scripts",
+  "--link-workspace-packages",
+  "--lockfile",
+  "--lockfile-include-tarball-url",
+  "--lockfile-only",
+  "--merge-git-branch-lockfiles",
+  "--node-experimental-package-map",
+  "--offline",
+  "--optimistic-repeat-install",
+  "--prefer-frozen-lockfile",
+  "--prefer-offline",
+  "--prefer-workspace-packages",
+  "--save-workspace-protocol",
+  "--shamefully-hoist",
+  "--shared-workspace-lockfile",
+  "--side-effects-cache",
+  "--side-effects-cache-readonly",
+  "--strict-peer-dependencies",
+  "--strict-ssl",
+  "--trust-lockfile",
+  "--unsafe-perm",
+  "--verify-store-integrity",
+  "--virtual-store-only",
+]);
+const PNPM_CONFIG_TEXT_SETTINGS = new Set([
+  "--cache-dir",
+  "--global-dir",
+  "--hoist-pattern",
+  "--lockfile-dir",
+  "--local-address",
+  "--merge-git-branch-lockfiles-branch-pattern",
+  "--minimum-release-age-exclude",
+  "--modules-dir",
+  "--public-hoist-pattern",
+  "--trust-policy-exclude",
+  "--virtual-store-dir",
+]);
+const PNPM_CONFIG_ENUM_SETTINGS = new Map([
+  ["--node-linker", new Set(["isolated", "hoisted", "pnp", "loaded"])],
+  ["--package-import-method", new Set(["auto", "hardlink", "copy", "clone", "clone-or-copy"])],
+  ["--pm-on-fail", new Set(["download", "error", "warn", "ignore"])],
+  ["--runtime-on-fail", new Set(["download", "error", "warn", "ignore"])],
+  ["--trust-policy", new Set(["off", "no-downgrade"])],
+]);
+const PNPM_CONFIG_UNSIGNED_SETTINGS = new Set(["--minimum-release-age", "--trust-policy-ignore-after"]);
+const PNPM_MULTIPLE_VALUES = new Set(["--cpu", "--os", "--libc"]);
+const PNPM_SPLIT_VALUE_WIDTH = 2;
+const PNPM_I32_MIN = -2_147_483_648n;
+const PNPM_I32_MAX = 2_147_483_647n;
+const PNPM_U64_MAX = 18_446_744_073_709_551_615n;
+
+/** @param {string} value
+ * @returns {boolean | undefined}
+ */
+function pnpmBoolean(value) {
+  if (["1", "true"].includes(value.toLowerCase())) {
+    return true;
+  }
+  if (["0", "false"].includes(value.toLowerCase())) {
+    return false;
+  }
+}
+
+/** @param {string} name
  * @returns {boolean}
  */
-function isPnpmInformationalOption(option, shortFlags, phase) {
-  const help = option === "--help" || (shortFlags && option.includes("h"));
-  const version = option === "--version" || (shortFlags && option.includes("v"));
-  return help || (phase === "prefix" && version);
+function pnpmDeclaredBoolean(name) {
+  const positive = name.startsWith("--no-") ? `--${name.slice("--no-".length)}` : name;
+  return PNPM_BOOLEAN_OPTIONS.has(positive) || ["--production", "--no-color", "--no-runtime"].includes(name);
+}
+
+/** @param {string} name
+ * @param {string} value
+ * @returns {boolean | undefined}
+ */
+function pnpmSettingValue(name, value) {
+  if (PNPM_CONFIG_BOOLEAN_SETTINGS.has(name)) {
+    return (
+      pnpmBoolean(value) !== undefined ||
+      (name === "--link-workspace-packages" && value === "deep") ||
+      (name === "--save-workspace-protocol" && value === "rolling")
+    );
+  }
+  if (PNPM_CONFIG_TEXT_SETTINGS.has(name)) {
+    return true;
+  }
+  if (name === "--child-concurrency") {
+    return /^[+-]?\d+$/u.test(value) && BigInt(value) >= PNPM_I32_MIN && BigInt(value) <= PNPM_I32_MAX;
+  }
+  if (PNPM_CONFIG_UNSIGNED_SETTINGS.has(name)) {
+    return /^\+?\d+$/u.test(value) && BigInt(value) <= PNPM_U64_MAX;
+  }
+  return PNPM_CONFIG_ENUM_SETTINGS.get(name)?.has(value);
+}
+
+/** @param {string} name
+ * @param {string | undefined} next
+ * @returns {number | undefined}
+ */
+function pnpmBareSettingWidth(name, next) {
+  if (name.startsWith("--no-")) {
+    return PNPM_CONFIG_BOOLEAN_SETTINGS.has(`--${name.slice("--no-".length)}`) ? 1 : undefined;
+  }
+  if (PNPM_CONFIG_BOOLEAN_SETTINGS.has(name)) {
+    return next !== undefined && pnpmBoolean(next) !== undefined ? PNPM_SPLIT_VALUE_WIDTH : 1;
+  }
+  if (next === undefined || (PNPM_CONFIG_TEXT_SETTINGS.has(name) && next.startsWith("-"))) {
+    return;
+  }
+  return pnpmSettingValue(name, next) === true ? PNPM_SPLIT_VALUE_WIDTH : undefined;
+}
+
+/** @param {string} option
+ * @param {string | undefined} next
+ * @returns {number | undefined}
+ */
+function pnpmLongOptionWidth(option, next) {
+  const [name = "", ...values] = option.split("=");
+  const inline = values.length > 0;
+  const value = values.join("=");
+  if (name.startsWith("--config.")) {
+    const key = name
+      .slice("--config.".length)
+      .replaceAll(/(?<letter>[A-Z])/gu, "-$<letter>")
+      .toLowerCase();
+    return inline && key !== "" && pnpmSettingValue(`--${key}`, value) !== false ? 1 : undefined;
+  }
+  if (PNPM_VALUE_OPTIONS.has(name)) {
+    return inline ? 1 : PNPM_SPLIT_VALUE_WIDTH;
+  }
+  if (pnpmDeclaredBoolean(name) || name === "--color") {
+    return 1;
+  }
+  if (inline) {
+    if (name === "--save-workspace-protocol" && value === "rolling") {
+      return;
+    }
+    return pnpmSettingValue(name, value) === true ? 1 : undefined;
+  }
+  return pnpmBareSettingWidth(name, next);
+}
+
+/** @typedef {{width: number, known: boolean, informational: boolean}} PnpmOption */
+/** @param {string} option
+ * @param {boolean} prefix
+ * @returns {PnpmOption}
+ */
+function pnpmShortOption(option, prefix) {
+  if (option === "-s") {
+    return { informational: false, known: true, width: 1 };
+  }
+  // A value-taking short ends the option cluster; the attached remainder is its operand, never another flag.
+  const cluster = /^-(?<flags>[rwyPDhv]*)(?<valued>[CF])?(?<attached>.*)$/u.exec(option);
+  const flags = cluster?.groups?.flags ?? "";
+  const valued = cluster?.groups?.valued;
+  const attached = cluster?.groups?.attached ?? "";
+  const separated = valued !== undefined && attached === "";
+  const known =
+    (valued === undefined ? flags !== "" && attached === "" : prefix || separated) && (prefix || !flags.includes("v"));
+  return {
+    informational: known && (flags.includes("h") || (prefix && flags.includes("v"))),
+    known,
+    width: separated ? PNPM_SPLIT_VALUE_WIDTH : 1,
+  };
+}
+
+/** @param {string} option
+ * @param {string | undefined} next
+ * @param {boolean} prefix
+ * @returns {PnpmOption}
+ */
+function pnpmOption(option, next, prefix) {
+  if (!option.startsWith("--")) {
+    return pnpmShortOption(option, prefix);
+  }
+  if (option === "--help" || (prefix && option === "--version")) {
+    return { informational: true, known: true, width: 1 };
+  }
+  if (option === "--silent") {
+    return { informational: false, known: true, width: 1 };
+  }
+  const width = pnpmLongOptionWidth(option, next);
+  return { informational: false, known: width !== undefined, width: width ?? 1 };
+}
+
+/** @typedef {{frozen: boolean, explicitFrozen: boolean, fix: boolean, informational: boolean}} PnpmInstallState */
+/** @param {PnpmInstallState} state
+ * @param {string} option
+ * @param {boolean} informational
+ * @returns {PnpmInstallState}
+ */
+function pnpmInstallState(state, option, informational) {
+  const [name = "", value = "true"] = option.split("=");
+  const boolean = pnpmBoolean(value);
+  const next = { ...state, informational: state.informational || informational };
+  if (boolean === undefined) {
+    return next;
+  }
+  switch (name) {
+    case "--frozen-lockfile": {
+      return { ...next, explicitFrozen: next.explicitFrozen || boolean, frozen: boolean };
+    }
+    case "--no-frozen-lockfile": {
+      return { ...next, frozen: !boolean };
+    }
+    case "--fix-lockfile": {
+      return { ...next, fix: boolean };
+    }
+    case "--no-fix-lockfile": {
+      return { ...next, fix: !boolean };
+    }
+    default: {
+      return next;
+    }
+  }
+}
+
+/** @param {string[]} part
+ * @returns {boolean}
+ */
+function pnpmUnfrozenInstall(part) {
+  let index = 1;
+  /** @param {PnpmInstallState} previous
+   * @param {"prefix" | "install" | "install-test"} phase
+   * @returns {PnpmInstallState}
+   */
+  const consumeOptions = (previous, phase) => {
+    let state = previous;
+    while (part[index]?.startsWith("-") && part[index] !== "--") {
+      const option = part[index] ?? "";
+      const parsed = pnpmOption(option, part[index + 1], phase === "prefix");
+      if (phase === "install-test" && !parsed.known) {
+        break;
+      }
+      state = pnpmInstallState(state, option, parsed.informational);
+      index += parsed.width;
+      if (phase === "install-test" && PNPM_MULTIPLE_VALUES.has(option)) {
+        while (index < part.length && !part[index]?.startsWith("-")) {
+          index += 1;
+        }
+      }
+    }
+    return state;
+  };
+  let state = consumeOptions({ explicitFrozen: false, fix: false, frozen: false, informational: false }, "prefix");
+  // Each of these prefixes may appear once, with options between them, in any order.
+  const prefixes = new Set();
+  while (index < part.length) {
+    const prefix = part[index] ?? "";
+    const kind = ["recursive", "multi", "m"].includes(prefix) ? "recursive" : prefix;
+    if (!["recursive", "pm", "with"].includes(kind) || prefixes.has(kind)) {
+      break;
+    }
+    prefixes.add(kind);
+    index += 1;
+    state = consumeOptions(state, "prefix");
+    if (kind === "with") {
+      if (part[index] !== "current") {
+        return false;
+      }
+      index += 1;
+      state = consumeOptions(state, "prefix");
+    }
+  }
+  const command = part[index] ?? "";
+  const installTest = ["install-test", "it"].includes(command);
+  if (!installTest && !["install", "i"].includes(command)) {
+    return false;
+  }
+  index += 1;
+  if (installTest) {
+    state = consumeOptions(state, "install-test");
+  } else {
+    while (index < part.length && part[index] !== "--") {
+      if (part[index]?.startsWith("-")) {
+        state = consumeOptions(state, "install");
+      } else {
+        index += 1;
+      }
+    }
+  }
+  return !state.informational && (!state.explicitFrozen || !state.frozen || state.fix);
 }
 
 /** @param {string} command
  * @param {string} where
  */
 function checkInstallCommand(command, where) {
-  // The install-test command forwards the first non-install argument and the remaining arguments to the test command.
-  const installTestFlags = new Set([
-    "--prod",
-    "--production",
-    "--dev",
-    "--optional",
-    "--no-optional",
-    "--ignore-scripts",
-    "--no-ignore-scripts",
-    "--ignore-pnpmfile",
-    "--offline",
-    "--no-offline",
-    "--prefer-offline",
-    "--no-prefer-offline",
-    "--frozen-lockfile",
-    "--no-frozen-lockfile",
-    "--lockfile-only",
-    "--fix-lockfile",
-    "--prefer-frozen-lockfile",
-    "--no-prefer-frozen-lockfile",
-    "--ignore-manifest-check",
-    "--auto-dedupe",
-    "--no-auto-dedupe",
-    "--merge-git-branch-lockfiles",
-    "--trust-lockfile",
-    "--no-trust-lockfile",
-    "--update-checksums",
-    "--dry-run",
-    "--force",
-    "--no-runtime",
-    "--frozen-store",
-    "--no-frozen-store",
-    "--yes",
-    "--ignore-workspace",
-    "--color",
-    "--no-color",
-    "--no-progress",
-    "--stream",
-    "--aggregate-output",
-    "--use-stderr",
-    "--recursive",
-    "--workspace-root",
-    "--fail-if-no-match",
-    "--no-fail-if-no-match",
-    "--include-workspace-root",
-    "--no-include-workspace-root",
-    "--sort",
-    "--no-sort",
-    "--reverse",
-    "--parallel",
-    "--no-bail",
-  ]);
-  const multipleValues = new Set(["--cpu", "--os", "--libc"]);
   for (const part of shellCommands(command)) {
-    let index = 1;
-    const valueOptions = new Set([
-      "--dir",
-      "-C",
-      "--filter",
-      "-F",
-      "--filter-prod",
-      "--reporter",
-      "--loglevel",
-      "--env-file",
-      "--store-dir",
-      "--state-dir",
-      "--npmrc-auth-file",
-      "--userconfig",
-      "--workspace-packages",
-      "--registry",
-      "--https-proxy",
-      "--http-proxy",
-      "--no-proxy",
-      "--test-pattern",
-      "--changed-files-ignore-pattern",
-      "--workspace-concurrency",
-      "--lockfile-dir",
-      "--cpu",
-      "--os",
-      "--libc",
-      "--merge-git-branch-lockfiles-branch-pattern",
-      "--network-concurrency",
-      "--fetch-timeout",
-      "--fetch-warn-timeout-ms",
-      "--fetch-min-speed-ki-bps",
-      "--user-agent",
-      "--pnpr-server",
-      "--node-linker",
-      "--allow-build",
-    ]);
-    const optionWithValueWidth = 2;
-    /** @param {string} option
-     * @param {boolean} shortFlags
-     * @returns {boolean}
-     */
-    const isInstallTestOption = (option, shortFlags) => {
-      const optionName = option.split("=")[0] ?? "";
-      return (
-        option === "--help" ||
-        option === "--silent" ||
-        shortFlags ||
-        valueOptions.has(optionName) ||
-        installTestFlags.has(optionName) ||
-        /^--config\.[^=]+=.*$/u.test(option)
-      );
-    };
-    /** @param {{frozen: boolean, informational: boolean}} previous
-     * @param {"prefix" | "install" | "install-test"} phase
-     * @returns {{frozen: boolean, informational: boolean}}
-     */
-    const consumeOptions = (previous, phase) => {
-      let { frozen, informational } = previous;
-      while (part[index]?.startsWith("-") && part[index] !== "--") {
-        const option = part[index] ?? "";
-        const shortFlags = /^-[rwyPDh]+$/u.test(option) || (phase === "prefix" && /^-[rwyPDhv]+$/u.test(option));
-        if (phase === "install-test" && !isInstallTestOption(option, shortFlags)) {
-          break;
-        }
-        if (isPnpmInformationalOption(option, shortFlags, phase)) {
-          informational = true;
-        }
-        if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
-          frozen = true;
-        } else if (["--no-frozen-lockfile", "--frozen-lockfile=false", "--no-frozen-lockfile=true"].includes(option)) {
-          frozen = false;
-        }
-        index += valueOptions.has(option) ? optionWithValueWidth : 1;
-        if (phase === "install-test" && multipleValues.has(option)) {
-          while (index < part.length && !part[index]?.startsWith("-")) {
-            index += 1;
-          }
-        }
-      }
-      return { frozen, informational };
-    };
-    let state = consumeOptions({ frozen: false, informational: false }, "prefix");
-    if (["recursive", "multi", "m"].includes(part[index] ?? "")) {
-      index += 1;
-      state = consumeOptions(state, "prefix");
-    }
-    const installTest = ["install-test", "it"].includes(part[index] ?? "");
-    const install =
-      ["pnpm", "pn"].includes(part[0] ?? "") && ["install", "i", "install-test", "it"].includes(part[index] ?? "");
-    index += 1;
-    if (installTest) {
-      state = consumeOptions(state, "install-test");
-    } else {
-      while (index < part.length && part[index] !== "--") {
-        if (part[index]?.startsWith("-")) {
-          state = consumeOptions(state, "install");
-        } else {
-          index += 1;
-        }
-      }
-    }
-    if (install && !state.frozen && !state.informational) {
+    if (["pnpm", "pn"].includes(part[0] ?? "") && pnpmUnfrozenInstall(part)) {
       fail("4", `${where} installs without --frozen-lockfile`);
     }
     if ((part[0] === "npm" && ["ci", "install", "i"].includes(part[1] ?? "")) || part[0] === "yarn") {
