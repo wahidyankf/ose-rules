@@ -192,6 +192,29 @@ function checkTypeCheck(files) {
 }
 
 /**
+ * Resolve only unambiguous long-option prefixes, including non-executing modes.
+ * @param {string} option
+ * @param {readonly string[]} names
+ * @returns {string}
+ */
+function expandLongOption(option, names) {
+  if (!option.startsWith("--") || option === "--") {
+    return option;
+  }
+  const longPrefixWidth = 2;
+  const [name = "", ...values] = option.slice(longPrefixWidth).split("=");
+  const matches = names.filter((candidate) => candidate.startsWith(name));
+  let full = name;
+  if (!names.includes(name)) {
+    if (matches.length !== 1 || matches[0] === undefined) {
+      return option;
+    }
+    [full] = matches;
+  }
+  return `--${full}${values.length > 0 ? `=${values.join("=")}` : ""}`;
+}
+
+/**
  * Env accepts flag-only options and options with a separate or attached value before its command.
  * Other modes, such as split-string, require parsing option data and are left outside this literal parser.
  * @param {readonly string[]} part
@@ -201,15 +224,120 @@ function envPrefixWidth(part) {
   let index = 1;
   const optionWidth = 2;
   while (part[index]?.startsWith("-")) {
-    const option = part[index] ?? "";
+    const option = expandLongOption(part[index] ?? "", [
+      "ignore-environment",
+      "env0-from",
+      "default-signal",
+      "ignore-signal",
+      "block-signal",
+      "list-signal-handling",
+      "quoting-style",
+      "null",
+      "unset",
+      "chdir",
+      "split-string",
+      "debug",
+      "help",
+      "version",
+      "argv0",
+      "file",
+    ]);
     if (option === "--") {
       return index + 1;
     }
-    if (/^(?:-[iv]*[uC]|--(?:unset|chdir))$/u.test(option)) {
+    if (/^(?:-[iv]*[uCaf]|--(?:unset|chdir|argv0|file|env0-from|quoting-style))$/u.test(option)) {
       index += optionWidth;
       continue;
     }
-    if (!/^(?:-|-[iv]+|--ignore-environment|--debug|-[iv]*[uC].+|--(?:unset|chdir)=.+)$/u.test(option)) {
+    if (
+      !/^(?:-|-[iv]+|--ignore-environment|--debug|--list-signal-handling|--(?:default-signal|ignore-signal|block-signal)(?:=.+)?|-[iv]*[uCaf].+|--(?:unset|chdir|argv0|file|env0-from|quoting-style)=.+)$/u.test(
+        option
+      )
+    ) {
+      return 0;
+    }
+    index += 1;
+  }
+  return index;
+}
+
+/**
+ * @param {string} command
+ * @param {string} token
+ * @returns {boolean}
+ */
+function isSudoAssignment(command, token) {
+  return command === "sudo" && /^[A-Za-z_][A-Za-z0-9_]*=.*/u.test(token);
+}
+
+/**
+ * @param {string} first
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function wrapperPrefixWidth(first, part) {
+  let index = 1;
+  const optionWidth = 2;
+  while (part[index]?.startsWith("-") || isSudoAssignment(first, part[index] ?? "")) {
+    if (isSudoAssignment(first, part[index] ?? "")) {
+      index += 1;
+      continue;
+    }
+    const option =
+      first === "sudo"
+        ? expandLongOption(part[index] ?? "", [
+            "askpass",
+            "auth-type",
+            "bell",
+            "background",
+            "close-from",
+            "login-class",
+            "chdir",
+            "preserve-env",
+            "edit",
+            "group",
+            "set-home",
+            "help",
+            "host",
+            "login",
+            "remove-timestamp",
+            "reset-timestamp",
+            "list",
+            "no-update",
+            "non-interactive",
+            "preserve-groups",
+            "prompt",
+            "chroot",
+            "role",
+            "stdin",
+            "shell",
+            "type",
+            "other-user",
+            "command-timeout",
+            "user",
+            "version",
+            "validate",
+          ])
+        : (part[index] ?? "");
+    if (option === "--") {
+      return index + 1;
+    }
+    if (first === "time" || first === "command") {
+      if (first === "time" ? option !== "-p" : !/^-p+$/u.test(option)) {
+        return 0;
+      }
+    } else if (
+      /^(?:-[ABbEHnNPSkis]*[ugCDRTprtach]|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host))$/u.test(
+        option
+      )
+    ) {
+      index += optionWidth;
+      continue;
+    } else if (
+      !/^(?:-[ABbEHnNPSkis]+|--(?:askpass|bell|background|preserve-env(?:=.+)?|set-home|non-interactive|preserve-groups|stdin|reset-timestamp|login|shell|no-update)|-[ABbEHnNPSkis]*[ugCDRTprtach].+|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host)=.+)$/u.test(
+        option
+      )
+    ) {
       return 0;
     }
     index += 1;
@@ -234,34 +362,7 @@ function commandPrefixWidth(part) {
   if (first !== "sudo" && first !== "time" && first !== "command") {
     return 0;
   }
-  let index = 1;
-  const optionWidth = 2;
-  while (part[index]?.startsWith("-")) {
-    const option = part[index] ?? "";
-    if (option === "--" && first !== "time") {
-      return index + 1;
-    }
-    if (first === "time" || first === "command") {
-      if (option !== "-p") {
-        return 0;
-      }
-    } else if (
-      /^(?:-[ABbEHnNPSkis]*[ugCDRTprtach]|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host))$/u.test(
-        option
-      )
-    ) {
-      index += optionWidth;
-      continue;
-    } else if (
-      !/^(?:-[ABbEHnNPSkis]+|--(?:askpass|bell|background|preserve-env(?:=.+)?|set-home|non-interactive|preserve-groups|stdin|reset-timestamp|login|shell|no-update)|-[ABbEHnNPSkis]*[ugCDRTprtach].+|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host)=.+)$/u.test(
-        option
-      )
-    ) {
-      return 0;
-    }
-    index += 1;
-  }
-  return index;
+  return wrapperPrefixWidth(first, part);
 }
 
 /**
