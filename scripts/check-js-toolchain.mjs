@@ -456,17 +456,67 @@ function shellCommands(command) {
 function checkInstallCommand(command, where) {
   for (const part of shellCommands(command)) {
     let index = 1;
-    const selectorWidth = 2;
-    while (/^(?:--dir(?:=.+)?|--filter(?:=.+)?|-C.*)$/u.test(part[index] ?? "")) {
-      index += ["--dir", "-C", "--filter"].includes(part[index] ?? "") ? selectorWidth : 1;
-    }
-    const install = part[0] === "pnpm" && ["install", "i"].includes(part[index] ?? "");
+    const valueOptions = new Set([
+      "--dir",
+      "-C",
+      "--filter",
+      "-F",
+      "--filter-prod",
+      "--reporter",
+      "--loglevel",
+      "--env-file",
+      "--store-dir",
+      "--state-dir",
+      "--npmrc-auth-file",
+      "--userconfig",
+      "--workspace-packages",
+      "--registry",
+      "--https-proxy",
+      "--http-proxy",
+      "--no-proxy",
+      "--test-pattern",
+      "--changed-files-ignore-pattern",
+      "--workspace-concurrency",
+      "--lockfile-dir",
+      "--cpu",
+      "--os",
+      "--libc",
+      "--merge-git-branch-lockfiles-branch-pattern",
+      "--network-concurrency",
+      "--fetch-timeout",
+      "--fetch-warn-timeout-ms",
+      "--fetch-min-speed-ki-bps",
+      "--user-agent",
+      "--pnpr-server",
+      "--node-linker",
+      "--allow-build",
+    ]);
+    const optionWithValueWidth = 2;
     let frozen = false;
-    for (const option of part.slice(index + 1)) {
-      if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
-        frozen = true;
-      } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
-        frozen = false;
+    const consumeOptions = () => {
+      while (part[index]?.startsWith("-") && part[index] !== "--") {
+        const option = part[index] ?? "";
+        if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
+          frozen = true;
+        } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
+          frozen = false;
+        }
+        index += valueOptions.has(option) ? optionWithValueWidth : 1;
+      }
+    };
+    consumeOptions();
+    if (["recursive", "multi", "m"].includes(part[index] ?? "")) {
+      index += 1;
+      consumeOptions();
+    }
+    const install =
+      ["pnpm", "pn"].includes(part[0] ?? "") && ["install", "i", "install-test", "it"].includes(part[index] ?? "");
+    index += 1;
+    while (index < part.length && part[index] !== "--") {
+      if (part[index]?.startsWith("-")) {
+        consumeOptions();
+      } else {
+        index += 1;
       }
     }
     if (install && !frozen) {
