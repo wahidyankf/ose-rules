@@ -192,6 +192,77 @@ function checkTypeCheck(files) {
 }
 
 /**
+ * Env accepts flag-only options and options with a separate or attached value before its command.
+ * Other modes, such as split-string, require parsing option data and are left outside this literal parser.
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function envPrefixWidth(part) {
+  let index = 1;
+  const optionWidth = 2;
+  while (part[index]?.startsWith("-")) {
+    const option = part[index] ?? "";
+    if (option === "--") {
+      return index + 1;
+    }
+    if (/^(?:-[iv]*[uC]|--(?:unset|chdir))$/u.test(option)) {
+      index += optionWidth;
+      continue;
+    }
+    if (!/^(?:-|-[iv]+|--ignore-environment|--debug|-[iv]*[uC].+|--(?:unset|chdir)=.+)$/u.test(option)) {
+      return 0;
+    }
+    index += 1;
+  }
+  return index;
+}
+
+/**
+ * The number of leading words consumed by a recognized command wrapper. Stop at options whose command position
+ * is unknown, including sudo list/edit/validate modes, rather than search arbitrary arguments for command names.
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function commandPrefixWidth(part) {
+  const first = part[0] ?? "";
+  if (first === "env") {
+    return envPrefixWidth(part);
+  }
+  if (/^(?:if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(first)) {
+    return 1;
+  }
+  if (first !== "sudo" && first !== "time" && first !== "command") {
+    return 0;
+  }
+  let index = 1;
+  const optionWidth = 2;
+  while (part[index]?.startsWith("-")) {
+    const option = part[index] ?? "";
+    if (option === "--" && first !== "time") {
+      return index + 1;
+    }
+    if (first === "time" || first === "command") {
+      if (option !== "-p") {
+        return 0;
+      }
+    } else if (
+      /^(?:-[ugCDRTprt]|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type))$/u.test(option)
+    ) {
+      index += optionWidth;
+      continue;
+    } else if (
+      !/^(?:-[ABbEHnPSk]+|--(?:askpass|bell|background|preserve-env(?:=.+)?|set-home|non-interactive|preserve-groups|stdin|reset-timestamp)|-[ugCDRTprt].+|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type)=.+)$/u.test(
+        option
+      )
+    ) {
+      return 0;
+    }
+    index += 1;
+  }
+  return index;
+}
+
+/**
  * @param {string} command
  * @returns {string[][]} Shell command segments.
  */
@@ -211,8 +282,10 @@ function shellCommands(command) {
     }
   }
   for (const part of parts) {
-    while (/^(?:env|command|if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(part[0] ?? "")) {
-      part.shift();
+    let width = commandPrefixWidth(part);
+    while (width > 0) {
+      part.splice(0, width);
+      width = commandPrefixWidth(part);
     }
   }
   return parts;

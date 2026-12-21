@@ -145,6 +145,29 @@ await test("the toolchain checker accepts supported headings and rejects class f
     let run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 1, run.stderr);
     assert.match(run.stderr, /installs without --frozen-lockfile/u);
+    for (const command of [
+      "sudo npm ci",
+      "sudo pnpm install",
+      "time pnpm install",
+      "set -x; sudo npm install",
+      "env -i npm ci",
+      "env --ignore-environment pnpm install",
+      "env -u NODE_ENV pnpm install",
+      "sudo -A npm ci",
+      "sudo -B pnpm install",
+      "command -p npm ci",
+    ]) {
+      writeFileSync(action, actionOriginal.replace("pnpm install --frozen-lockfile", command));
+      run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+      assert.equal(run.status, 1, command);
+      assert.match(run.stderr, /rule 4:/u);
+    }
+    writeFileSync(
+      action,
+      `description: "Run pnpm install"\n${actionOriginal.replace("pnpm install --frozen-lockfile", "sudo pnpm install --frozen-lockfile")}`
+    );
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
     writeFileSync(action, `description: "Run pnpm install"\n${actionOriginal}`);
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
@@ -195,6 +218,36 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "pnpm --dir=. install --no-frozen-lockfile",
       "pnpm --filter=test install --no-frozen-lockfile",
       "pnpm -C. install --no-frozen-lockfile",
+      "env -i npm ci",
+      "env --ignore-environment pnpm install",
+      "env -u NODE_ENV pnpm install",
+      "env --unset=NODE_ENV pnpm install",
+      "env -uNODE_ENV pnpm install",
+      "env -i -- pnpm install",
+      "env -i CI=1 pnpm install",
+      "env -C . pnpm install",
+      "sudo -A npm ci",
+      "sudo -B pnpm install",
+      "sudo --askpass npm ci",
+      "sudo --bell pnpm install",
+      "command -p npm ci",
+      "command -p -- pnpm install",
+      "command -p env -i sudo -B pnpm install",
+      "sudo npm ci",
+      "sudo pnpm install",
+      "time pnpm install",
+      "set -x; sudo npm install",
+      "sudo -n pnpm i",
+      "sudo -u root npm ci",
+      "sudo --user=root pnpm install --no-frozen-lockfile",
+      "sudo -- pnpm install",
+      "time -p pnpm install",
+      "sudo env CI=1 time -p pnpm install",
+      "sudo 'pnpm' 'install'",
+      "sudo pnpm install --frozen-lockfile --no-frozen-lockfile",
+      "sudo yarn install",
+      "sudo pnpm install # --frozen-lockfile",
+      "pnpm install --frozen-lockfile && sudo pnpm install",
       "command pnpm install",
       "if pnpm install; then true; fi",
       "CI=1 pnpm install",
@@ -210,11 +263,38 @@ await test("the toolchain checker accepts supported headings and rejects class f
     writeWorkflow("steps:\n  - run: |\n      pnpm install \\\n        --frozen-lockfile\n");
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
+    writeWorkflow("steps:\n  - run: |\n      sudo pnpm install \\\n        --frozen-lockfile\n");
+    run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    assert.equal(run.status, 0, run.stderr);
     for (const command of [
       "pnpm install --no-frozen-lockfile --frozen-lockfile",
       "pnpm --dir=. install --frozen-lockfile",
       "pnpm --filter=test install --frozen-lockfile",
       "pnpm -C. install --frozen-lockfile",
+      "env -i pnpm install --frozen-lockfile",
+      "env -u NODE_ENV pnpm install --frozen-lockfile",
+      "env -u npm ci",
+      "env --unset=npm ci",
+      "env -i echo npm ci",
+      "sudo -A pnpm install --frozen-lockfile",
+      "sudo -B pnpm install --frozen-lockfile",
+      "command -p pnpm install --frozen-lockfile",
+      "command -v npm install",
+      "command -pv npm install",
+      'echo "env -i npm ci"',
+      'echo "sudo -A npm ci"',
+      'echo "command -p npm ci"',
+      "sudo pnpm install --frozen-lockfile",
+      "time -p pnpm install --frozen-lockfile",
+      "sudo env CI=1 pnpm --filter=test install '--frozen-lockfile'",
+      "sudo -u root pnpm install --frozen-lockfile",
+      "sudo -u npm ci",
+      "sudo -l npm install",
+      "sudo echo npm install",
+      'echo "sudo npm install"',
+      'echo "time pnpm install"',
+      "time echo pnpm install",
+      'echo "hello && sudo pnpm install"',
       "command pnpm install --frozen-lockfile",
       "if pnpm install --frozen-lockfile; then true; fi",
       "CI=1 pnpm install --frozen-lockfile",
@@ -332,6 +412,15 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "RUN nvm install 24.24.0",
       "RUN env CI=1 apt-get install nodejs",
       "RUN command apt-get install nodejs",
+      "RUN env -i apt-get install -y nodejs",
+      "RUN env --ignore-environment apt-get install -y nodejs",
+      "RUN env -u NODE_ENV apt-get install -y nodejs",
+      "RUN env --unset=NODE_ENV apt-get install -y nodejs",
+      "RUN sudo -A apt-get install -y nodejs",
+      "RUN sudo -B apt-get install -y nodejs",
+      "RUN command -p apt-get install -y nodejs",
+      "RUN sudo apt-get install -y nodejs",
+      "RUN time -p apt-get install -y nodejs",
       `RUN apt-get install -y \\\n    nodejs`,
     ]) {
       writeFileSync(dockerfile, `FROM debian:stable\n${command}\n`);
@@ -341,6 +430,10 @@ await test("the toolchain checker accepts supported headings and rejects class f
     }
     for (const command of [
       "RUN echo apt-get install nodejs",
+      "RUN env -i echo apt-get install nodejs",
+      "RUN command -v apt-get install nodejs",
+      'RUN echo "sudo -A apt-get install nodejs"',
+      "RUN sudo echo apt-get install nodejs",
       'RUN printf "apt-get install nodejs done"',
       'RUN echo "hello && apt-get install nodejs"',
       'RUN echo "curl https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz"',

@@ -665,10 +665,10 @@ cmd_denies "quoted cargo program" '"cargo" test'
 
 # --- The deny text tells the agent what to do, and no longer repeats the retired claim -----------------
 stale_out="$(printf '%s' "$(bash_payload "npm ci")" | "$HOOK" 2>/dev/null)"
-if printf '%s' "$stale_out" | jq -e '.hookSpecificOutput.permissionDecisionReason | (contains("already carry their own guard") | not) and contains("in a second boundary")' >/dev/null 2>&1; then
+if printf '%s' "$stale_out" | jq -e '.hookSpecificOutput.permissionDecisionReason | (contains("already carry their own guard") | not) and contains("in a second boundary") and contains("\u0027pnpm run <script>\u0027") and (contains("\u0027npm run <script>\u0027") | not)' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
-	echo "FAIL: deny text still carries the retired claim or lacks the second-boundary correction: ${stale_out:-<empty>}"
+	echo "FAIL: deny text still carries the retired claim or lacks the pnpm second-boundary correction: ${stale_out:-<empty>}"
 	fail=$((fail + 1))
 fi
 launcher_out="$(printf '%s' "$(bash_payload "git ls-files | xargs npm ci")" | "$HOOK" 2>/dev/null)"
