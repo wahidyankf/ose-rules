@@ -246,12 +246,14 @@ function commandPrefixWidth(part) {
         return 0;
       }
     } else if (
-      /^(?:-[ugCDRTprt]|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type))$/u.test(option)
+      /^(?:-[ABbEHnNPSkis]*[ugCDRTprtach]|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host))$/u.test(
+        option
+      )
     ) {
       index += optionWidth;
       continue;
     } else if (
-      !/^(?:-[ABbEHnPSk]+|--(?:askpass|bell|background|preserve-env(?:=.+)?|set-home|non-interactive|preserve-groups|stdin|reset-timestamp)|-[ugCDRTprt].+|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type)=.+)$/u.test(
+      !/^(?:-[ABbEHnNPSkis]+|--(?:askpass|bell|background|preserve-env(?:=.+)?|set-home|non-interactive|preserve-groups|stdin|reset-timestamp|login|shell|no-update)|-[ABbEHnNPSkis]*[ugCDRTprtach].+|--(?:user|group|close-from|chdir|chroot|command-timeout|prompt|role|type|auth-type|login-class|host)=.+)$/u.test(
         option
       )
     ) {
