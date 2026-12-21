@@ -146,6 +146,16 @@ await test("the toolchain checker accepts supported headings and rejects class f
     assert.equal(run.status, 1, run.stderr);
     assert.match(run.stderr, /installs without --frozen-lockfile/u);
     for (const command of [
+      '"/tmp/dir space/pnpm" install',
+      "/tmp/日本語//pnpm install",
+      "$HOME/bin/pnpm install",
+      "/usr/bin/sudo -n pnpm install",
+      "/usr/bin/env -i npm ci",
+      "/usr/bin/time -p pnpm install",
+      "./bin/pnpm install",
+      "/usr/bin/npm ci",
+      '"/usr/bin/pnpm" install',
+      "/usr/bin/sudo -n /usr/bin/env -i ./bin/pnpm install",
       "sudo npm ci",
       "sudo pnpm install",
       "time -- pnpm install",
@@ -244,6 +254,16 @@ await test("the toolchain checker accepts supported headings and rejects class f
       assert.equal(run.status, 1, command);
     }
     for (const command of [
+      '"/tmp/dir space/pnpm" install',
+      "/tmp/日本語//pnpm install",
+      "$HOME/bin/pnpm install",
+      "/usr/bin/sudo -n pnpm install",
+      "/usr/bin/env -i npm ci",
+      "/usr/bin/time -p pnpm install",
+      "/usr/bin/npm ci",
+      '"/usr/bin/pnpm" install',
+      "./bin/pnpm install",
+      "/usr/bin/sudo -n /usr/bin/env -i ./bin/pnpm install",
       "pnpm install --frozen-lockfile --no-frozen-lockfile",
       "pnpm i --no-frozen-lockfile",
       "pnpm --dir . install --no-frozen-lockfile",
@@ -298,6 +318,16 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "command -p npm ci",
       "command -p -- pnpm install",
       "command -p env -i sudo -B pnpm install",
+      '"/tmp/dir space/pnpm" install',
+      "/tmp/日本語//pnpm install",
+      "$HOME/bin/pnpm install",
+      "/usr/bin/sudo -n pnpm install",
+      "/usr/bin/env -i npm ci",
+      "/usr/bin/time -p pnpm install",
+      "./bin/pnpm install",
+      "/usr/bin/npm ci",
+      '"/usr/bin/pnpm" install',
+      "/usr/bin/sudo -n /usr/bin/env -i ./bin/pnpm install",
       "sudo npm ci",
       "sudo pnpm install",
       "time -- pnpm install",
@@ -335,6 +365,14 @@ await test("the toolchain checker accepts supported headings and rejects class f
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     for (const command of [
+      "/usr/bin/sudo -n ./bin/pnpm install --frozen-lockfile",
+      "/usr/bin/sudo -l npm ci",
+      "/usr/bin/echo npm ci",
+      "/usr/bin/notnpm ci",
+      "X=/tmp/env echo npm ci",
+      "./if npm ci",
+      "/tmp/pnpm/ install",
+      "VAR=/usr/bin/npm echo ci",
       "pnpm install --no-frozen-lockfile --frozen-lockfile",
       "pnpm --dir=. install --frozen-lockfile",
       "pnpm --filter=test install --frozen-lockfile",
@@ -488,6 +526,12 @@ await test("the toolchain checker accepts supported headings and rejects class f
       "RUN curl -fsSL https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz | tar -xJ",
       "RUN mise install node@24.24.0",
       "RUN volta install node@24.24.0",
+      'RUN "/tmp/dir space/apt-get" install -y nodejs',
+      "RUN /tmp/日本語//apt-get install -y nodejs",
+      "RUN /usr/bin/sudo -n apt-get install -y nodejs",
+      "RUN /usr/bin/env -i apt-get install -y nodejs",
+      "RUN /usr/bin/time -p /usr/bin/apt-get install -y nodejs",
+      "RUN ./bin/curl https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz",
       "RUN nvm install 24.24.0",
       "RUN env CI=1 apt-get install nodejs",
       "RUN command apt-get install nodejs",
@@ -520,6 +564,10 @@ await test("the toolchain checker accepts supported headings and rejects class f
       assert.match(run.stderr, /installs Node.js/u);
     }
     for (const command of [
+      "RUN /usr/bin/echo apt-get install nodejs",
+      "RUN /usr/bin/sudo -l apt-get install nodejs",
+      "RUN /usr/bin/notapt-get install nodejs",
+      "RUN VAR=/usr/bin/apt-get echo install nodejs",
       "RUN echo apt-get install nodejs",
       "RUN sudo CI=1 -n echo apt-get install nodejs",
       "RUN env --help apt-get install nodejs",

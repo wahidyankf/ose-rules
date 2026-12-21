@@ -346,18 +346,29 @@ function wrapperPrefixWidth(first, part) {
 }
 
 /**
+ * @param {string} token
+ * @returns {string}
+ */
+function executableName(token) {
+  const slash = token.lastIndexOf("/");
+  const name = token.slice(slash + 1);
+  return slash !== -1 && /^[A-Za-z0-9_.-]+$/u.test(name) ? name : token;
+}
+
+/**
  * The number of leading words consumed by a recognized command wrapper. Stop at options whose command position
  * is unknown, including sudo list/edit/validate modes, rather than search arbitrary arguments for command names.
  * @param {readonly string[]} part
  * @returns {number}
  */
 function commandPrefixWidth(part) {
-  const first = part[0] ?? "";
+  const raw = part[0] ?? "";
+  if (/^(?:if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(raw)) {
+    return 1;
+  }
+  const first = executableName(raw);
   if (first === "env") {
     return envPrefixWidth(part);
-  }
-  if (/^(?:if|then|elif|!|[A-Za-z_][A-Za-z0-9_]*=.*)$/u.test(first)) {
-    return 1;
   }
   if (first !== "sudo" && first !== "time" && first !== "command") {
     return 0;
@@ -389,6 +400,9 @@ function shellCommands(command) {
     while (width > 0) {
       part.splice(0, width);
       width = commandPrefixWidth(part);
+    }
+    if (part[0] !== undefined) {
+      part[0] = executableName(part[0]);
     }
   }
   return parts;
