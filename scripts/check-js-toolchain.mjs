@@ -450,10 +450,74 @@ function shellCommands(command) {
   return parts;
 }
 
+/** @param {string} option
+ * @param {boolean} shortFlags
+ * @param {"prefix" | "install" | "install-test"} phase
+ * @returns {boolean}
+ */
+function isPnpmInformationalOption(option, shortFlags, phase) {
+  const help = option === "--help" || (shortFlags && option.includes("h"));
+  const version = option === "--version" || (shortFlags && option.includes("v"));
+  return help || (phase === "prefix" && version);
+}
+
 /** @param {string} command
  * @param {string} where
  */
 function checkInstallCommand(command, where) {
+  // The install-test command forwards the first non-install argument and the remaining arguments to the test command.
+  const installTestFlags = new Set([
+    "--prod",
+    "--production",
+    "--dev",
+    "--optional",
+    "--no-optional",
+    "--ignore-scripts",
+    "--no-ignore-scripts",
+    "--ignore-pnpmfile",
+    "--offline",
+    "--no-offline",
+    "--prefer-offline",
+    "--no-prefer-offline",
+    "--frozen-lockfile",
+    "--no-frozen-lockfile",
+    "--lockfile-only",
+    "--fix-lockfile",
+    "--prefer-frozen-lockfile",
+    "--no-prefer-frozen-lockfile",
+    "--ignore-manifest-check",
+    "--auto-dedupe",
+    "--no-auto-dedupe",
+    "--merge-git-branch-lockfiles",
+    "--trust-lockfile",
+    "--no-trust-lockfile",
+    "--update-checksums",
+    "--dry-run",
+    "--force",
+    "--no-runtime",
+    "--frozen-store",
+    "--no-frozen-store",
+    "--yes",
+    "--ignore-workspace",
+    "--color",
+    "--no-color",
+    "--no-progress",
+    "--stream",
+    "--aggregate-output",
+    "--use-stderr",
+    "--recursive",
+    "--workspace-root",
+    "--fail-if-no-match",
+    "--no-fail-if-no-match",
+    "--include-workspace-root",
+    "--no-include-workspace-root",
+    "--sort",
+    "--no-sort",
+    "--reverse",
+    "--parallel",
+    "--no-bail",
+  ]);
+  const multipleValues = new Set(["--cpu", "--os", "--libc"]);
   for (const part of shellCommands(command)) {
     let index = 1;
     const valueOptions = new Set([
@@ -492,38 +556,71 @@ function checkInstallCommand(command, where) {
       "--allow-build",
     ]);
     const optionWithValueWidth = 2;
-    /** @param {boolean} previousFrozen
+    /** @param {string} option
+     * @param {boolean} shortFlags
      * @returns {boolean}
      */
-    const consumeOptions = (previousFrozen) => {
-      let nextFrozen = previousFrozen;
+    const isInstallTestOption = (option, shortFlags) => {
+      const optionName = option.split("=")[0] ?? "";
+      return (
+        option === "--help" ||
+        option === "--silent" ||
+        shortFlags ||
+        valueOptions.has(optionName) ||
+        installTestFlags.has(optionName) ||
+        /^--config\.[^=]+=.*$/u.test(option)
+      );
+    };
+    /** @param {{frozen: boolean, informational: boolean}} previous
+     * @param {"prefix" | "install" | "install-test"} phase
+     * @returns {{frozen: boolean, informational: boolean}}
+     */
+    const consumeOptions = (previous, phase) => {
+      let { frozen, informational } = previous;
       while (part[index]?.startsWith("-") && part[index] !== "--") {
         const option = part[index] ?? "";
+        const shortFlags = /^-[rwyPDh]+$/u.test(option) || (phase === "prefix" && /^-[rwyPDhv]+$/u.test(option));
+        if (phase === "install-test" && !isInstallTestOption(option, shortFlags)) {
+          break;
+        }
+        if (isPnpmInformationalOption(option, shortFlags, phase)) {
+          informational = true;
+        }
         if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
-          nextFrozen = true;
-        } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
-          nextFrozen = false;
+          frozen = true;
+        } else if (["--no-frozen-lockfile", "--frozen-lockfile=false", "--no-frozen-lockfile=true"].includes(option)) {
+          frozen = false;
         }
         index += valueOptions.has(option) ? optionWithValueWidth : 1;
+        if (phase === "install-test" && multipleValues.has(option)) {
+          while (index < part.length && !part[index]?.startsWith("-")) {
+            index += 1;
+          }
+        }
       }
-      return nextFrozen;
+      return { frozen, informational };
     };
-    let frozen = consumeOptions(false);
+    let state = consumeOptions({ frozen: false, informational: false }, "prefix");
     if (["recursive", "multi", "m"].includes(part[index] ?? "")) {
       index += 1;
-      frozen = consumeOptions(frozen);
+      state = consumeOptions(state, "prefix");
     }
+    const installTest = ["install-test", "it"].includes(part[index] ?? "");
     const install =
       ["pnpm", "pn"].includes(part[0] ?? "") && ["install", "i", "install-test", "it"].includes(part[index] ?? "");
     index += 1;
-    while (index < part.length && part[index] !== "--") {
-      if (part[index]?.startsWith("-")) {
-        frozen = consumeOptions(frozen);
-      } else {
-        index += 1;
+    if (installTest) {
+      state = consumeOptions(state, "install-test");
+    } else {
+      while (index < part.length && part[index] !== "--") {
+        if (part[index]?.startsWith("-")) {
+          state = consumeOptions(state, "install");
+        } else {
+          index += 1;
+        }
       }
     }
-    if (install && !frozen) {
+    if (install && !state.frozen && !state.informational) {
       fail("4", `${where} installs without --frozen-lockfile`);
     }
     if ((part[0] === "npm" && ["ci", "install", "i"].includes(part[1] ?? "")) || part[0] === "yarn") {
