@@ -492,29 +492,33 @@ function checkInstallCommand(command, where) {
       "--allow-build",
     ]);
     const optionWithValueWidth = 2;
-    let frozen = false;
-    const consumeOptions = () => {
+    /** @param {boolean} previousFrozen
+     * @returns {boolean}
+     */
+    const consumeOptions = (previousFrozen) => {
+      let nextFrozen = previousFrozen;
       while (part[index]?.startsWith("-") && part[index] !== "--") {
         const option = part[index] ?? "";
         if (["--frozen-lockfile", "--frozen-lockfile=true"].includes(option)) {
-          frozen = true;
+          nextFrozen = true;
         } else if (["--no-frozen-lockfile", "--frozen-lockfile=false"].includes(option)) {
-          frozen = false;
+          nextFrozen = false;
         }
         index += valueOptions.has(option) ? optionWithValueWidth : 1;
       }
+      return nextFrozen;
     };
-    consumeOptions();
+    let frozen = consumeOptions(false);
     if (["recursive", "multi", "m"].includes(part[index] ?? "")) {
       index += 1;
-      consumeOptions();
+      frozen = consumeOptions(frozen);
     }
     const install =
       ["pnpm", "pn"].includes(part[0] ?? "") && ["install", "i", "install-test", "it"].includes(part[index] ?? "");
     index += 1;
     while (index < part.length && part[index] !== "--") {
       if (part[index]?.startsWith("-")) {
-        consumeOptions();
+        frozen = consumeOptions(frozen);
       } else {
         index += 1;
       }
