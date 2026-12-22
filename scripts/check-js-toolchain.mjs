@@ -1280,16 +1280,52 @@ function readPipe(state) {
   return true;
 }
 
-// Characters an arithmetic command may hold outside a substitution. A quote, a backslash, or a hash is not arithmetic.
+// Characters an arithmetic command may hold outside a quoted part or a substitution. A backslash or a hash is not arithmetic.
 const ARITHMETIC_CHAR = /^[\w \t\n+*/%<>=!&|^~?:,.;()[\]{}-]$/u;
 // Two words side by side are a command, not arithmetic. A substitution counts as one number, so its text is not read here.
 const COMMAND_WORDS = /[\w)\]}"'`][ \t\n]+[\w$({"'`]/u;
 
 /**
+ * A quoted part of an arithmetic body: a single-quoted string, or a double-quoted one whose substitutions run. Returns
+ * the index just past the closing quote and the substitutions read, or null when the quote never closes.
+ * @param {string} text
+ * @param {number} index
+ * @param {ScanFunction} scan
+ * @returns {{end: number, substitutions: string[]} | null}
+ */
+function arithmeticQuoted(text, index, scan) {
+  if (text.charAt(index) === "'") {
+    const close = text.indexOf("'", index + 1);
+    return close === -1 ? null : { end: close + 1, substitutions: [] };
+  }
+  /** @type {string[]} */
+  const substitutions = [];
+  let end = index + 1;
+  while (end < text.length && text.charAt(end) !== '"') {
+    const char = text.charAt(end);
+    if (char === "\\") {
+      end += PAIR;
+    } else if (char === "$" || char === "`") {
+      const expansion = readExpansion(text, end, scan);
+      if (expansion === null) {
+        return null;
+      }
+      if (expansion.kind === "subst") {
+        substitutions.push(expansion.body);
+      }
+      ({ end } = expansion);
+    } else {
+      end += 1;
+    }
+  }
+  return end < text.length ? { end: end + 1, substitutions } : null;
+}
+
+/**
  * The end of an arithmetic command whose body starts at from: the index just past the closing double parenthesis, and
- * the substitutions the body runs. Null when the body is not arithmetic or never closes, and the caller reads it as
- * shell. Bash reads a double parenthesis as a subshell when its body is not arithmetic, so only a body that is
- * arithmetic is skipped, and a shift in it never opens a heredoc.
+ * the substitutions the body runs. Quoted parts count as one value, and their substitutions run. Null when the body is
+ * not arithmetic or never closes, and the caller reads it as shell. Bash reads a double parenthesis as a subshell when
+ * its body is not arithmetic, so only a body that is arithmetic is skipped, and a shift in it never opens a heredoc.
  * @param {string} text
  * @param {number} from
  * @param {ScanFunction} scan
@@ -1315,6 +1351,14 @@ function arithmeticEnd(text, from, scan) {
         outer += expansion.raw;
       }
       index = expansion.end;
+    } else if (char === "'" || char === '"') {
+      const quoted = arithmeticQuoted(text, index, scan);
+      if (quoted === null) {
+        return null;
+      }
+      substitutions.push(...quoted.substitutions);
+      outer += " 0 ";
+      index = quoted.end;
     } else {
       if (char === ")" && depth === 0) {
         return text.charAt(index + 1) === ")" && !COMMAND_WORDS.test(outer)
