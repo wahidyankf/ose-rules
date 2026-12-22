@@ -630,11 +630,11 @@ const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
  * @typedef {{text: string, dyn: string}} Word
  */
 /**
- * @typedef {{segments: Word[][], operators: number, substitutions: string[], unreadable: boolean, end: number}} Scan
+ * @typedef {{segments: Word[][], operators: number, substitutions: string[], unreadable: boolean, end: number, bodies: {segment: number, body: string}[]}} Scan
  */
 /** @typedef {(text: string, start: number, nested: boolean) => Scan} ScanFunction */
 /** @typedef {{text: string, dyn: string, quoted: boolean}} OpenWord */
-/** @typedef {{delimiter: string, quoted: boolean, strip: boolean}} Heredoc */
+/** @typedef {{delimiter: string, quoted: boolean, strip: boolean, segment: number}} Heredoc */
 /**
  * @typedef {{
  *   text: string,
@@ -648,7 +648,8 @@ const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
  *   word: OpenWord | null,
  *   segments: Word[][],
  *   substitutions: string[],
- *   heredocs: Heredoc[]
+ *   heredocs: Heredoc[],
+ *   bodies: {segment: number, body: string}[]
  * }} ScanState
  */
 /**
@@ -1036,7 +1037,12 @@ function finishWord(state) {
   }
   if (state.pending === "delimiter") {
     state.pending = "none";
-    state.heredocs.push({ delimiter: done.text, quoted: done.quoted, strip: state.stripTabs });
+    state.heredocs.push({
+      delimiter: done.text,
+      quoted: done.quoted,
+      segment: state.segments.length - 1,
+      strip: state.stripTabs,
+    });
     return;
   }
   const current = state.segments.at(-1) ?? [];
@@ -1133,7 +1139,8 @@ function readHeredocBody(state, heredoc) {
 }
 
 /**
- * A newline ends the command, and then each pending heredoc body is consumed.
+ * A newline ends the command, and then each pending heredoc body is consumed. The body is kept with its command segment, so
+ * a shell that reads its commands from standard input can have its body read as commands.
  * @param {ScanState} state
  * @param {ScanFunction} scan
  * @returns {boolean} Always true.
@@ -1143,6 +1150,7 @@ function readNewline(state, scan) {
   state.index += 1;
   for (const heredoc of state.heredocs.splice(0)) {
     const body = readHeredocBody(state, heredoc);
+    state.bodies.push({ body, segment: heredoc.segment });
     if (!heredoc.quoted) {
       state.substitutions.push(...heredocSubstitutions(body, scan));
     }
@@ -1272,49 +1280,76 @@ function readPipe(state) {
   return true;
 }
 
-// Characters an arithmetic command may hold. A quote, a substitution, a semicolon, or a newline is not arithmetic.
-const ARITHMETIC_CHAR = /^[\w \t+\-*/%<>=!&|^~?:,()]$/u;
-// Two words side by side are a command, not arithmetic, so a body with such a pair is read as shell.
-const COMMAND_WORDS = /\w[ \t]+\w/u;
+// Characters an arithmetic command may hold outside a substitution. A quote, a backslash, or a hash is not arithmetic.
+const ARITHMETIC_CHAR = /^[\w \t\n+*/%<>=!&|^~?:,.;()[\]{}-]$/u;
+// Two words side by side are a command, not arithmetic. A substitution counts as one number, so its text is not read here.
+const COMMAND_WORDS = /[\w)\]}"'`][ \t\n]+[\w$({"'`]/u;
 
 /**
- * The index just past the `))` that closes an arithmetic command whose body starts at `from`, or -1 when the body is
- * not arithmetic or never closes. Bash reads a `((` as a subshell when its body is not arithmetic, so such a body is
- * read as shell and never skipped.
+ * The end of an arithmetic command whose body starts at from: the index just past the closing double parenthesis, and
+ * the substitutions the body runs. Null when the body is not arithmetic or never closes, and the caller reads it as
+ * shell. Bash reads a double parenthesis as a subshell when its body is not arithmetic, so only a body that is
+ * arithmetic is skipped, and a shift in it never opens a heredoc.
  * @param {string} text
  * @param {number} from
- * @returns {number}
+ * @param {ScanFunction} scan
+ * @returns {{end: number, substitutions: string[]} | null}
  */
-function arithmeticEnd(text, from) {
+function arithmeticEnd(text, from, scan) {
+  /** @type {string[]} */
+  const substitutions = [];
+  let outer = "";
   let depth = 0;
-  for (let index = from; index < text.length; index += 1) {
+  let index = from;
+  while (index < text.length) {
     const char = text.charAt(index);
-    if (char === ")" && depth === 0) {
-      const body = text.slice(from, index);
-      return text.charAt(index + 1) === ")" && !COMMAND_WORDS.test(body) ? index + PAIR : -1;
-    }
-    if (!ARITHMETIC_CHAR.test(char)) {
-      return -1;
-    }
-    if (char === "(") {
-      depth += 1;
-    } else if (char === ")") {
-      depth -= 1;
+    if (char === "$" || char === "`") {
+      const expansion = readExpansion(text, index, scan);
+      if (expansion === null) {
+        return null;
+      }
+      if (expansion.kind === "subst") {
+        substitutions.push(expansion.body);
+        outer += " 0 ";
+      } else {
+        outer += expansion.raw;
+      }
+      index = expansion.end;
+    } else {
+      if (char === ")" && depth === 0) {
+        return text.charAt(index + 1) === ")" && !COMMAND_WORDS.test(outer)
+          ? { end: index + PAIR, substitutions }
+          : null;
+      }
+      if (!ARITHMETIC_CHAR.test(char)) {
+        return null;
+      }
+      if (char === "(") {
+        depth += 1;
+      } else if (char === ")") {
+        depth -= 1;
+      }
+      outer += char;
+      index += 1;
     }
   }
-  return -1;
+  return null;
 }
 
 /**
+ * An opening parenthesis. A double parenthesis that starts a command and closes as arithmetic is skipped, with the
+ * substitutions it runs read; any other parenthesis opens a group.
  * @param {ScanState} state
+ * @param {ScanFunction} scan
  * @returns {boolean} Always true: a group opens a command.
  */
-function readOpenParen(state) {
+function readOpenParen(state, scan) {
   if (state.word === null && state.text.charAt(state.index + 1) === "(") {
-    const end = arithmeticEnd(state.text, state.index + PAIR);
-    if (end !== -1) {
+    const arithmetic = arithmeticEnd(state.text, state.index + PAIR, scan);
+    if (arithmetic !== null) {
       startSegment(state);
-      state.index = end;
+      state.substitutions.push(...arithmetic.substitutions);
+      state.index = arithmetic.end;
       return true;
     }
   }
@@ -1403,6 +1438,7 @@ const SCAN_HANDLERS = new Map([
 function scanShell(text, start, nested) {
   /** @type {ScanState} */
   const state = {
+    bodies: [],
     closed: false,
     depth: 0,
     heredocs: [],
@@ -1416,7 +1452,7 @@ function scanShell(text, start, nested) {
     text,
     word: null,
   };
-  const unreadable = { end: text.length, operators: 0, segments: [], substitutions: [], unreadable: true };
+  const unreadable = { bodies: [], end: text.length, operators: 0, segments: [], substitutions: [], unreadable: true };
   while (state.index < text.length && !state.closed) {
     const handler = SCAN_HANDLERS.get(text.charAt(state.index)) ?? readPlain;
     if (!handler(state, scanShell)) {
@@ -1428,6 +1464,7 @@ function scanShell(text, start, nested) {
   }
   finishWord(state);
   return {
+    bodies: state.bodies,
     end: state.closed ? state.index : text.length,
     operators: state.operators,
     segments: state.segments,
@@ -1443,15 +1480,17 @@ function scanShell(text, start, nested) {
 const SHELL_VALUE_FLAGS = new Set(["-O", "+O", "--rcfile", "--init-file"]);
 
 /**
- * The command string that a shell runs with -c. Null means the shell reads its commands from standard input, which the
- * checker does not read. A script file is not read, so a shell that runs one yields no string. A version or help
- * request, or a syntax-only check (-n), runs no command, so it yields no string either.
+ * The command string that a shell runs with -c. Null means the shell reads its commands from standard input: with -s it
+ * does so whatever its operands, and its heredoc body is then read as commands; with no body, as from a pipe, it is
+ * refused. A script file is not read, so a shell that runs one yields no string. A version or help request, or a
+ * syntax-only check (-n), runs no command, so it yields no string either.
  * @param {readonly string[]} part
  * @returns {string | null | undefined}
  */
 function shellPayload(part) {
   let index = 1;
   let noexec = false;
+  let stdin = false;
   while (index < part.length) {
     const token = part[index] ?? "";
     if (token === "--") {
@@ -1467,6 +1506,7 @@ function shellPayload(part) {
       return part[index + 1];
     } else if (/^[-+][A-Za-z]+$/u.test(token)) {
       noexec ||= token.startsWith("-") && token.includes("n");
+      stdin ||= token.startsWith("-") && token.includes("s");
       index += token.endsWith("o") ? PAIR : 1;
     } else if (token.startsWith("--")) {
       index += 1;
@@ -1474,7 +1514,10 @@ function shellPayload(part) {
       break;
     }
   }
-  return index < part.length || noexec ? undefined : null;
+  if (noexec) {
+    return;
+  }
+  return stdin || index >= part.length ? null : undefined;
 }
 
 /**
@@ -1606,14 +1649,16 @@ function commandPayload(part) {
 
 /**
  * The commands one simple command runs: the command itself, then each command that a launcher or shell string inside
- * it runs. In literal mode a command word that a variable supplies is unreadable.
+ * it runs. In literal mode a command word that a variable supplies is unreadable. A shell that reads standard input runs
+ * the heredoc bodies of its segment, which are read as commands; with none, it is unreadable.
  * @param {Word[]} words
  * @param {boolean} literal
  * @param {number} depth
  * @param {(text: string, literal: boolean, depth: number) => string[][]} recurse
+ * @param {string[]} [bodies]
  * @returns {string[][]}
  */
-function commandLevels(words, literal, depth, recurse) {
+function commandLevels(words, literal, depth, recurse, bodies = []) {
   /** @type {string[][]} */
   const parts = [];
   let rest = words;
@@ -1631,7 +1676,12 @@ function commandLevels(words, literal, depth, recurse) {
     if (width === 0) {
       const payload = commandPayload(values);
       if (payload === null) {
-        parts.push([UNREADABLE_SHELL]);
+        if (bodies.length === 0) {
+          parts.push([UNREADABLE_SHELL]);
+        }
+        for (const body of bodies) {
+          parts.push(...recurse(body, true, depth + 1));
+        }
       } else if (payload !== undefined) {
         parts.push(...recurse(payload, true, depth + 1));
       }
@@ -1664,9 +1714,10 @@ function shellCommands(text, literal = false, depth = 0) {
   for (const body of scan.substitutions) {
     parts.push(...shellCommands(body, literal, depth + 1));
   }
-  for (const segment of scan.segments) {
+  for (const [index, segment] of scan.segments.entries()) {
     if (segment.length > 0) {
-      parts.push(...commandLevels(segment, literal, depth, shellCommands));
+      const bodies = scan.bodies.filter((entry) => entry.segment === index).map((entry) => entry.body);
+      parts.push(...commandLevels(segment, literal, depth, shellCommands, bodies));
     }
   }
   return parts;

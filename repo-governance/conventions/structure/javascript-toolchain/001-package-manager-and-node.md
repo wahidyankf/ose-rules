@@ -71,15 +71,15 @@ selected managed Node image.
 
 Checker limits: `js-toolchain` reads `run:` text as POSIX shell, whatever `shell:` names, and reads Dockerfile `RUN`
 lines only for Node.js sources; review owns Dockerfile installs. A step it cannot parse, such as a PowerShell backtick,
-is refused. A shell that reads standard input with no command string or operand is refused, such as `curl … | bash` or
-`sudo bash <<EOF`; `bash -n`, `--version`, and `--help` run nothing and pass, and `bash -s -- operand` names a script
-file, which is not read. Not read: a script file a step runs, a command named by a variable, a substitution's output,
-the environment (`PATH`, `BASH_ENV`), mise tasks, and actions other than `setup-node` and `mise-action`. Launchers read:
-`hippo run`, `corepack`, `env`, `timeout`, `mise`, `sudo`, `time`, `command`, `nice`, `nohup`, `setsid`, `ionice`,
-`xargs`, `exec`, `stdbuf`, `doas`, `flock`, `npx`, `pnpx`, `bunx`, `eval`, `watch`, and `pnpm` with `exec`, `x`, or
-`dlx`; a shell with `-c` runs its string. A shell string the checker must read is literal: a variable in its command
-position, such as `bash -c "$CMD"`, is refused. The checker guards against drift by honest authors, not deliberate
-evasion; review owns each form it does not read.
+is refused. A shell that reads standard input is refused when no heredoc body follows it, such as `curl … | bash`; its
+heredoc body is read as commands, as in `sudo bash <<EOF` or `bash -s -- prod <<EOF`. `bash -n`, `--version`, and
+`--help` run nothing and pass. Not read: a script file a step runs, a command named by a variable, a substitution's
+output, the environment (`PATH`, `BASH_ENV`), mise tasks, and actions other than `setup-node` and `mise-action`.
+Launchers read: `hippo run`, `corepack`, `env`, `timeout`, `mise`, `sudo`, `time`, `command`, `nice`, `nohup`, `setsid`,
+`ionice`, `xargs`, `exec`, `stdbuf`, `doas`, `flock`, `npx`, `pnpx`, `bunx`, `eval`, `watch`, and `pnpm` with `exec`,
+`x`, or `dlx`; a shell with `-c` runs its string. A shell string the checker must read is literal: a variable in its
+command position, such as `bash -c "$CMD"`, is refused. The checker guards against drift by honest authors, not
+deliberate evasion; review owns each form it does not read.
 
 **5.** The pull-request gate runs `pnpm audit --audit-level=low`, and its exit code decides the gate.
 
