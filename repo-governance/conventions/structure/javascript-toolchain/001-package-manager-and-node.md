@@ -50,15 +50,17 @@ Reason: the bundled npm and npx are not in the project's pnpm lockfile, so the `
 cover their dependency tree.
 
 Followed when: every CI install runs that command. Each job or composite action that provisions Node.js, through a
-`setup-node` step, a mise action whose `install_args` name `node` or name nothing, or a `mise install` or `mise use`
-that names `node` or nothing, runs the retirement script directly after that step and the frozen install directly after
-the retirement. The retirement step carries no `if:`, `continue-on-error:`, or `working-directory:` key, so a failed
-retirement or verification fails the job and the image holds no bundled `npm` or `npx`.
+`setup-node` step, a mise action whose `install_args` name `node` or name nothing, or a `mise install`, `mise use`, or
+`mise upgrade` that names `node` or nothing, runs the retirement script directly after that step and the frozen install
+directly after the retirement. The retirement step and the frozen install carry no `if:`, `continue-on-error:`, or
+`working-directory:` key, so a failed retirement or verification fails the job and the image holds no bundled `npm` or
+`npx`.
 
 Violated when: a CI install omits `--frozen-lockfile` or runs `npm`, `yarn`, or a bare `pnpm install`; a job that
 provisions the image does not run the retirement step directly after provisioning and the frozen install directly after
-it; the retirement step carries an `if:`, `continue-on-error:`, or `working-directory:` key, or runs a command other
-than the retirement script; or bundled `npm` or `npx` remains in the selected managed Node image.
+it; the retirement step or the frozen install carries an `if:`, `continue-on-error:`, or `working-directory:` key, or
+the retirement step runs a command other than the retirement script; or bundled `npm` or `npx` remains in the selected
+managed Node image.
 
 **5.** The pull-request gate runs `pnpm audit --audit-level=low`, and its exit code decides the gate.
 

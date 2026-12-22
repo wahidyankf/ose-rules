@@ -40,7 +40,12 @@ const NODE_IMAGE_TAG =
   /^:(?<version>\d+\.\d+\.\d+)(?:-(?:alpine(?:\d+\.\d+)?|(?:bookworm|bullseye|trixie)(?:-slim)?|slim))?$/u;
 const IMAGE_DIGEST = /^sha256:[a-f\d]{64}$/u;
 const DOCKERFILE = /(?:^|\/)Dockerfile(?:\.[^/]*)?$/u;
-const WORKFLOW = /^\.github\/(?:workflows\/.+\.ya?ml|actions\/.+\/action\.ya?ml)$/u;
+const WORKFLOW = /^\.github\/workflows\/.+\.ya?ml$/u;
+// A composite action may sit anywhere in the tree, since a job reaches one through `uses:` with any path.
+const ACTION = /(?:^|\/)action\.ya?ml$/u;
+// What a shell command string leaves behind when the checker cannot read it, so its caller fails closed.
+const UNREADABLE_SHELL = "unreadable shell command string";
+const SHELL_NAMES = new Set(["sh", "bash", "dash", "zsh", "ksh"]);
 const MAX_COLUMNS = 120;
 // The line above a reason comment: a second comment line there means the reason runs past one line.
 const REASON_GAP = 2;
@@ -420,6 +425,114 @@ function timeoutPrefixWidth(part) {
   return /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)[smhd]?$/u.test(duration) && part[index + 1] !== undefined ? index + 1 : 0;
 }
 
+// Global flags that take no value, as mise 2026.12.6 lists them in its help. Any other global option without `=` may take
+// the next word as its value, so the subcommand cannot be read past it.
+const MISE_GLOBAL_BOOLEAN_OPTIONS = new Set([
+  "-q",
+  "--quiet",
+  "-v",
+  "--verbose",
+  "-y",
+  "--yes",
+  "--silent",
+  "--raw",
+  "--locked",
+  "--no-config",
+  "--no-env",
+  "--no-hooks",
+  "-h",
+  "--help",
+  "-V",
+  "--version",
+]);
+// Options that take no value, so the token after one is a tool name. Any other option without `=` may take a value.
+const MISE_BOOLEAN_OPTIONS = new Set(["--yes", "-y", "--verbose"]);
+// Global options that take their value as the next word, so the subcommand comes after that word. Mise's help lists
+// -C, -E, and -j; --log-level and --output are hidden and take a value too.
+const MISE_VALUE_OPTIONS = new Set(["-C", "--cd", "-E", "--env", "-j", "--jobs", "--log-level", "--output"]);
+// A global option in that set spans two words: the option and its value.
+const MISE_VALUE_OPTION_WIDTH = 2;
+// An attached short value, such as -C<dir>, and a cluster of short boolean flags, such as -vv, take no separate word.
+const MISE_ATTACHED_SHORT = /^-[CEj]./u;
+const MISE_SHORT_FLAGS = /^-[qvyhV]+$/u;
+// The mise commands that run a command after their `--` separator, installing the tools that command needs first.
+const MISE_EXEC = new Set(["exec", "x"]);
+
+// A literal tool name: lowercase, with an optional version. Variables, expressions, and quoting never match.
+const MISE_LITERAL_TOOL = /^[a-z0-9][a-z0-9._:/-]*(?:@[a-z0-9][a-z0-9._+-]*)?$/u;
+// The two names mise gives Node.js, with or without a backend prefix such as core:.
+const NODE_TOOL_LEAVES = new Set(["node", "nodejs"]);
+
+/**
+ * @param {string} tool
+ * @returns {boolean} Whether a literal tool name, with any version removed, is a Node.js name.
+ */
+function isNodeTool(tool) {
+  const name = tool.split("@")[0] ?? "";
+  return NODE_TOOL_LEAVES.has(name.split(/[:/]/u).at(-1) ?? "");
+}
+
+/**
+ * Fails closed: the tool list installs Node.js unless it is non-empty, every entry is a literal tool name, and no entry
+ * names Node.js. An option whose value is not read counts as Node.js, because its value may be a tool name.
+ * @param {readonly string[]} tokens - The tokens after the mise subcommand, or the whitespace-split install_args.
+ * @returns {boolean} Whether the tool list can provision Node.js.
+ */
+function toolListNamesNode(tokens) {
+  const tools = [];
+  for (const token of tokens) {
+    if (token.startsWith("-")) {
+      if (!token.includes("=") && !MISE_BOOLEAN_OPTIONS.has(token)) {
+        return true;
+      }
+      continue;
+    }
+    tools.push(token);
+  }
+  return tools.length === 0 || tools.some((tool) => !MISE_LITERAL_TOOL.test(tool) || isNodeTool(tool));
+}
+
+/**
+ * The index of the mise subcommand: the first word after the global options. A global option that is not known may take
+ * the next word as its value, so the subcommand is then unknown and the result is -1.
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function miseSubcommandIndex(part) {
+  let index = 1;
+  while (part[index]?.startsWith("-")) {
+    const option = part[index] ?? "";
+    if (MISE_VALUE_OPTIONS.has(option)) {
+      index += MISE_VALUE_OPTION_WIDTH;
+    } else if (
+      option.includes("=") ||
+      MISE_GLOBAL_BOOLEAN_OPTIONS.has(option) ||
+      MISE_SHORT_FLAGS.test(option) ||
+      MISE_ATTACHED_SHORT.test(option)
+    ) {
+      index += 1;
+    } else {
+      return -1;
+    }
+  }
+  return index;
+}
+
+/**
+ * `mise exec` and `mise x` run the command after their `--` separator, installing the tools it needs first. Without a
+ * separator the command cannot be told apart from the tools, so nothing is removed and each word stays in view.
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function miseExecPrefixWidth(part) {
+  const index = miseSubcommandIndex(part);
+  if (index === -1 || !MISE_EXEC.has(part[index] ?? "")) {
+    return 0;
+  }
+  const separator = part.indexOf("--", index + 1);
+  return separator === -1 ? 0 : separator + 1;
+}
+
 /**
  * The number of leading words consumed by a recognized command wrapper. Stop at options whose command position
  * is unknown, including sudo list/edit/validate modes, rather than search arbitrary arguments for command names.
@@ -441,6 +554,9 @@ function commandPrefixWidth(part) {
   if (first === "timeout") {
     return timeoutPrefixWidth(part);
   }
+  if (first === "mise") {
+    return miseExecPrefixWidth(part);
+  }
   if (first !== "sudo" && first !== "time" && first !== "command") {
     return 0;
   }
@@ -459,10 +575,117 @@ function literalShellPayload(token) {
 }
 
 /**
+ * The index of the parenthesis that closes the substitution whose opening parenthesis is at start, or the length of the
+ * command when none closes it.
+ * @param {string} command
+ * @param {number} start
+ * @returns {number}
+ */
+function closingParenthesis(command, start) {
+  let depth = 0;
+  for (let index = start; index < command.length; index += 1) {
+    if (command[index] === "(") {
+      depth += 1;
+    } else if (command[index] === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return index;
+      }
+    }
+  }
+  return command.length;
+}
+
+/**
+ * The bodies of the command substitutions a shell command runs: $(...) and backticks. Single quotes keep their text
+ * literal; double quotes do not, so a substitution inside them still runs.
+ * @param {string} command
+ * @returns {string[]}
+ */
+function commandSubstitutions(command) {
+  /** @type {string[]} */
+  const bodies = [];
+  let single = false;
+  let double = false;
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index] ?? "";
+    if (single) {
+      single = char !== "'";
+    } else if (char === "\\") {
+      index += 1;
+    } else if (char === "'" && !double) {
+      single = true;
+    } else if (char === '"') {
+      double = !double;
+    } else if (char === "`") {
+      const end = command.indexOf("`", index + 1);
+      const stop = end === -1 ? command.length : end;
+      bodies.push(command.slice(index + 1, stop));
+      index = stop;
+    } else if (char === "$" && command[index + 1] === "(") {
+      const open = index + 1;
+      const stop = closingParenthesis(command, open);
+      bodies.push(command.slice(open + 1, stop));
+      index = stop;
+    }
+  }
+  return bodies;
+}
+
+/**
+ * The index of a shell's command-string flag among its leading options, such as -c, -lc, or -e -c, or -1 when those
+ * options name none. -o and +o take the next word as their value.
+ * @param {readonly string[]} part
+ * @returns {number}
+ */
+function shellCommandFlag(part) {
+  const optionValueWidth = 2;
+  let index = 1;
+  while (index < part.length) {
+    const token = part[index] ?? "";
+    if (/^-[A-Za-z]*c[A-Za-z]*$/u.test(token)) {
+      return index;
+    }
+    if (token === "-o" || token === "+o") {
+      index += optionValueWidth;
+    } else if (/^(?:--?|\+)[A-Za-z][\w-]*$/u.test(token)) {
+      index += 1;
+    } else {
+      return -1;
+    }
+  }
+  return -1;
+}
+
+/**
+ * The command string a shell runs, read from its command-string flag: undefined when it runs none, null when the
+ * checker cannot read it, and otherwise the string itself.
+ * @param {readonly string[]} part
+ * @param {readonly string[]} rawPart
+ * @returns {string | null | undefined}
+ */
+function shellPayload(part, rawPart) {
+  if (!SHELL_NAMES.has(part[0] ?? "")) {
+    return;
+  }
+  const flag = shellCommandFlag(part);
+  if (flag === -1) {
+    return part.slice(1).some((token) => /^-[A-Za-z]*c[A-Za-z]*$/u.test(token)) ? null : undefined;
+  }
+  const payload = rawPart[flag + 1];
+  return payload === undefined ? undefined : literalShellPayload(payload);
+}
+
+/**
  * @param {string} command
  * @returns {string[][]} Shell command segments.
  */
 function shellCommands(command) {
+  /** @type {string[][]} */
+  const parts = [];
+  for (const body of commandSubstitutions(command)) {
+    parts.push(...shellCommands(body));
+  }
   const tokens =
     command.replaceAll(/\\\r?\n/gu, " ").match(/(?:[^\s;&|#"'\\()]|\\.|"[^"]*"|'[^']*')+|&&|\|\||[;|\n()]|#[^\n]*/gu) ??
     [];
@@ -480,8 +703,6 @@ function shellCommands(command) {
       rawParts.at(-1)?.push(token);
     }
   }
-  /** @type {string[][]} */
-  const parts = [];
   for (const rawPart of rawParts) {
     const part = rawPart.map((token) => token.replaceAll(/["']/gu, ""));
     let width = commandPrefixWidth(part);
@@ -494,11 +715,11 @@ function shellCommands(command) {
       part[0] = executableName(part[0]);
     }
     parts.push(part);
-    if ((part[0] === "sh" || part[0] === "bash") && part[1] === "-c" && rawPart[2] !== undefined) {
-      const payload = literalShellPayload(rawPart[2]);
-      if (payload !== null) {
-        parts.push(...shellCommands(payload));
-      }
+    const payload = shellPayload(part, rawPart);
+    if (payload === null) {
+      parts.push([UNREADABLE_SHELL]);
+    } else if (payload !== undefined) {
+      parts.push(...shellCommands(payload));
     }
   }
   return parts;
@@ -784,6 +1005,14 @@ function pnpmInstallState(state, option, informational) {
   const [name = "", value = "true"] = option.split("=");
   const boolean = pnpmBoolean(value);
   const next = { ...state, informational: state.informational || informational };
+  // A config override names the same setting, so it changes the install exactly as the flag would.
+  if (name.startsWith("--config.") && option.includes("=")) {
+    const key = name
+      .slice("--config.".length)
+      .replaceAll(/(?<letter>[A-Z])/gu, "-$<letter>")
+      .toLowerCase();
+    return pnpmInstallState(state, `--${key}=${value}`, informational);
+  }
   if (boolean === undefined) {
     return next;
   }
@@ -806,10 +1035,14 @@ function pnpmInstallState(state, option, informational) {
   }
 }
 
-/** @param {string[]} part
- * @returns {boolean}
+/** @typedef {{install: boolean, informational: boolean, frozen: boolean}} PnpmInstallStatus */
+/**
+ * Reads the pnpm command word that follows the global options. `install` is set for install, i, install-test, or it;
+ * `frozen` is set only when that install names the frozen lockfile and no later flag undoes it.
+ * @param {string[]} part
+ * @returns {PnpmInstallStatus}
  */
-function pnpmUnfrozenInstall(part) {
+function pnpmInstallStatus(part) {
   let index = 1;
   /** @param {PnpmInstallState} previous
    * @param {"prefix" | "install" | "install-test"} phase
@@ -847,7 +1080,7 @@ function pnpmUnfrozenInstall(part) {
     state = consumeOptions(state, "prefix");
     if (kind === "with") {
       if (part[index] !== "current") {
-        return false;
+        return { frozen: false, informational: false, install: false };
       }
       index += 1;
       state = consumeOptions(state, "prefix");
@@ -856,7 +1089,7 @@ function pnpmUnfrozenInstall(part) {
   const command = part[index] ?? "";
   const installTest = ["install-test", "it"].includes(command);
   if (!installTest && !["install", "i"].includes(command)) {
-    return false;
+    return { frozen: false, informational: false, install: false };
   }
   index += 1;
   if (installTest) {
@@ -870,7 +1103,74 @@ function pnpmUnfrozenInstall(part) {
       }
     }
   }
-  return !state.informational && (!state.explicitFrozen || !state.frozen || state.fix);
+  return {
+    frozen: state.explicitFrozen && state.frozen && !state.fix,
+    informational: state.informational,
+    install: true,
+  };
+}
+
+/**
+ * @param {string[]} part
+ * @returns {boolean} Whether a pnpm command is an install that does not name the frozen lockfile.
+ */
+function pnpmUnfrozenInstall(part) {
+  const status = pnpmInstallStatus(part);
+  return status.install && !status.informational && !status.frozen;
+}
+
+/**
+ * @param {string[]} part
+ * @returns {boolean} Whether a pnpm command is an install that names the frozen lockfile.
+ */
+function pnpmFrozenInstall(part) {
+  const status = pnpmInstallStatus(part);
+  return status.install && !status.informational && status.frozen;
+}
+
+// The pnpm command names that a frozen install starts with, after any launcher word has been removed.
+const PNPM_COMMANDS = new Set(["pnpm", "pn"]);
+// Any spelling of the pnpm command that a shell word may name, including a version spec such as pnpm@9.
+const PNPM_LAUNCHER = /^(?:pnpm|pn)(?:@.*)?$/u;
+// Command words that run their operands as a command, so a pnpm word after one is a command, not an argument of it.
+const LAUNCHERS = new Set([
+  "bun",
+  "bunx",
+  "corepack",
+  "exec",
+  "mise",
+  "nice",
+  "nohup",
+  "npm",
+  "npx",
+  "pn",
+  "pnpm",
+  "pnpx",
+  "xargs",
+  "yarn",
+  "yarnpkg",
+]);
+// The npm words that install packages: ci, install, and the i alias.
+const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
+
+/**
+ * Help and version modes do not run the words after them, so a pnpm word there is not a command.
+ * @param {readonly string[]} prefix
+ * @returns {boolean}
+ */
+function isInert(prefix) {
+  return prefix.some((token) => /^(?:-h|--help|-V|--version)$/u.test(token));
+}
+
+/**
+ * Whether the word at index is a command the shell part runs: its first word, or a word that a launcher such as
+ * `mise exec` or `nice` runs as a command.
+ * @param {readonly string[]} part
+ * @param {number} index
+ * @returns {boolean}
+ */
+function isLaunchedCommand(part, index) {
+  return index === 0 || (LAUNCHERS.has(executableName(part[0] ?? "")) && !isInert(part.slice(0, index)));
 }
 
 /** @param {string} command
@@ -878,10 +1178,31 @@ function pnpmUnfrozenInstall(part) {
  */
 function checkInstallCommand(command, where) {
   for (const part of shellCommands(command)) {
-    if (["pnpm", "pn"].includes(part[0] ?? "") && pnpmUnfrozenInstall(part)) {
+    if (part[0] === UNREADABLE_SHELL) {
+      fail("4", `${where} runs a shell command string the checker cannot read`);
+      continue;
+    }
+    // A launcher may run pnpm, as in `mise exec -- pnpm`, so a pnpm word that a launcher runs is a candidate too.
+    const unfrozen = part.some(
+      (token, index) =>
+        PNPM_LAUNCHER.test(executableName(token)) &&
+        isLaunchedCommand(part, index) &&
+        pnpmUnfrozenInstall(part.slice(index))
+    );
+    if (unfrozen) {
       fail("4", `${where} installs without --frozen-lockfile`);
     }
-    if ((part[0] === "npm" && ["ci", "install", "i"].includes(part[1] ?? "")) || part[0] === "yarn") {
+    // Options of npm may take a value, so its subcommand is any word after the npm word.
+    const npm = part.some(
+      (token, index) =>
+        executableName(token) === "npm" &&
+        isLaunchedCommand(part, index) &&
+        part.slice(index + 1).some((word) => NPM_INSTALL_WORDS.has(word))
+    );
+    const yarn = part.some(
+      (token, index) => ["yarn", "yarnpkg"].includes(executableName(token)) && isLaunchedCommand(part, index)
+    );
+    if (npm || yarn) {
       fail("4", `${where} runs npm or yarn`);
     }
   }
@@ -911,49 +1232,8 @@ const RETIREMENT_RUN = 'python3 -I -B scripts/retire-ci-node-npm.py "$(command -
 const RETIREMENT_SKIP_KEYS = ["if", "continue-on-error", "working-directory"];
 // The frozen install follows the retirement step, which follows the provisioning step.
 const INSTALL_OFFSET = 2;
-// The mise commands that install or select a tool; a bare install provisions every pinned tool.
-const MISE_PROVISIONING = new Set(["install", "i", "use", "u"]);
-const PNPM_INSTALL_COMMANDS = new Set(["install", "i", "install-test", "it"]);
-
-// Options that take no value, so the token after one is a tool name. Any other option without `=` may take a value.
-const MISE_BOOLEAN_OPTIONS = new Set(["--yes", "-y", "--verbose"]);
-// Global options that take their value as the next word, so the subcommand comes after that word.
-const MISE_VALUE_OPTIONS = new Set(["-C", "--cd", "-E", "--env", "-j", "--jobs"]);
-// A global option in that set spans two words: the option and its value.
-const MISE_VALUE_OPTION_WIDTH = 2;
-// A literal tool name: lowercase, with an optional version. Variables, expressions, and quoting never match.
-const MISE_LITERAL_TOOL = /^[a-z0-9][a-z0-9._:/-]*(?:@[a-z0-9][a-z0-9._+-]*)?$/u;
-// The two names mise gives Node.js, with or without a backend prefix such as core:.
-const NODE_TOOL_LEAVES = new Set(["node", "nodejs"]);
-
-/**
- * @param {string} tool
- * @returns {boolean} Whether a literal tool name, with any version removed, is a Node.js name.
- */
-function isNodeTool(tool) {
-  const name = tool.split("@")[0] ?? "";
-  return NODE_TOOL_LEAVES.has(name.split(/[:/]/u).at(-1) ?? "");
-}
-
-/**
- * Fails closed: the tool list installs Node.js unless it is non-empty, every entry is a literal tool name, and no entry
- * names Node.js. An option whose value is not read counts as Node.js, because its value may be a tool name.
- * @param {readonly string[]} tokens - The tokens after the mise subcommand, or the whitespace-split install_args.
- * @returns {boolean} Whether the tool list can provision Node.js.
- */
-function toolListNamesNode(tokens) {
-  const tools = [];
-  for (const token of tokens) {
-    if (token.startsWith("-")) {
-      if (!token.includes("=") && !MISE_BOOLEAN_OPTIONS.has(token)) {
-        return true;
-      }
-      continue;
-    }
-    tools.push(token);
-  }
-  return tools.length === 0 || tools.some((tool) => !MISE_LITERAL_TOOL.test(tool) || isNodeTool(tool));
-}
+// The mise commands that install, select, or upgrade a tool; a bare one provisions every pinned tool.
+const MISE_PROVISIONING = new Set(["install", "i", "use", "u", "upgrade", "up"]);
 
 /**
  * The subcommand is the first word after mise that is not a global option. A global option in MISE_VALUE_OPTIONS takes
@@ -966,9 +1246,10 @@ function miseProvisionsNode(part) {
   if (part[0] !== "mise") {
     return false;
   }
-  let index = 1;
-  while (part[index]?.startsWith("-")) {
-    index += MISE_VALUE_OPTIONS.has(part[index] ?? "") ? MISE_VALUE_OPTION_WIDTH : 1;
+  const index = miseSubcommandIndex(part);
+  // An unknown global option may take the subcommand as its value, so the command cannot be read and fails closed.
+  if (index === -1) {
+    return true;
   }
   return MISE_PROVISIONING.has(part[index] ?? "") && toolListNamesNode(part.slice(index + 1));
 }
@@ -1004,12 +1285,7 @@ function isRetirementStep(step) {
  * @returns {boolean} Whether a shell command is a pnpm install that names the frozen lockfile and is not unfrozen.
  */
 function frozenPnpmInstall(part) {
-  return (
-    ["pnpm", "pn"].includes(part[0] ?? "") &&
-    part.includes("--frozen-lockfile") &&
-    part.some((token) => PNPM_INSTALL_COMMANDS.has(token)) &&
-    !pnpmUnfrozenInstall(part)
-  );
+  return PNPM_COMMANDS.has(part[0] ?? "") && pnpmFrozenInstall(part);
 }
 
 /**
@@ -1040,7 +1316,68 @@ function checkNodeProvisioning(where, steps) {
     }
     if (install === undefined || !isFrozenInstallStep(install)) {
       fail("4", `${where} does not run pnpm install --frozen-lockfile directly after the retirement step`);
+    } else if (RETIREMENT_SKIP_KEYS.some((key) => Object.hasOwn(install, key))) {
+      fail("4", `${where} gives the frozen install step an if:, continue-on-error:, or working-directory: key`);
     }
+  }
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is readonly Readonly<Record<string, unknown>>[]} Whether a value is a list of mappings.
+ */
+function isStepList(value) {
+  return Array.isArray(value) && value.every((item) => isRecord(item));
+}
+
+/**
+ * Resolves YAML merge keys, so each mapping reads as the keys it holds after merging. An explicit key wins over a merged
+ * one, and of several merged mappings the earlier one wins. A merge source that is not a mapping cannot be resolved, so
+ * the caller fails closed.
+ * @param {unknown} value
+ * @param {Set<unknown>} [active] - The objects being resolved, to detect an alias that refers to itself.
+ * @returns {unknown}
+ */
+function resolveMerges(value, active = new Set()) {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (active.has(value)) {
+    throw new TypeError("a YAML alias refers to itself");
+  }
+  active.add(value);
+  try {
+    if (Array.isArray(value)) {
+      return value.map((item) => resolveMerges(item, active));
+    }
+    if (!isRecord(value)) {
+      return value;
+    }
+    /** @type {Record<string, unknown>} */
+    const explicit = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (key !== "<<") {
+        explicit[key] = resolveMerges(item, active);
+      }
+    }
+    if (!Object.hasOwn(value, "<<")) {
+      return explicit;
+    }
+    const source = value["<<"];
+    /** @type {Record<string, unknown>} */
+    const merged = {};
+    /** @type {readonly unknown[]} */
+    const sources = Array.isArray(source) ? source : [source];
+    for (const item of sources.toReversed()) {
+      const resolved = resolveMerges(item, active);
+      if (!isRecord(resolved)) {
+        throw new TypeError("a merge key names a value that is not a mapping");
+      }
+      Object.assign(merged, resolved);
+    }
+    return { ...merged, ...explicit };
+  } finally {
+    active.delete(value);
   }
 }
 
@@ -1048,27 +1385,51 @@ function checkNodeProvisioning(where, steps) {
  * @param {readonly string[]} files
  */
 function checkWorkflows(files) {
-  for (const name of files.filter((file) => WORKFLOW.test(file))) {
+  for (const name of files.filter((file) => WORKFLOW.test(file) || ACTION.test(file))) {
     /** @type {unknown} */
     let document;
+    /** @type {unknown} */
+    let loaded;
     try {
-      document = load(read(name));
+      loaded = load(read(name));
     } catch {
       fail("4", `${name} has invalid YAML`);
       continue;
     }
-    const workflow = mapping(document);
-    const jobs = mapping(workflow.jobs);
-    const entries = name.startsWith(".github/actions/")
-      ? [{ job: mapping(workflow.runs), where: name }]
-      : Object.entries(jobs).map(([jobName, job]) => ({ job: mapping(job), where: `${name} job ${jobName}` }));
+    try {
+      document = resolveMerges(loaded);
+    } catch {
+      fail("4", `${name} has YAML aliases or merge keys that the checker cannot resolve`);
+      continue;
+    }
+    if (!isRecord(document)) {
+      fail("4", `${name} is not a YAML mapping`);
+      continue;
+    }
+    /** @type {{where: string, job: unknown}[]} */
+    let entries;
+    if (ACTION.test(name)) {
+      entries = [{ job: document.runs, where: name }];
+    } else if (isRecord(document.jobs)) {
+      entries = Object.entries(document.jobs).map(([jobName, job]) => ({ job, where: `${name} job ${jobName}` }));
+    } else {
+      fail("4", `${name} has no jobs mapping`);
+      continue;
+    }
     for (const { job, where } of entries) {
-      checkNodeInput(job.with, name);
-      if (!Array.isArray(job.steps)) {
+      if (!isRecord(job)) {
+        fail("4", `${where} is not a mapping`);
         continue;
       }
-      /** @type {Readonly<Record<string, unknown>>[]} */
-      const steps = job.steps.map((item) => mapping(item));
+      checkNodeInput(job.with, name);
+      const { steps } = job;
+      if (steps === undefined) {
+        continue;
+      }
+      if (!isStepList(steps)) {
+        fail("4", `${where} has steps that are not a list of mappings`);
+        continue;
+      }
       checkNodeProvisioning(where, steps);
       for (const step of steps) {
         if (typeof step.run === "string") {
