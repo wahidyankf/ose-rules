@@ -26,6 +26,333 @@ await test("the managed CI Node retirement handles npm, recovery, and untrusted 
   assert.equal(result.status, 0, result.stderr);
 });
 
+// Node provisioning is checked per job over the parsed YAML of every workflow and composite action.
+/** @type {string[]} */
+const setupStep = [
+  "      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0",
+  "        with:",
+  "          install_args: node pnpm",
+];
+/** @type {[string, string]} */
+const retireStep = [
+  "      - name: Retire bundled npm from managed Node",
+  '        run: python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"',
+];
+/** @type {string[]} */
+const installStep = ["      - run: pnpm install --frozen-lockfile --ignore-scripts"];
+
+/**
+ * @param {string} key
+ * @returns {string[]}
+ */
+function retireWith(key) {
+  return [retireStep[0], `        ${key}`, retireStep[1]];
+}
+
+/**
+ * @param {string} name
+ * @param {string[][]} steps
+ * @returns {string}
+ */
+function jobText(name, ...steps) {
+  return [`  ${name}:`, "    runs-on: ubuntu-latest", "    steps:", ...steps.flat()].join("\n");
+}
+
+/**
+ * @param {string[]} jobs
+ * @returns {string}
+ */
+function workflowText(...jobs) {
+  return `name: Test\non: push\njobs:\n${jobs.join("\n")}\n`;
+}
+
+/**
+ * @param {string[]} lines
+ * @returns {string}
+ */
+function compositeText(...lines) {
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * @param {(relative: string, text: string) => { status: number | null, stderr: string }} runChecker
+ * @param {string} file
+ * @param {[string, string, number][]} cases
+ * @returns {string[]}
+ */
+function provisioningMismatches(runChecker, file, cases) {
+  const errors = [];
+  for (const [label, text, expected] of cases) {
+    const result = runChecker(file, text);
+    if (result.status !== expected || (expected === 1 && !/rule 4:/u.test(result.stderr))) {
+      errors.push(`${label}: expected ${expected}, got ${result.status}: ${result.stderr}`);
+    }
+  }
+  return errors;
+}
+
+/**
+ * @param {(relative: string, text: string) => { status: number | null, stderr: string }} runChecker
+ */
+function assertNodeProvisioning(runChecker) {
+  /** @type {[string, string, number][]} */
+  const nodeCases = [
+    ["the retired shape", workflowText(jobText("test", setupStep, retireStep, installStep)), 0],
+    [
+      "two jobs, each retired",
+      workflowText(jobText("a", setupStep, retireStep, installStep), jobText("b", setupStep, retireStep, installStep)),
+      0,
+    ],
+    [
+      "a commented mise action",
+      workflowText(jobText("test", ["      # - uses: jdx/mise-action@1234"], installStep)),
+      0,
+    ],
+    [
+      "a mise action for pnpm alone",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", "          install_args: pnpm"],
+          installStep
+        )
+      ),
+      0,
+    ],
+    ["a mise run for pnpm alone", workflowText(jobText("test", ["      - run: mise install pnpm"], installStep)), 0],
+    [
+      "a mise run for node, retired",
+      workflowText(jobText("test", ["      - run: mise install node"], retireStep, installStep)),
+      0,
+    ],
+    ["the setup without retirement", workflowText(jobText("test", setupStep, installStep)), 1],
+    [
+      "a setup at the end of one job, retirement in the next",
+      workflowText(jobText("a", setupStep), jobText("b", retireStep, installStep)),
+      1,
+    ],
+    [
+      "an if: with a space before the colon",
+      workflowText(jobText("test", setupStep, retireWith("if : always()"), installStep)),
+      1,
+    ],
+    ["a quoted if key", workflowText(jobText("test", setupStep, retireWith('"if": always()'), installStep)), 1],
+    [
+      "continue-on-error with a space before the colon",
+      workflowText(jobText("test", setupStep, retireWith("continue-on-error : true"), installStep)),
+      1,
+    ],
+    [
+      "working-directory on the retirement",
+      workflowText(jobText("test", setupStep, retireWith("working-directory: sub"), installStep)),
+      1,
+    ],
+    [
+      "a trailing command on the retirement",
+      workflowText(
+        jobText(
+          "test",
+          setupStep,
+          [retireStep[0], '        run: python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)" || true'],
+          installStep
+        )
+      ),
+      1,
+    ],
+    ["the install before the retirement", workflowText(jobText("test", setupStep, installStep, retireStep)), 1],
+    [
+      "an install without --frozen-lockfile",
+      workflowText(jobText("test", setupStep, retireStep, ["      - run: pnpm install --ignore-scripts"])),
+      1,
+    ],
+    [
+      "npm ci joined to the frozen install",
+      workflowText(jobText("test", setupStep, retireStep, ["      - run: npm ci && pnpm install --frozen-lockfile"])),
+      1,
+    ],
+    [
+      "a later npm install step",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: npm install"])),
+      1,
+    ],
+    [
+      "a later unfrozen pnpm install in another job",
+      workflowText(jobText("a", setupStep, retireStep, installStep), jobText("b", ["      - run: pnpm install"])),
+      1,
+    ],
+    [
+      "a mise run for node without retirement",
+      workflowText(jobText("test", ["      - run: mise install node"], installStep)),
+      1,
+    ],
+    [
+      "a mise use for node without retirement",
+      workflowText(jobText("test", ["      - run: mise use --global node@24"], installStep)),
+      1,
+    ],
+    [
+      "a bare mise install without retirement",
+      workflowText(jobText("test", ["      - run: mise install"], installStep)),
+      1,
+    ],
+    [
+      "a mise action without install_args",
+      workflowText(jobText("test", ["      - uses: jdx/mise-action@1234"], installStep)),
+      1,
+    ],
+    [
+      "a setup-node step without retirement",
+      workflowText(jobText("test", ["      - uses: actions/setup-node@v4"], installStep)),
+      1,
+    ],
+    [
+      "a frozen install two steps after retirement",
+      workflowText(jobText("test", setupStep, retireStep, ["      - run: echo ready"], installStep)),
+      1,
+    ],
+    [
+      "a mise action with only flags in install_args",
+      workflowText(
+        jobText(
+          "test",
+          [
+            "      - uses: jdx/mise-action@1234",
+            "        with:",
+            "          install_args: --yes -y --verbose --jobs=2",
+          ],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action naming nodejs",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", "          install_args: nodejs pnpm"],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action naming core:node",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", "          install_args: core:node"],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action with an expression in install_args",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", `          install_args: '\${{ matrix.tools }}'`],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise run with a flag value read as a tool",
+      workflowText(jobText("test", ["      - run: mise install --jobs 4"], installStep)),
+      1,
+    ],
+    [
+      "a mise run with a variable tool",
+      workflowText(jobText("test", ['      - run: mise install "$TOOLS"'], installStep)),
+      1,
+    ],
+    ["a mise use naming nodejs", workflowText(jobText("test", ["      - run: mise use nodejs@24"], installStep)), 1],
+    [
+      "a mise run with a global flag before install",
+      workflowText(jobText("test", ["      - run: mise -y install"], installStep)),
+      1,
+    ],
+    [
+      "a mise run with a global option taking a value",
+      workflowText(jobText("test", ["      - run: mise --cd web install node"], installStep)),
+      1,
+    ],
+    [
+      "a mise install of a boolean flag and pnpm",
+      workflowText(jobText("test", ["      - run: mise install --yes pnpm"], installStep)),
+      0,
+    ],
+    ["a mise use of a pinned pnpm", workflowText(jobText("test", ["      - run: mise use pnpm@9"], installStep)), 0],
+    [
+      "a mise exec of a pnpm install after a retired job",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise exec -- pnpm install --frozen-lockfile",
+        ])
+      ),
+      0,
+    ],
+    [
+      "a mise exec of a pnpm exec install after a retired job",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise exec -- pnpm exec playwright install --with-deps chromium",
+        ])
+      ),
+      0,
+    ],
+    [
+      "a mise run of a task named install after a retired job",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: mise run install"])),
+      0,
+    ],
+    [
+      "a mise exec after a global option taking a value",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise -j 4 exec -- pnpm install --frozen-lockfile",
+        ])
+      ),
+      0,
+    ],
+  ];
+  assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", nodeCases), []);
+  /** @type {[string, string, number][]} */
+  const compositeCases = [
+    [
+      "a composite setup with retirement",
+      compositeText(
+        "runs:",
+        "  using: composite",
+        "  steps:",
+        "    - uses: jdx/mise-action@1234",
+        "    - name: Retire bundled npm from managed Node",
+        '      run: python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"',
+        "      shell: bash",
+        "    - run: pnpm install --frozen-lockfile",
+        "      shell: bash"
+      ),
+      0,
+    ],
+    [
+      "a composite setup without retirement",
+      compositeText(
+        "runs:",
+        "  using: composite",
+        "  steps:",
+        "    - uses: jdx/mise-action@1234",
+        "    - run: pnpm install --frozen-lockfile",
+        "      shell: bash"
+      ),
+      1,
+    ],
+  ];
+  runChecker(".github/workflows/fixture.yml", workflowText(jobText("test", ["      - run: echo ready"])));
+  assert.deepEqual(provisioningMismatches(runChecker, ".github/actions/setup-node/action.yml", compositeCases), []);
+}
+
 /** @param {string} fixture
  * @param {NodeJS.ProcessEnv} env
  */
@@ -281,6 +608,12 @@ await test("the toolchain checker accepts supported headings and rejects class f
     run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
     assert.equal(run.status, 0, run.stderr);
     assertShellExecutionCases(writeWorkflow, fixture, env);
+    assertNodeProvisioning((relative, text) => {
+      writeFileSync(path.join(fixture, relative), text);
+      return spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
+    });
+    writeFileSync(action, actionOriginal);
+    writeFileSync(workflow, workflowText(jobText("test", ["      - run: echo ready"])));
     const hippoRun = "./hippo run --class transactional --resource-tier standard --disk-path . --";
     for (const [command, expected] of [
       [`${hippoRun} pnpm install`, 1],
