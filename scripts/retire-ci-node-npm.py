@@ -4,16 +4,37 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
 import sys
 
-VERSION = '24.24.0'
 WRAPPERS = {
     'b5b9e4ea55578d78472243a8c65cf0d27264a226d4596ea7203379b42a167192',
     '0a6f43cb58b81269aad0d3eff77f68b5d06ea7c241c199a63bee8b0dd337effc',
 }
+
+def selected_node(mise):
+    records = json.loads(subprocess.check_output([mise, 'ls', '--current', '--json', 'node'], text=True))
+    if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
+        raise ValueError('one active Node selection required')
+    record = records[0]
+    version = record.get('version')
+    if (not isinstance(version, str)
+            or not re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)', version)
+            or record.get('requested_version') != version
+            or record.get('installed') is not True or record.get('active') is not True):
+        raise ValueError('exact installed Node selection required')
+    source = record.get('source')
+    if not isinstance(source, dict) or source.get('type') != 'mise.toml' or not isinstance(source.get('path'), str):
+        raise ValueError('project mise configuration required')
+    source_path = Path(source['path'])
+    if not source_path.is_absolute() or source_path.resolve() != (Path.cwd() / '.mise.toml').resolve(strict=True):
+        raise ValueError('unexpected Node selection source')
+    if not isinstance(record.get('install_path'), str) or not Path(record['install_path']).is_absolute():
+        raise ValueError('unexpected Node install path')
+    return version, Path(record['install_path'])
 
 def owned_directory(path):
     info = path.lstat()
@@ -70,15 +91,16 @@ def main():
     if not home.is_absolute() or not data.is_absolute() or '..' in data.parts:
         raise ValueError('invalid mise data directory')
     data = data.parent.resolve(strict=True) / data.name
-    expected = data / 'installs/node' / VERSION
-    selected = Path(subprocess.check_output([sys.argv[1], 'where', 'node@' + VERSION], text=True).strip())
-    if selected.resolve(strict=True) != expected:
+    version, install_path = selected_node(sys.argv[1])
+    expected = data / 'installs/node' / version
+    selected = Path(subprocess.check_output([sys.argv[1], 'where', 'node'], text=True).strip())
+    if install_path.resolve(strict=True) != expected or selected.resolve(strict=True) != expected:
         raise ValueError('unexpected Node install path')
     current = data
     owned_directory(current)
-    for part in ('installs', 'node', VERSION):
+    for part in ('installs', 'node', version):
         current /= part
-        if part == VERSION:
+        if part == version:
             repair_owned_mode(current, directory=True)
         owned_directory(current)
     for part in ('bin', 'lib', 'lib/node_modules'):
@@ -87,7 +109,7 @@ def main():
     info = node.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
         raise ValueError('unsafe Node binary')
-    if subprocess.check_output([str(node), '--version'], text=True).strip() != 'v' + VERSION:
+    if subprocess.check_output([str(node), '--version'], text=True).strip() != 'v' + version:
         raise ValueError('unexpected Node version')
     package = expected / 'lib/node_modules/npm'
     marker = expected / '.ci-npm-retirement-pending'
