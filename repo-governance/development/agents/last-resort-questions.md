@@ -19,8 +19,10 @@ when the repository already records it.
    involved, and their history.
 2. **Run safe diagnostics** — a read-only command, a help text, a probe. Evidence answers most questions about behaviour
    faster than a reply does, and answers them with proof.
-3. **Reuse what is already known** — evidence gathered earlier in the task or returned by a delegated agent. Never ask
-   the user to repeat something they already said or something the repository already records.
+3. **Reuse what is already known** — evidence gathered earlier in the task or returned by a delegated agent. Before
+   asking, inspect recorded owner decisions and approvals. For a materially equivalent case within an approved scope,
+   apply the same conditions, record the equivalence, and continue. When the owner establishes a recurring approval
+   pattern, record its scope and conditions for later cases. Never ask the user to repeat a decision already recorded.
 4. **Check whether the ambiguity changes anything** — where every reading leads to the same work, pick one, say which,
    and continue.
 5. **Take a bounded assumption** — when it is reversible, low in risk, and unlikely to diverge from the user's intent.
@@ -70,7 +72,10 @@ deploy, destroy, or create a durable artifact, or to act on an item a plan assig
 [Executor Authority](planning-capabilities/004-executor-authority.md). Complete every independent prerequisite first,
 then obtain that authorization explicitly. Silence is not authorization, and neither is the inconvenience of asking.
 
-Security boundaries, destructive scope, and product preference are never settled by assumption, however bounded.
+Security boundaries, destructive scope, and product preference are never settled by assumption, however bounded. An
+approval limited to a specific instance does not authorize a different instance. A recurring decision never removes an
+independently required approval, exact-head check, security boundary, or gate. A materially different consequence, data
+access, or irreversible operation outside the recorded scope needs its own decision.
 
 Equally, never manufacture work to avoid a question that genuinely has to be asked. The rule minimizes questions; it
 does not forbid them.
@@ -79,3 +84,9 @@ does not forbid them.
 
 Whether a question was necessary depends on the context of the task, which no validator can read. Contextual review
 judges it, and a mechanical gate would only count questions. Handed steps are judged the same way.
+
+## Principles
+
+This standard implements [Explicit Over Implicit](../../principles/explicit-over-implicit.md) by recording the scope and
+conditions of recurring decisions, and [Minimal Sufficiency](../../principles/minimal-sufficiency.md) by avoiding
+questions that existing decisions answer while retaining reserved authorizations.
