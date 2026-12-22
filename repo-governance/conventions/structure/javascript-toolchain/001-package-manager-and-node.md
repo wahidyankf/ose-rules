@@ -49,18 +49,29 @@ removal, keeps Node and pnpm, and fails the job when retirement or verification 
 Reason: the bundled npm and npx are not in the project's pnpm lockfile, so the `js-audit` gate (`pnpm audit`) does not
 cover their dependency tree.
 
-Followed when: every CI install runs that command. Each job or composite action that provisions Node.js, through a
-`setup-node` step, a mise action whose `install_args` name `node` or name nothing, or a `mise install`, `mise use`, or
-`mise upgrade` that names `node` or nothing, runs the retirement script directly after that step and the frozen install
-directly after the retirement. The retirement step and the frozen install carry no `if:`, `continue-on-error:`, or
-`working-directory:` key, so a failed retirement or verification fails the job and the image holds no bundled `npm` or
-`npx`.
+Followed when: each CI install is the only command of its step: `pnpm install --frozen-lockfile`, optionally behind
+`hippo run … --`, `corepack`, `nice`, `timeout`, `env`, `sudo`, `time`, `command`, or `mise exec --`. Each job or
+composite action that provisions Node.js, through a `setup-node` step, a mise action whose `install_args` name `node` or
+name nothing, or a `mise install`, `mise use`, or `mise upgrade` that names `node` or nothing, runs the retirement
+script directly after that step and the frozen install directly after the retirement. The retirement step carries no
+`if:`, `continue-on-error:`, or `working-directory:` key, and no `shell:` other than `bash`. The frozen install may
+carry an `if:`, because skipping it runs nothing unfrozen; it carries no `continue-on-error:` key, and in a provisioning
+job no `working-directory:` key. A `mise exec` or `mise x` that runs after a retirement in the same job needs none of
+its own.
 
-Violated when: a CI install omits `--frozen-lockfile` or runs `npm`, `yarn`, or a bare `pnpm install`; a job that
-provisions the image does not run the retirement step directly after provisioning and the frozen install directly after
-it; the retirement step or the frozen install carries an `if:`, `continue-on-error:`, or `working-directory:` key, or
-the retirement step runs a command other than the retirement script; or bundled `npm` or `npx` remains in the selected
-managed Node image.
+Violated when: a CI install omits `--frozen-lockfile`, runs `npm`, `yarn`, or a bare `pnpm install`; an install shares
+its step with another command, or an operator, redirection, heredoc, or substitution, such as `|| true`, `&&`, or
+`if … fi`, can skip it or swallow its failure; a job that provisions the image does not run the retirement step directly
+after provisioning and the frozen install directly after it; the retirement step or the frozen install carries a key or
+shell that this rule forbids, or the retirement step runs a command other than the retirement script; a shell string or
+`defaults` moves a provisioning job's steps to another shell or directory; or bundled `npm` or `npx` remains in the
+selected managed Node image.
+
+Checker limits: `js-toolchain` reads the `run:` text of workflow and composite-action steps, and Dockerfile `RUN` lines.
+It does not read a script file that a step runs, a command named by a variable, the output of a command substitution,
+the environment (`PATH`, `BASH_ENV`), mise tasks, actions other than `setup-node` and `mise-action`, or a program
+outside its launcher list. A shell string that the checker must read is literal: a variable in its command position,
+such as `bash -c "$CMD"` or `eval "$X"`, is refused. Review owns these forms.
 
 **5.** The pull-request gate runs `pnpm audit --audit-level=low`, and its exit code decides the gate.
 
