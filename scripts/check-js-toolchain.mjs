@@ -632,7 +632,7 @@ const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
 /**
  * @typedef {{segments: Word[][], operators: number, substitutions: string[], unreadable: boolean, end: number, bodies: {segment: number, body: string}[]}} Scan
  */
-/** @typedef {(text: string, start: number, nested: boolean) => Scan} ScanFunction */
+/** @typedef {(text: string, start: number, nested: boolean, suppressed?: boolean) => Scan} ScanFunction */
 /** @typedef {{text: string, dyn: string, quoted: boolean}} OpenWord */
 /** @typedef {{delimiter: string, quoted: boolean, strip: boolean, segment: number}} Heredoc */
 /**
@@ -649,7 +649,9 @@ const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
  *   segments: Word[][],
  *   substitutions: string[],
  *   heredocs: Heredoc[],
- *   bodies: {segment: number, body: string}[]
+ *   bodies: {segment: number, body: string}[],
+ *   groups: boolean[],
+ *   suppressed: boolean
  * }} ScanState
  */
 /**
@@ -873,7 +875,7 @@ function readBacktick(text, index) {
  * @returns {Expansion | null}
  */
 function readSubstitution(text, index, scan) {
-  const inner = scan(text, index + PAIR, true);
+  const inner = scan(text, index + PAIR, true, text.charAt(index + PAIR) === "(");
   if (inner.unreadable || text.charAt(inner.end) !== ")") {
     return null;
   }
@@ -1397,6 +1399,7 @@ function readOpenParen(state, scan) {
       return true;
     }
   }
+  state.groups.push(state.text.charAt(state.index + 1) === "(");
   startSegment(state);
   state.depth += 1;
   state.index += 1;
@@ -1414,6 +1417,7 @@ function readCloseParen(state) {
     state.closed = true;
     return true;
   }
+  state.groups.pop();
   state.depth = Math.max(0, state.depth - 1);
   startSegment(state);
   state.index += 1;
@@ -1438,6 +1442,9 @@ function readRedirect(state) {
   if (char === "<" && following === "<" && state.text.charAt(state.index + PAIR) === "<") {
     state.pending = "target";
     state.index += TRIPLE;
+  } else if (char === "<" && following === "<" && (state.suppressed || state.groups.includes(true))) {
+    state.pending = "target";
+    state.index += PAIR;
   } else if (char === "<" && following === "<") {
     state.stripTabs = state.text.charAt(state.index + PAIR) === "-";
     state.pending = "delimiter";
@@ -1477,14 +1484,16 @@ const SCAN_HANDLERS = new Map([
  * @param {string} text
  * @param {number} start
  * @param {boolean} nested - Whether the text is a substitution body, which ends at its unmatched closing parenthesis.
+ * @param {boolean} [suppressed] - Whether the text lies inside a double parenthesis, where a shift is never a heredoc.
  * @returns {Scan}
  */
-function scanShell(text, start, nested) {
+function scanShell(text, start, nested, suppressed = false) {
   /** @type {ScanState} */
   const state = {
     bodies: [],
     closed: false,
     depth: 0,
+    groups: [],
     heredocs: [],
     index: start,
     nested,
@@ -1493,13 +1502,17 @@ function scanShell(text, start, nested) {
     segments: [[]],
     stripTabs: false,
     substitutions: [],
+    suppressed,
     text,
     word: null,
   };
+  /** @type {ScanFunction} */
+  const scanNested = (inner, position, isNested, extra = false) =>
+    scanShell(inner, position, isNested, extra || state.suppressed || state.groups.includes(true));
   const unreadable = { bodies: [], end: text.length, operators: 0, segments: [], substitutions: [], unreadable: true };
   while (state.index < text.length && !state.closed) {
     const handler = SCAN_HANDLERS.get(text.charAt(state.index)) ?? readPlain;
-    if (!handler(state, scanShell)) {
+    if (!handler(state, scanNested)) {
       return { ...unreadable, operators: state.operators };
     }
   }
@@ -1554,6 +1567,9 @@ function shellPayload(part) {
       index += token.endsWith("o") ? PAIR : 1;
     } else if (token.startsWith("--")) {
       index += 1;
+    } else if (token === "-" || token === "/dev/stdin") {
+      stdin = true;
+      break;
     } else {
       break;
     }

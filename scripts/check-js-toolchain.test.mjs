@@ -979,6 +979,18 @@ function assertShellExecutionCases(writeWorkflow, fixture, env) {
     ["(( x = '1' << 2 ))\n      pnpm install --frozen-lockfile", 0],
     ['(( x = "$n" << 2 ))\n      pnpm install --frozen-lockfile', 0],
     ['((npm "ci"))', 1],
+    ["(( v = 10#$major << 16 ))\n      npm ci", 1],
+    ["(( mask = 16#ff << 8 ))\n      npm ci", 1],
+    ["(( mask = 1 \\\n      << 4 ))\n      npm ci", 1],
+    ["(( v = 10#$major << 16 ))\n      pnpm install --frozen-lockfile", 1],
+    ["(( x = 2#1 << $(cat <<EOF\n      npm ci\n      EOF\n) ))", 1],
+    ["x=$((2#1 <<\n      4))\n      npm ci", 1],
+    ["(( x = 1 ))\n      cat <<EOF\n      npm ci\n      EOF", 0],
+    ["(( 2#1 << 4 ))\n      echo ok\n      cat <<EOF\n      npm ci\n      EOF", 0],
+    ["bash - <<EOF\n      npm ci\n      EOF", 1],
+    ["bash /dev/stdin <<EOF\n      npm ci\n      EOF", 1],
+    ["bash - <<EOF\n      echo ok\n      EOF", 0],
+    ["bash /dev/stdin <<'EOF'\n      pnpm install\n      EOF", 1],
     ["(( mask = 1 << 4 ))\n      pnpm install --frozen-lockfile", 0],
   ];
   const shellExecutionErrors = [];
