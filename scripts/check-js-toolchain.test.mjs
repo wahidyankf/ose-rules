@@ -205,6 +205,86 @@ function assertNodeProvisioning(runChecker) {
       workflowText(jobText("test", ["      - uses: actions/setup-node@v4"], installStep)),
       1,
     ],
+    [
+      "a frozen install two steps after retirement",
+      workflowText(jobText("test", setupStep, retireStep, ["      - run: echo ready"], installStep)),
+      1,
+    ],
+    [
+      "a mise action with only flags in install_args",
+      workflowText(
+        jobText(
+          "test",
+          [
+            "      - uses: jdx/mise-action@1234",
+            "        with:",
+            "          install_args: --yes -y --verbose --jobs=2",
+          ],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action naming nodejs",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", "          install_args: nodejs pnpm"],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action naming core:node",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", "          install_args: core:node"],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise action with an expression in install_args",
+      workflowText(
+        jobText(
+          "test",
+          ["      - uses: jdx/mise-action@1234", "        with:", `          install_args: '\${{ matrix.tools }}'`],
+          installStep
+        )
+      ),
+      1,
+    ],
+    [
+      "a mise run with a flag value read as a tool",
+      workflowText(jobText("test", ["      - run: mise install --jobs 4"], installStep)),
+      1,
+    ],
+    [
+      "a mise run with a variable tool",
+      workflowText(jobText("test", ['      - run: mise install "$TOOLS"'], installStep)),
+      1,
+    ],
+    ["a mise use naming nodejs", workflowText(jobText("test", ["      - run: mise use nodejs@24"], installStep)), 1],
+    [
+      "a mise run with a global flag before install",
+      workflowText(jobText("test", ["      - run: mise -y install"], installStep)),
+      1,
+    ],
+    [
+      "a mise run with a global option taking a value",
+      workflowText(jobText("test", ["      - run: mise --cd web install node"], installStep)),
+      1,
+    ],
+    [
+      "a mise install of a boolean flag and pnpm",
+      workflowText(jobText("test", ["      - run: mise install --yes pnpm"], installStep)),
+      0,
+    ],
+    ["a mise use of a pinned pnpm", workflowText(jobText("test", ["      - run: mise use pnpm@9"], installStep)), 0],
   ];
   assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", nodeCases), []);
   /** @type {[string, string, number][]} */

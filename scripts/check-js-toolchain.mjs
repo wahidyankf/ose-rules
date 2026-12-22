@@ -909,30 +909,60 @@ function checkNodeInput(inputs, name) {
 const RETIREMENT_RUN = 'python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"';
 // Keys that skip a step or run it elsewhere, so the retirement step carries none of them.
 const RETIREMENT_SKIP_KEYS = ["if", "continue-on-error", "working-directory"];
-// Arguments of a mise command start after the program and the command; the frozen install is two steps after setup.
-const MISE_ARGUMENT_START = 2;
+// The frozen install follows the retirement step, which follows the provisioning step.
 const INSTALL_OFFSET = 2;
 // The mise commands that install or select a tool; a bare install provisions every pinned tool.
 const MISE_PROVISIONING = new Set(["install", "i", "use", "u"]);
 const PNPM_INSTALL_COMMANDS = new Set(["install", "i", "install-test", "it"]);
 
+// Options that take no value, so the token after one is a tool name. Any other option without `=` may take a value.
+const MISE_BOOLEAN_OPTIONS = new Set(["--yes", "-y", "--verbose"]);
+// A literal tool name: lowercase, with an optional version. Variables, expressions, and quoting never match.
+const MISE_LITERAL_TOOL = /^[a-z0-9][a-z0-9._:/-]*(?:@[a-z0-9][a-z0-9._+-]*)?$/u;
+// The two names mise gives Node.js, with or without a backend prefix such as core:.
+const NODE_TOOL_LEAVES = new Set(["node", "nodejs"]);
+
 /**
- * @param {readonly string[]} tokens
- * @returns {boolean} Whether the tokens name Node.js, or name nothing, which installs every pinned tool.
+ * @param {string} tool
+ * @returns {boolean} Whether a literal tool name, with any version removed, is a Node.js name.
  */
-function namesNode(tokens) {
-  return tokens.length === 0 || tokens.some((token) => token === "node" || token.startsWith("node@"));
+function isNodeTool(tool) {
+  const name = tool.split("@")[0] ?? "";
+  return NODE_TOOL_LEAVES.has(name.split(/[:/]/u).at(-1) ?? "");
 }
 
 /**
+ * Fails closed: the tool list installs Node.js unless it is non-empty, every entry is a literal tool name, and no entry
+ * names Node.js. An option whose value is not read counts as Node.js, because its value may be a tool name.
+ * @param {readonly string[]} tokens - The tokens after the mise subcommand, or the whitespace-split install_args.
+ * @returns {boolean} Whether the tool list can provision Node.js.
+ */
+function toolListNamesNode(tokens) {
+  const tools = [];
+  for (const token of tokens) {
+    if (token.startsWith("-")) {
+      if (!token.includes("=") && !MISE_BOOLEAN_OPTIONS.has(token)) {
+        return true;
+      }
+      continue;
+    }
+    tools.push(token);
+  }
+  return tools.length === 0 || tools.some((tool) => !MISE_LITERAL_TOOL.test(tool) || isNodeTool(tool));
+}
+
+/**
+ * The first install or use word after mise is the subcommand, so global options before it are skipped. A word that only
+ * looks like the subcommand, such as the one in `mise exec -- pnpm install`, is read the same way: it fails closed.
  * @param {readonly string[]} part
  * @returns {boolean} Whether a shell command is a mise install or use that provisions Node.js.
  */
 function miseProvisionsNode(part) {
-  if (part[0] !== "mise" || !MISE_PROVISIONING.has(part[1] ?? "")) {
+  if (part[0] !== "mise") {
     return false;
   }
-  return namesNode(part.slice(MISE_ARGUMENT_START).filter((token) => !token.startsWith("-")));
+  const index = part.findIndex((token) => MISE_PROVISIONING.has(token));
+  return index !== -1 && toolListNamesNode(part.slice(index + 1));
 }
 
 /**
@@ -948,7 +978,7 @@ function provisionsNode(step) {
   if (uses.startsWith("jdx/mise-action@")) {
     const args = mapping(step.with).install_args;
     const text = typeof args === "string" ? args : "";
-    return namesNode(text.split(/\s+/u).filter((token) => token !== ""));
+    return toolListNamesNode(text.split(/\s+/u).filter((token) => token !== ""));
   }
   return typeof step.run === "string" && shellCommands(step.run).some((part) => miseProvisionsNode(part));
 }
