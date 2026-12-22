@@ -130,6 +130,33 @@ function assertNodeProvisioning(runChecker) {
       workflowText(jobText("test", ["      - run: mise install node"], retireStep, installStep)),
       0,
     ],
+    [
+      "a mise upgrade that only dry-runs",
+      workflowText(jobText("test", ["      - run: mise upgrade -n"], installStep)),
+      0,
+    ],
+    [
+      "a mise install of pnpm, quietly",
+      workflowText(jobText("test", ["      - run: mise install -q pnpm"], installStep)),
+      0,
+    ],
+    [
+      "a mise upgrade that bumps pnpm",
+      workflowText(jobText("test", ["      - run: mise upgrade --bump pnpm"], installStep)),
+      0,
+    ],
+    [
+      "a mise exec after the retirement",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: mise exec -- pnpm run test"])),
+      0,
+    ],
+    [
+      "a mise bootstrap after the retirement",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, ["      - run: mise install-into node@22 /opt/node"])
+      ),
+      1,
+    ],
     ["the setup without retirement", workflowText(jobText("test", setupStep, installStep)), 1],
     [
       "a setup at the end of one job, retirement in the next",
@@ -912,6 +939,25 @@ function assertShellExecutionCases(writeWorkflow, fixture, env) {
     ["timeout --signal pnpm 60 echo install", 0],
     ["echo '{ pnpm install; }'", 0],
     ["echo 'timeout 60 pnpm install'", 0],
+    ["bash --version", 0],
+    ["zsh --version", 0],
+    ["sh --help", 0],
+    ["env bash --version", 0],
+    ["bash --version | head -1", 0],
+    ["bash -n < scripts/a.sh", 0],
+    ['git ls-files "*.sh" | xargs bash -n', 0],
+    ["corepack pnpm@12.0.0 install", 1],
+    ["corepack pnpm@latest install", 1],
+    ["corepack pn@12 install", 1],
+    ["corepack pnpm@12 install --no-frozen-lockfile", 1],
+    ["corepack pnpm@12.0.0 install --frozen-lockfile", 0],
+    ["pnpm --filter web exec pnpm install", 1],
+    ["pnpm -C web exec pnpm install", 1],
+    ["pnpm --filter web exec npm ci", 1],
+    ["pnpm -C web exec yarn install", 1],
+    ["(( mask = 1 << 4 ))\n      npm ci", 1],
+    ["((npm ci))", 1],
+    ["(( mask = 1 << 4 ))\n      pnpm install --frozen-lockfile", 0],
   ];
   const shellExecutionErrors = [];
   for (const [command, expected] of shellExecutionCases) {
@@ -1853,6 +1899,62 @@ await test("the toolchain checker accepts supported headings and rejects class f
       run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], { cwd: fixture, encoding: "utf8", env });
       assert.equal(run.status, 0, `${command}: ${run.stderr}`);
     }
+  } finally {
+    rmSync(fixture, { force: true, recursive: true });
+  }
+});
+
+await test("the checker reads a tracked tree whose path list exceeds one mebibyte", () => {
+  const ONE_MIB = 1_048_576;
+  const LARGE_TREE_FILES = 16_000;
+  const INDEX_DIGITS = 5;
+  const NAME_FILLER_LENGTH = 72;
+  const fixture = mkdtempSync(path.join(os.tmpdir(), "toolchain-large-"));
+  try {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+    Object.assign(env, {
+      GIT_CEILING_DIRECTORIES: path.dirname(fixture),
+      GIT_CONFIG_GLOBAL: os.devNull,
+      GIT_CONFIG_SYSTEM: os.devNull,
+    });
+    const files = [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".mise.toml",
+      "tsconfig.json",
+      "repo-config.yml",
+      ".oxlintrc.json",
+      "scripts/check-js-toolchain.mjs",
+    ];
+    for (const name of files) {
+      mkdirSync(path.dirname(path.join(fixture, name)), { recursive: true });
+      copyFileSync(path.join(root, name), path.join(fixture, name));
+    }
+    mkdirSync(path.join(fixture, "node_modules"));
+    symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
+    execFileSync("git", ["init", "--quiet", fixture], { env });
+    execFileSync("git", ["add", "--", ...files], { cwd: fixture, env });
+    const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], {
+      cwd: fixture,
+      encoding: "utf8",
+      env,
+      input: "",
+    }).trim();
+    const entries = Array.from(
+      { length: LARGE_TREE_FILES },
+      (_, index) =>
+        `100644 ${blob} 0\tfiller/${String(index).padStart(INDEX_DIGITS, "0")}-${"x".repeat(NAME_FILLER_LENGTH)}.txt\n`
+    ).join("");
+    execFileSync("git", ["update-index", "--index-info"], { cwd: fixture, env, input: entries });
+    const listed = execFileSync("git", ["ls-files", "-z"], { cwd: fixture, env, maxBuffer: ARCHIVE_BUFFER_BYTES });
+    assert.ok(listed.length > ONE_MIB, "the fixture must list more than one mebibyte of paths");
+    const run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], {
+      cwd: fixture,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(run.status, 0, run.stderr);
   } finally {
     rmSync(fixture, { force: true, recursive: true });
   }

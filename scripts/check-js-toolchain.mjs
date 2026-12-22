@@ -49,6 +49,8 @@ const COMPOSITE_DIR = /^\.github\/actions\/(?:.+\/)?action\.ya?ml$/u;
 const UNREADABLE_SHELL = "unreadable shell command string";
 const SHELL_NAMES = new Set(["sh", "bash", "dash", "zsh", "ksh"]);
 const MAX_COLUMNS = 120;
+// A large tree's path list outgrows the default 1 MiB child-process buffer.
+const TRACKED_LIST_BYTES = 134_217_728;
 // The line above a reason comment: a second comment line there means the reason runs past one line.
 const REASON_GAP = 2;
 
@@ -67,7 +69,7 @@ function fail(rule, message) {
  * @returns {string[]}
  */
 function tracked() {
-  const out = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+  const out = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: TRACKED_LIST_BYTES });
   return out.split("\0").filter((name) => name !== "");
 }
 
@@ -466,6 +468,14 @@ const MISE_BOOLEAN_OPTIONS = new Set([
   "--timings",
   "--no-timings",
   "--dry-run",
+  "-n",
+  "-b",
+  "--bump",
+  "-q",
+  "--quiet",
+  "--silent",
+  "--raw",
+  "--locked",
 ]);
 // Global options that take their value as the next word, so the subcommand comes after that word. Mise's help lists
 // -C, -E, and -j; --log-level and --output are hidden and take a value too.
@@ -704,6 +714,47 @@ function npxPrefixWidth(part) {
   return part[index] === undefined ? 0 : index;
 }
 
+// Pinned pnpm v12.29.0 CLI arities: revalidate with flag_relocation, config_overrides/tokens,
+// parse_boundary, and the install-family/global CLI arguments when the pnpm pin changes.
+const PNPM_VALUE_OPTIONS = new Set([
+  "--dir",
+  "--prefix",
+  "--filter",
+  "--filter-prod",
+  "--reporter",
+  "--loglevel",
+  "--env-file",
+  "--store-dir",
+  "--store",
+  "--state-dir",
+  "--npmrc-auth-file",
+  "--userconfig",
+  "--workspace-packages",
+  "--registry",
+  "--https-proxy",
+  "--http-proxy",
+  "--no-proxy",
+  "--test-pattern",
+  "--changed-files-ignore-pattern",
+  "--workspace-concurrency",
+  "--resume-from",
+  "--lockfile-dir",
+  "--cpu",
+  "--os",
+  "--libc",
+  "--merge-git-branch-lockfiles-branch-pattern",
+  "--network-concurrency",
+  "--fetch-timeout",
+  "--fetch-warn-timeout-ms",
+  "--fetch-min-speed-ki-bps",
+  "--user-agent",
+  "--pnpr-server",
+  "--node-linker",
+  "--allow-build",
+]);
+// The short pnpm options that take a value. pnpmShortOption reads -C and -F as valued; attached forms take no separate word.
+const PNPM_SHORT_VALUE_OPTIONS = new Set(["-C", "-F"]);
+
 /**
  * The pnpm exec, x, and dlx subcommands run the word after their own options as a command. Any other pnpm subcommand runs none.
  * @param {readonly string[]} part
@@ -712,7 +763,8 @@ function npxPrefixWidth(part) {
 function pnpmExecWidth(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-")) {
-    index += 1;
+    const option = part[index] ?? "";
+    index += PNPM_VALUE_OPTIONS.has(option) || PNPM_SHORT_VALUE_OPTIONS.has(option) ? PAIR : 1;
   }
   if (!PNPM_EXEC_SUBCOMMANDS.has(part[index] ?? "")) {
     return 0;
@@ -725,7 +777,8 @@ function pnpmExecWidth(part) {
 }
 
 /**
- * The corepack launcher runs its tool operand when that tool is a package manager; otherwise it runs none the checker reads.
+ * The corepack launcher runs its tool operand when that tool is a package manager, with or without a version; otherwise
+ * it runs none the checker reads.
  * @param {readonly string[]} part
  * @returns {number}
  */
@@ -734,7 +787,7 @@ function corepackWidth(part) {
   while ((part[index] ?? "").startsWith("-")) {
     index += 1;
   }
-  return COREPACK_TOOLS.has(executableName(part[index] ?? "")) ? index : 0;
+  return COREPACK_TOOLS.has(executableName(part[index] ?? "").split("@")[0] ?? "") ? index : 0;
 }
 
 /**
@@ -1219,11 +1272,52 @@ function readPipe(state) {
   return true;
 }
 
+// Characters an arithmetic command may hold. A quote, a substitution, a semicolon, or a newline is not arithmetic.
+const ARITHMETIC_CHAR = /^[\w \t+\-*/%<>=!&|^~?:,()]$/u;
+// Two words side by side are a command, not arithmetic, so a body with such a pair is read as shell.
+const COMMAND_WORDS = /\w[ \t]+\w/u;
+
+/**
+ * The index just past the `))` that closes an arithmetic command whose body starts at `from`, or -1 when the body is
+ * not arithmetic or never closes. Bash reads a `((` as a subshell when its body is not arithmetic, so such a body is
+ * read as shell and never skipped.
+ * @param {string} text
+ * @param {number} from
+ * @returns {number}
+ */
+function arithmeticEnd(text, from) {
+  let depth = 0;
+  for (let index = from; index < text.length; index += 1) {
+    const char = text.charAt(index);
+    if (char === ")" && depth === 0) {
+      const body = text.slice(from, index);
+      return text.charAt(index + 1) === ")" && !COMMAND_WORDS.test(body) ? index + PAIR : -1;
+    }
+    if (!ARITHMETIC_CHAR.test(char)) {
+      return -1;
+    }
+    if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+    }
+  }
+  return -1;
+}
+
 /**
  * @param {ScanState} state
  * @returns {boolean} Always true: a group opens a command.
  */
 function readOpenParen(state) {
+  if (state.word === null && state.text.charAt(state.index + 1) === "(") {
+    const end = arithmeticEnd(state.text, state.index + PAIR);
+    if (end !== -1) {
+      startSegment(state);
+      state.index = end;
+      return true;
+    }
+  }
   startSegment(state);
   state.depth += 1;
   state.index += 1;
@@ -1350,23 +1444,29 @@ const SHELL_VALUE_FLAGS = new Set(["-O", "+O", "--rcfile", "--init-file"]);
 
 /**
  * The command string that a shell runs with -c. Null means the shell reads its commands from standard input, which the
- * checker does not read. A script file is not read, so a shell that runs one yields no string.
+ * checker does not read. A script file is not read, so a shell that runs one yields no string. A version or help
+ * request, or a syntax-only check (-n), runs no command, so it yields no string either.
  * @param {readonly string[]} part
  * @returns {string | null | undefined}
  */
 function shellPayload(part) {
   let index = 1;
+  let noexec = false;
   while (index < part.length) {
     const token = part[index] ?? "";
     if (token === "--") {
       index += 1;
       break;
     }
+    if (token === "--version" || token === "--help") {
+      return;
+    }
     if (SHELL_VALUE_FLAGS.has(token)) {
       index += PAIR;
     } else if (/^-[A-Za-z]*c[A-Za-z]*$/u.test(token)) {
       return part[index + 1];
     } else if (/^[-+][A-Za-z]+$/u.test(token)) {
+      noexec ||= token.startsWith("-") && token.includes("n");
       index += token.endsWith("o") ? PAIR : 1;
     } else if (token.startsWith("--")) {
       index += 1;
@@ -1374,7 +1474,7 @@ function shellPayload(part) {
       break;
     }
   }
-  return index < part.length ? undefined : null;
+  return index < part.length || noexec ? undefined : null;
 }
 
 /**
@@ -1572,44 +1672,6 @@ function shellCommands(text, literal = false, depth = 0) {
   return parts;
 }
 
-// Pinned pnpm v12.29.0 CLI arities: revalidate with flag_relocation, config_overrides/tokens,
-// parse_boundary, and the install-family/global CLI arguments when the pnpm pin changes.
-const PNPM_VALUE_OPTIONS = new Set([
-  "--dir",
-  "--prefix",
-  "--filter",
-  "--filter-prod",
-  "--reporter",
-  "--loglevel",
-  "--env-file",
-  "--store-dir",
-  "--store",
-  "--state-dir",
-  "--npmrc-auth-file",
-  "--userconfig",
-  "--workspace-packages",
-  "--registry",
-  "--https-proxy",
-  "--http-proxy",
-  "--no-proxy",
-  "--test-pattern",
-  "--changed-files-ignore-pattern",
-  "--workspace-concurrency",
-  "--resume-from",
-  "--lockfile-dir",
-  "--cpu",
-  "--os",
-  "--libc",
-  "--merge-git-branch-lockfiles-branch-pattern",
-  "--network-concurrency",
-  "--fetch-timeout",
-  "--fetch-warn-timeout-ms",
-  "--fetch-min-speed-ki-bps",
-  "--user-agent",
-  "--pnpr-server",
-  "--node-linker",
-  "--allow-build",
-]);
 const PNPM_BOOLEAN_OPTIONS = new Set([
   "--prod",
   "--dev",
@@ -2037,7 +2099,7 @@ function canonicalFrozenInstall(text, depth = 0) {
     const payload = shellPayload(values);
     return typeof payload === "string" && canonicalFrozenInstall(payload, depth + 1);
   }
-  return PNPM_COMMANDS.has(name) && pnpmFrozenInstall([name, ...values.slice(1)]);
+  return PNPM_COMMANDS.has(name.split("@")[0] ?? "") && pnpmFrozenInstall([name, ...values.slice(1)]);
 }
 
 /**
@@ -2099,7 +2161,8 @@ const RETIREMENT_SKIP_KEYS = ["if", "continue-on-error", "working-directory"];
 const INSTALL_OFFSET = 2;
 // The mise commands that install, select, or upgrade a tool; a bare one provisions every pinned tool.
 const MISE_PROVISIONING = new Set(["install", "i", "use", "u", "upgrade", "up"]);
-// The mise commands that install the tools they name, or every pinned tool when they name none.
+// The mise commands that provision the tools they name, or every pinned tool when they name none. Each one is install,
+// so none is exempt after a retirement.
 const MISE_BOOTSTRAP = new Set(["bootstrap", "bs", "install-into"]);
 
 /**
@@ -2130,13 +2193,13 @@ function miseProvisioning(part) {
   const subcommand = part[index] ?? "";
   const tokens = part.slice(index + 1);
   if (MISE_PROVISIONING.has(subcommand)) {
-    return !tokens.includes("--dry-run") && toolListNamesNode(tokens) ? "install" : "";
+    return !tokens.includes("--dry-run") && !tokens.includes("-n") && toolListNamesNode(tokens) ? "install" : "";
   }
   if (MISE_EXEC.has(subcommand)) {
     const separator = tokens.indexOf("--");
     return toolListNamesNode(separator === -1 ? tokens : tokens.slice(0, separator)) ? "exec" : "";
   }
-  return MISE_BOOTSTRAP.has(subcommand) && toolListNamesNode(tokens) ? "exec" : "";
+  return MISE_BOOTSTRAP.has(subcommand) && toolListNamesNode(tokens) ? "install" : "";
 }
 
 /**
