@@ -21,7 +21,7 @@ const ARCHIVE_BUFFER_BYTES = 134_217_728;
 const SHA256_HEX_LENGTH = 64;
 const root = path.resolve(import.meta.dirname, "..");
 
-test("the managed CI Node retirement handles npm, recovery, and untrusted paths", () => {
+await test("the managed CI Node retirement handles npm, recovery, and untrusted paths", () => {
   const result = spawnSync("python3", ["-I", "-B", "scripts/test-ci-node-npm.py"], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
