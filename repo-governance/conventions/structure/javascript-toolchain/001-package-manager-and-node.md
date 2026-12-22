@@ -41,22 +41,20 @@ seven days old and clear of known CVEs.
 Violated when: the key is absent or lower, a younger version installs without a recorded waiver, or a toolchain pin
 fails the advisory check.
 
-**4.** CI installs dependencies with `pnpm install --frozen-lockfile`.
+**4.** CI installs dependencies with `pnpm install --frozen-lockfile`, and each job that provisions the selected
+mise-managed Node image retires that image's bundled `npm` and `npx` launchers and package tree first, keeping Node and
+pnpm.
 
-Reason: a CI install that updates the lockfile tests versions no one reviewed.
+Reason: the bundled npm and npx are not in the project's pnpm lockfile, so the `js-audit` gate (`pnpm audit`) does not
+cover their dependency tree.
 
-After provisioning the selected mise-managed Node image and before installing dependencies, CI retires its bundled `npm`
-and `npx` launchers and package tree. Validate the managed image and launchers before removal, preserve Node and pnpm,
-and fail the job if retirement or verification fails. This applies to the selected image on the runner.
+Followed when: every CI install runs that command, and its job runs the retirement step directly after provisioning the
+image and directly before the install, with no `if:` or `continue-on-error:` key on the retirement step, so a failed
+retirement or verification fails the job and the image holds no bundled `npm` or `npx`.
 
-Reason: removing the retired package manager also removes its dependency tree, which the project's pnpm audit does not
-cover.
-
-Followed when: every CI install step runs that command, and the selected managed Node image has no bundled `npm` or
-`npx` launchers or package tree.
-
-Violated when: a CI install step omits `--frozen-lockfile`, runs `npm`, `yarn`, or a bare `pnpm install`, or leaves
-bundled `npm` or `npx` in the selected managed Node image.
+Violated when: a CI install omits `--frozen-lockfile`, runs `npm`, `yarn`, or a bare `pnpm install`, is not directly
+preceded by the retirement step, the retirement step carries an `if:` or `continue-on-error:` key, or bundled `npm` or
+`npx` remains in the selected managed Node image.
 
 **5.** The pull-request gate runs `pnpm audit --audit-level=low`, and its exit code decides the gate.
 
