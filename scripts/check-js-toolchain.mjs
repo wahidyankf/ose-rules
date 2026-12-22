@@ -917,6 +917,10 @@ const PNPM_INSTALL_COMMANDS = new Set(["install", "i", "install-test", "it"]);
 
 // Options that take no value, so the token after one is a tool name. Any other option without `=` may take a value.
 const MISE_BOOLEAN_OPTIONS = new Set(["--yes", "-y", "--verbose"]);
+// Global options that take their value as the next word, so the subcommand comes after that word.
+const MISE_VALUE_OPTIONS = new Set(["-C", "--cd", "-E", "--env", "-j", "--jobs"]);
+// A global option in that set spans two words: the option and its value.
+const MISE_VALUE_OPTION_WIDTH = 2;
 // A literal tool name: lowercase, with an optional version. Variables, expressions, and quoting never match.
 const MISE_LITERAL_TOOL = /^[a-z0-9][a-z0-9._:/-]*(?:@[a-z0-9][a-z0-9._+-]*)?$/u;
 // The two names mise gives Node.js, with or without a backend prefix such as core:.
@@ -952,8 +956,9 @@ function toolListNamesNode(tokens) {
 }
 
 /**
- * The first install or use word after mise is the subcommand, so global options before it are skipped. A word that only
- * looks like the subcommand, such as the one in `mise exec -- pnpm install`, is read the same way: it fails closed.
+ * The subcommand is the first word after mise that is not a global option. A global option in MISE_VALUE_OPTIONS takes
+ * the next word as its value. A word later in the command, such as the one in `mise exec -- pnpm install`, belongs to
+ * another command and is not read.
  * @param {readonly string[]} part
  * @returns {boolean} Whether a shell command is a mise install or use that provisions Node.js.
  */
@@ -961,8 +966,11 @@ function miseProvisionsNode(part) {
   if (part[0] !== "mise") {
     return false;
   }
-  const index = part.findIndex((token) => MISE_PROVISIONING.has(token));
-  return index !== -1 && toolListNamesNode(part.slice(index + 1));
+  let index = 1;
+  while (part[index]?.startsWith("-")) {
+    index += MISE_VALUE_OPTIONS.has(part[index] ?? "") ? MISE_VALUE_OPTION_WIDTH : 1;
+  }
+  return MISE_PROVISIONING.has(part[index] ?? "") && toolListNamesNode(part.slice(index + 1));
 }
 
 /**

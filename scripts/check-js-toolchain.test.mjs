@@ -285,6 +285,38 @@ function assertNodeProvisioning(runChecker) {
       0,
     ],
     ["a mise use of a pinned pnpm", workflowText(jobText("test", ["      - run: mise use pnpm@9"], installStep)), 0],
+    [
+      "a mise exec of a pnpm install after a retired job",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise exec -- pnpm install --frozen-lockfile",
+        ])
+      ),
+      0,
+    ],
+    [
+      "a mise exec of a pnpm exec install after a retired job",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise exec -- pnpm exec playwright install --with-deps chromium",
+        ])
+      ),
+      0,
+    ],
+    [
+      "a mise run of a task named install after a retired job",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: mise run install"])),
+      0,
+    ],
+    [
+      "a mise exec after a global option taking a value",
+      workflowText(
+        jobText("test", setupStep, retireStep, installStep, [
+          "      - run: mise -j 4 exec -- pnpm install --frozen-lockfile",
+        ])
+      ),
+      0,
+    ],
   ];
   assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", nodeCases), []);
   /** @type {[string, string, number][]} */
