@@ -905,6 +905,107 @@ function checkNodeInput(inputs, name) {
   }
 }
 
+// The retirement step of rule 4 runs the repository's script as its only command.
+const RETIREMENT_RUN = 'python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"';
+// Keys that skip a step or run it elsewhere, so the retirement step carries none of them.
+const RETIREMENT_SKIP_KEYS = ["if", "continue-on-error", "working-directory"];
+// Arguments of a mise command start after the program and the command; the frozen install is two steps after setup.
+const MISE_ARGUMENT_START = 2;
+const INSTALL_OFFSET = 2;
+// The mise commands that install or select a tool; a bare install provisions every pinned tool.
+const MISE_PROVISIONING = new Set(["install", "i", "use", "u"]);
+const PNPM_INSTALL_COMMANDS = new Set(["install", "i", "install-test", "it"]);
+
+/**
+ * @param {readonly string[]} tokens
+ * @returns {boolean} Whether the tokens name Node.js, or name nothing, which installs every pinned tool.
+ */
+function namesNode(tokens) {
+  return tokens.length === 0 || tokens.some((token) => token === "node" || token.startsWith("node@"));
+}
+
+/**
+ * @param {readonly string[]} part
+ * @returns {boolean} Whether a shell command is a mise install or use that provisions Node.js.
+ */
+function miseProvisionsNode(part) {
+  if (part[0] !== "mise" || !MISE_PROVISIONING.has(part[1] ?? "")) {
+    return false;
+  }
+  return namesNode(part.slice(MISE_ARGUMENT_START).filter((token) => !token.startsWith("-")));
+}
+
+/**
+ * @param {Readonly<Record<string, unknown>>} step
+ * @returns {boolean} Whether a parsed step provisions Node.js: setup-node, a mise action whose install arguments name
+ * Node.js or name nothing, or a shell command that runs mise to install or use it.
+ */
+function provisionsNode(step) {
+  const uses = typeof step.uses === "string" ? step.uses.toLowerCase() : "";
+  if (uses.startsWith("actions/setup-node@")) {
+    return true;
+  }
+  if (uses.startsWith("jdx/mise-action@")) {
+    const args = mapping(step.with).install_args;
+    const text = typeof args === "string" ? args : "";
+    return namesNode(text.split(/\s+/u).filter((token) => token !== ""));
+  }
+  return typeof step.run === "string" && shellCommands(step.run).some((part) => miseProvisionsNode(part));
+}
+
+/**
+ * @param {Readonly<Record<string, unknown>>} step
+ * @returns {boolean}
+ */
+function isRetirementStep(step) {
+  return typeof step.run === "string" && step.run.trim() === RETIREMENT_RUN;
+}
+
+/**
+ * @param {string[]} part
+ * @returns {boolean} Whether a shell command is a pnpm install that names the frozen lockfile and is not unfrozen.
+ */
+function frozenPnpmInstall(part) {
+  return (
+    ["pnpm", "pn"].includes(part[0] ?? "") &&
+    part.includes("--frozen-lockfile") &&
+    part.some((token) => PNPM_INSTALL_COMMANDS.has(token)) &&
+    !pnpmUnfrozenInstall(part)
+  );
+}
+
+/**
+ * @param {Readonly<Record<string, unknown>>} step
+ * @returns {boolean} Whether a parsed step runs a frozen pnpm install.
+ */
+function isFrozenInstallStep(step) {
+  return typeof step.run === "string" && shellCommands(step.run).some((part) => frozenPnpmInstall(part));
+}
+
+/**
+ * Each job or composite action that provisions Node.js runs the retirement step directly after the provisioning step,
+ * and the frozen pnpm install directly after that, all within the same step list.
+ * @param {string} where
+ * @param {readonly Readonly<Record<string, unknown>>[]} steps
+ */
+function checkNodeProvisioning(where, steps) {
+  for (const [index, step] of steps.entries()) {
+    if (!provisionsNode(step)) {
+      continue;
+    }
+    const retirement = steps[index + 1];
+    const install = steps[index + INSTALL_OFFSET];
+    if (retirement === undefined || !isRetirementStep(retirement)) {
+      fail("4", `${where} provisions Node.js without the npm and npx retirement step directly after it`);
+    } else if (RETIREMENT_SKIP_KEYS.some((key) => Object.hasOwn(retirement, key))) {
+      fail("4", `${where} gives the retirement step an if:, continue-on-error:, or working-directory: key`);
+    }
+    if (install === undefined || !isFrozenInstallStep(install)) {
+      fail("4", `${where} does not run pnpm install --frozen-lockfile directly after the retirement step`);
+    }
+  }
+}
+
 /**
  * @param {readonly string[]} files
  */
@@ -921,15 +1022,17 @@ function checkWorkflows(files) {
     const workflow = mapping(document);
     const jobs = mapping(workflow.jobs);
     const entries = name.startsWith(".github/actions/")
-      ? [mapping(workflow.runs)]
-      : Object.values(jobs).map((job) => mapping(job));
-    for (const entry of entries) {
-      checkNodeInput(entry.with, name);
-      if (!Array.isArray(entry.steps)) {
+      ? [{ job: mapping(workflow.runs), where: name }]
+      : Object.entries(jobs).map(([jobName, job]) => ({ job: mapping(job), where: `${name} job ${jobName}` }));
+    for (const { job, where } of entries) {
+      checkNodeInput(job.with, name);
+      if (!Array.isArray(job.steps)) {
         continue;
       }
-      for (const item of Object.values(entry.steps)) {
-        const step = mapping(item);
+      /** @type {Readonly<Record<string, unknown>>[]} */
+      const steps = job.steps.map((item) => mapping(item));
+      checkNodeProvisioning(where, steps);
+      for (const step of steps) {
         if (typeof step.run === "string") {
           checkInstallCommand(step.run, name);
         }
