@@ -665,6 +665,10 @@ function shellCommandFlag(part) {
  * @returns {string | null | undefined}
  */
 function shellPayload(part, rawPart) {
+  // Eval joins its operands and runs them as shell text, which the checker does not read.
+  if (part[0] === "eval") {
+    return null;
+  }
   if (!SHELL_NAMES.has(part[0] ?? "")) {
     return;
   }
@@ -1137,7 +1141,9 @@ const LAUNCHERS = new Set([
   "bun",
   "bunx",
   "corepack",
+  "doas",
   "exec",
+  "ionice",
   "mise",
   "nice",
   "nohup",
@@ -1146,6 +1152,9 @@ const LAUNCHERS = new Set([
   "pn",
   "pnpm",
   "pnpx",
+  "setsid",
+  "stdbuf",
+  "watch",
   "xargs",
   "yarn",
   "yarnpkg",

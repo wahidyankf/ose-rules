@@ -461,6 +461,8 @@ function assertNodeProvisioning(runChecker) {
       ),
       0,
     ],
+    ["an eval of a pnpm install", workflowText(jobText("test", ['      - run: eval "pnpm install"'])), 1],
+    ["an unfrozen install behind ionice", workflowText(jobText("test", ["      - run: ionice -c3 pnpm install"])), 1],
   ];
   assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", hardenedCases), []);
   const sharedSetup = ["    - uses: jdx/mise-action@1234", "      with:", "        install_args: node pnpm"];
