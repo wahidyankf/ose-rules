@@ -41,6 +41,14 @@ const refused = [
   ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
   ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["metadata: unquoted parameter in an exclude-from value", "git ls-files --exclude-from=$EXCLUDE_FILE"],
+  ["metadata: glob in an exclude-from value", "git ls-files --exclude-from=sec*/key"],
+  ["metadata: tilde in an exclude-from value", "git status --exclude-from=~/x"],
+  ["metadata: brace expansion in a pathspec", "git ls-files .{secrets,x}/key"],
+  ["metadata: expansion glued to the subcommand", "git status$SUFFIX --exclude-from=secrets/key"],
+  ["metadata: double-quoted parameter in an exclude-from value", 'git ls-files --exclude-from="$EXCLUDE_FILE"'],
+  ["metadata: double-quoted command substitution", 'git ls-files "$(printf x)"'],
+  ["metadata: chained command with an unquoted parameter", "git status; echo $X"],
   ["protected name through a symlink in the checkout", "cat notes/link"],
 ];
 
@@ -70,6 +78,8 @@ test("refuses a long-s spelling of a protected directory name", () => {
 });
 
 const allowed = [
+  ["metadata: single-quoted parameter stays literal", "git ls-files -- '$HOME'"],
+  ["text that only mentions git metadata inside quotes", "echo 'git ls-files $X'"],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],

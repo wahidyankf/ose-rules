@@ -144,6 +144,12 @@ const FILE_READING_OPTIONS = ["exclude-from", "exclude-per-directory", "pathspec
 /** A git metadata command whose arguments are plain words and flags, with no quote, expansion, or redirection. */
 const METADATA_COMMAND =
   /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)(?=[ \t]|$)(?<argumentsText>(?:[ \t]+[-\w.,:/+@=]+)*)[ \t]*$/u;
+/** A git metadata command by its head, so an expansion glued to its subcommand word still counts as one. */
+const METADATA_HEAD = /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)/u;
+/** Characters a shell expands when they are not quoted. */
+const METADATA_EXPANSION_CHARACTERS = new Set(["$", "`", "*", "?", "[", "]", "{", "}", "!", "^", "#"]);
+/** Characters that end one shell word, so a tilde after them starts a home directory expansion. */
+const SHELL_WORD_END = /[\s;&|()<>]/u;
 /**
  * The spellings of one candidate that a normalising filesystem may treat as the same name.
  * @param {string} candidate
@@ -204,6 +210,50 @@ function matchesAny(patterns, text) {
 function isMetadataCommand(command) {
   const metadata = METADATA_COMMAND.exec(metadataLine(command));
   return metadata !== null && metadataArgumentsAreSafe(metadata.groups?.argumentsText ?? "");
+}
+/**
+ * True when a shell command has an expansion that is not single-quoted: a parameter, a substitution, a glob, a brace,
+ * or a leading tilde. Single quotes are literal, and a double-quoted parameter or substitution still expands.
+ * @param {string} command
+ * @returns {boolean}
+ */
+function hasExpansion(command) {
+  /** @type {"'" | '"' | undefined} */
+  let quote;
+  let previous = " ";
+  for (let index = 0; index < command.length; index++) {
+    const char = command[index] ?? "";
+    if (quote === "'") {
+      if (char === "'") {
+        quote = undefined;
+      }
+    } else if (char === "\\") {
+      index++;
+    } else if (quote === '"') {
+      if (char === '"') {
+        quote = undefined;
+      } else if (char === "$" || char === "`") {
+        return true;
+      }
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (METADATA_EXPANSION_CHARACTERS.has(char)) {
+      return true;
+    } else if (char === "~" && (SHELL_WORD_END.test(previous) || previous === "=" || previous === ":")) {
+      return true;
+    }
+    previous = char;
+  }
+  return false;
+}
+/**
+ * True when a git metadata command has an unquoted or double-quoted expansion anywhere in it, so a file-reading option
+ * could be named only at run time.
+ * @param {string} command
+ * @returns {boolean}
+ */
+function metadataCarriesExpansion(command) {
+  return METADATA_HEAD.test(metadataLine(command)) && hasExpansion(command);
 }
 /**
  * Decides whether one invocation touches a protected path. The result is a refusal, or nothing when it may run.
@@ -282,6 +332,9 @@ export function decide(payload, policy, root, effectKind = "dereference") {
     }
     // Metadata reveals filenames only. Chaining, redirection, substitution, quoting, or a file-reading option ends
     // this carve-out, so every argument is a plain word the shell cannot rewrite.
+    if (metadataCarriesExpansion(command)) {
+      return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
+    }
     if (isMetadataCommand(command)) {
       return;
     }
