@@ -191,14 +191,21 @@ function namesFileReadingOption(token) {
   }
   return word.startsWith("-") && word.slice(1).includes("X");
 }
+/** A program word that runs git: the bare name, or a path that ends in /git. */
+const GIT_PROGRAM_WORD = /^(?:.*\/)?git$/u;
+/** The git subcommands that the metadata rules cover. */
+const METADATA_SUBCOMMAND_WORD = /^(?:check-ignore|ls-files|status)$/u;
 /**
- * The text of a shell line up to its first separator that is neither quoted nor escaped.
+ * The segments of a shell line: the text between separators that are neither quoted nor escaped.
  * @param {string} line
- * @returns {string}
+ * @returns {string[]}
  */
-function segmentOf(line) {
+function segmentsOf(line) {
+  /** @type {string[]} */
+  const segments = [];
   /** @type {"'" | '"' | undefined} */
   let quote;
+  let start = 0;
   for (let index = 0; index < line.length; index++) {
     const char = line[index] ?? "";
     if (quote === "'") {
@@ -214,10 +221,40 @@ function segmentOf(line) {
     } else if (char === "'" || char === '"') {
       quote = char;
     } else if (SEGMENT_END.test(char)) {
-      return line.slice(0, index);
+      segments.push(line.slice(start, index));
+      start = index + 1;
     }
   }
-  return line;
+  segments.push(line.slice(start));
+  return segments;
+}
+/**
+ * True when one segment runs a git metadata subcommand after its git program word, and names a file-reading option
+ * among the words after git. A git global option such as -C before the subcommand does not hide it.
+ * @param {string} segment
+ * @returns {boolean}
+ */
+function segmentNamesFileOption(segment) {
+  const words = segment
+    .split(/[ \t]+/u)
+    .map((token) => token.replaceAll(/["'\\]/gu, ""))
+    .filter(Boolean);
+  const gitAt = words.findIndex((word) => GIT_PROGRAM_WORD.test(word));
+  if (gitAt === -1) {
+    return false;
+  }
+  const after = words.slice(gitAt + 1);
+  return (
+    after.some((word) => METADATA_SUBCOMMAND_WORD.test(word)) && after.some((word) => namesFileReadingOption(word))
+  );
+}
+/**
+ * True when any segment of a shell line is a git metadata command that names a file-reading option.
+ * @param {string} line
+ * @returns {boolean}
+ */
+function segmentsNameFileOption(line) {
+  return segmentsOf(line).some((segment) => segmentNamesFileOption(segment));
 }
 /**
  * True when a list of compiled globs matches any spelling of one candidate path.
@@ -264,22 +301,22 @@ function hasExpansion(command) {
   return false;
 }
 /**
- * Reads the git metadata segment of one shell command. A file-reading option or an expansion in that segment is refused
- * outright. A whole plain metadata command gets the carve-out, which reveals filenames only. Anything else, including
- * a git command inside a compound line, goes to the reference scan, and quoted or escaped words are allowed because they
- * are unquoted before the option check.
+ * Reads the git metadata rules of one shell command. A file-reading option named by any git metadata segment is refused
+ * outright, attached values included. An expansion in a git metadata command's own first segment is refused too. A
+ * whole plain metadata command gets the carve-out, which reveals filenames only. Anything else goes to the reference
+ * scan, and quoted or escaped words are unquoted before the option check.
  * @param {string} command
  * @returns {Dict | "allow" | undefined}
  */
 function metadataDecision(command) {
   const line = metadataLine(command);
+  if (segmentsNameFileOption(line)) {
+    return deny("Repository secret policy refuses a file-reading option in a git metadata command; tool refused.");
+  }
   if (!GIT_HEAD.test(line)) {
     return;
   }
-  const segment = segmentOf(line);
-  if (segment.split(/[ \t]+/u).some((token) => namesFileReadingOption(token))) {
-    return deny("Repository secret policy refuses a file-reading option in a git metadata command; tool refused.");
-  }
+  const segment = segmentsOf(line)[0] ?? line;
   if (hasExpansion(segment)) {
     return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
   }
