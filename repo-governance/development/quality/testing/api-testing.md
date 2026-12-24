@@ -75,5 +75,6 @@ the result. Never record a secret, a session, or real personal data;
 A successful request never authorizes bypassing, skipping, or weakening a failed automated check. The two are
 independent obligations, and each can fail on its own.
 
-A plan whose work affects an API lists the direct request as a delivery item, so it is scheduled rather than remembered.
-The adopter enforces the mechanical part, a changed operation with no contract assertion, in its own gate or CI.
+A plan whose work affects an API lists the direct request as a delivery checkpoint, so it is scheduled rather than
+remembered. The adopter enforces the mechanical part, a changed operation with no contract assertion, in its own gate or
+CI.

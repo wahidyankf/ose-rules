@@ -190,27 +190,22 @@
     {
       "id": "skill/plan-creating-project-plans",
       "path": ".agents/skills/plan-creating-project-plans/SKILL.md",
-      "digest": "6817794448c7e2b8f90117029725dddb8788d88e6dc6241a5d0cb0a0230ef6b6"
-    },
-    {
-      "id": "skill/plan-grooming-idea-briefs",
-      "path": ".agents/skills/plan-grooming-idea-briefs/SKILL.md",
-      "digest": "0254b1e46aab5461ce3c637472ae6210c950df780ef3d325458126423bfbb2f5"
+      "digest": "5f205c3c59473235692dfe998afee3b1b84c353a9d280336cdfcffc90c3c5937"
     },
     {
       "id": "skill/plan-validating-quality",
       "path": ".agents/skills/plan-validating-quality/SKILL.md",
-      "digest": "16a9d779fdfecd21a38362d0b83565d5f906fe77f37f1bd73bfd2734bd1bc41a"
+      "digest": "a1216880e4541085ab8feee38e825c7327a6579a3a74793c0811f4cab2a85218"
     },
     {
       "id": "skill/plan-verifying-execution",
       "path": ".agents/skills/plan-verifying-execution/SKILL.md",
-      "digest": "e41f3e342aab62833ead4d12cb60bc2adbc7b4126857dc28930a2a0a8d28c4c5"
+      "digest": "a4c9632cc9ce376774d8ee9b0fa532cffc7f28454cafb9270f66247868dd2766"
     },
     {
       "id": "skill/plan-writing-gherkin-criteria",
       "path": ".agents/skills/plan-writing-gherkin-criteria/SKILL.md",
-      "digest": "104c13f8ca1d7ea78a90022765d4a039c19cb06504016a7aebb574da0fe5c36f"
+      "digest": "d18c3fc8a0367a8f7ac4ede4cf0fa5a815f6caeb5ae0bc2f200842f3c1a87b86"
     },
     {
       "id": "skill/practicing-trunk-based-development",
@@ -470,27 +465,27 @@
     {
       "id": "agent/plan-checker",
       "path": "agents/plan-checker.md",
-      "digest": "b121e1822b7bb4273573c74ec46813eb88ec008aacbde5729318d95586a900de"
+      "digest": "e1f67c25afa54f130d317c9ab7a256577c567ca8b3dbdf68205de266f66b2620"
     },
     {
       "id": "agent/plan-execution-checker",
       "path": "agents/plan-execution-checker.md",
-      "digest": "95a32638acc8932283910fac68bda9ad07c0cf7c9fbaf1698890e57c004549fc"
+      "digest": "3487ef02551602e4cdda6502a6741085d69418c150cfeb6baa2369be40313121"
     },
     {
       "id": "agent/plan-fixer",
       "path": "agents/plan-fixer.md",
-      "digest": "0dd49455f6b2b8db648ddd91fa8d1c86fb625cbfb62efd07f1d5401acc3469ef"
+      "digest": "7ccd51021bd7f85f0a9685da3c0c7a0d003a9b917c915d4d5f0f805120e5bc4f"
     },
     {
       "id": "agent/plan-leg-executor",
       "path": "agents/plan-leg-executor.md",
-      "digest": "ac48100b93f320e2841d8e99f186c2c87b0d9379d0645312873dcf0684957a0c"
+      "digest": "193b67cd02ec8dd0ade2d754f8328fd8b5791cfef6530e75a78ab8bac3016bd2"
     },
     {
       "id": "agent/plan-maker",
       "path": "agents/plan-maker.md",
-      "digest": "80b389040d54797d17c614ed88efd9a20f18b289a6752aaaa037ff24ac3cbaa8"
+      "digest": "e07404f6f61df7731730dcdcdec3616e1f219d06a5b345b1c98f71830d178dba"
     },
     {
       "id": "agent/pr-review-checker",
@@ -645,7 +640,7 @@
     {
       "id": "agent/swe-orchestrator",
       "path": "agents/swe-orchestrator.md",
-      "digest": "e1bc6ab02219e2d3a014f63f16ffca1c9fa3f1b2a636b8624afb50722885add0"
+      "digest": "b053c8f3e3c876432ed9e313b09d7696722c02d4a937384e1e068b543cf87378"
     },
     {
       "id": "agent/swe-releaser",

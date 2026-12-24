@@ -62,8 +62,7 @@ is the one harness that needs a generated route.
   review
 - [managing-file-operations](managing-file-operations/SKILL.md) — renaming, moving, and deleting documents safely
 - [modeling-threats](modeling-threats/SKILL.md) — naming a design's assets, trust boundaries, entry points, and threats
-- [plan-creating-project-plans](plan-creating-project-plans/SKILL.md) — authoring a formal plan's six documents
-- [plan-grooming-idea-briefs](plan-grooming-idea-briefs/SKILL.md) — promoting, keeping, or retiring an idea brief
+- [plan-creating-project-plans](plan-creating-project-plans/SKILL.md) — authoring a Project Plan's pages
 - [plan-validating-quality](plan-validating-quality/SKILL.md) — judging whether a plan draft is executable
 - [plan-verifying-execution](plan-verifying-execution/SKILL.md) — checking delivered work against its plan
 - [plan-writing-gherkin-criteria](plan-writing-gherkin-criteria/SKILL.md) — acceptance scenarios that can actually fail

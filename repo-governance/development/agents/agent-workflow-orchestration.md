@@ -27,8 +27,8 @@ fix costs attention and clarifies nothing.
 
 The exemption never extends to the live task list. [Task Tracking](task-tracking.md) governs when that list opens and
 how it is kept, for every task whatever its size. The written plan is working state for the session, distinct from a
-plan under the [Plans Convention](../../conventions/structure/plans.md), which this standard neither requires nor
-replaces.
+plan under the [Project Plan Convention](../../conventions/structure/plans.md). Work another session may resume uses the
+local plan file of [Planning Tiers](../../conventions/structure/plans/001-planning-tiers-and-local-plans.md).
 
 Planning comes first because an agent that acts before stating its steps discovers the dependencies between them by
 breaking them.

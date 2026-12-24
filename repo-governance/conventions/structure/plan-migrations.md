@@ -13,10 +13,10 @@ Data rarely disappears during the obvious part of a change. It disappears in the
 copy deleted a day early, the consumer nobody listed, the record the converter skipped. This convention settles, while
 the plan is still being written, how every source survives and how the change is reversed if it does not.
 
-It extends the [Plans Convention](plans.md). It applies whenever a plan relocates, duplicates, normalizes, replaces, or
-retires something another part of the system reads: persisted or runtime data, a schema, an API or wire format,
-configuration, a dependency, or the layout and content of the repository. The breadth is intended. Renaming a directory
-that other documents link to breaks those readers as surely as dropping a database column.
+It extends the [Project Plan Convention](plans.md). It applies whenever a plan relocates, duplicates, normalizes,
+replaces, or retires something another part of the system reads: persisted or runtime data, a schema, an API or wire
+format, configuration, a dependency, or the layout and content of the repository. The breadth is intended. Renaming a
+directory that other documents link to breaks those readers as surely as dropping a database column.
 
 ## Modules
 
@@ -25,18 +25,19 @@ that other documents link to breaks those readers as surely as dropping a databa
 
 ## Where It Lives
 
-With a single-file technical shape, `tech-docs.md` describes today's state and the intended state in separate sections,
-and carries the precise before-and-after shapes. With the directory shape, when the transition flow and the data
-contracts are read by different people, each may get its own companion, for example `tech-docs/NNN-migration-design.md`
-and `tech-docs/NNN-data-contracts.md`. A plan with nothing to migrate adds neither.
+With a single TRD page, that page describes today's state and the intended state in separate sections, and carries the
+precise before-and-after shapes. With supporting pages, when the transition flow and the data contracts are read by
+different people, each may get its own, for example `NNN - Migration design` and `NNN - Data contracts`. A plan with
+nothing to migrate adds neither.
 
 ## The Delivery Claim
 
-`delivery.md` shows, for every source in the inventory, one of three outcomes: left untouched, copied and then
+The Delivery page shows, for every source in the inventory, one of three outcomes: left untouched, copied and then
 confirmed, or reported safely so the step can be retried.
 
 The plan does not say that nothing was lost until every reader, writer, source format, owner, and fallback touched by
-the change has been accounted for. The one left out is the one that breaks after archival, when no one is looking.
+the change has been accounted for. The one left out is the one that breaks after the plan closes, when no one is
+looking.
 
 ## Principles
 

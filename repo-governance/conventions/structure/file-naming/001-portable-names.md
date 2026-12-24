@@ -44,6 +44,6 @@ These are mechanical, and an adopter enforces them in its own pull-request name 
 admits the exceptions stated alongside these rules:
 
 - tool-fixed names such as `README.md` and `SKILL.md`, per [File Naming](../file-naming.md);
-- a dated form that a convention fixes for its own kind of folder, such as an archived plan's folder, per
+- a dated form that a convention fixes for its own kind of folder, such as a dated record's, per
   [Dates and a Single Numbering System](002-dates-and-single-numbering.md); and
 - source files that follow their toolchain, per [Source Files](003-source-files.md).

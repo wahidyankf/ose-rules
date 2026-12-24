@@ -1,6 +1,6 @@
 ---
 description: |-
-  Guides judging whether a plan draft is complete, clear, and executable, beyond what structural validation can mechanically check.
+  Guides judging whether a plan draft is complete, clear, and executable, beyond the presence of its parts.
 name: plan-validating-quality
 ---
 

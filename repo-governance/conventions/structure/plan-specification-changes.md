@@ -11,22 +11,22 @@ when_to_use: >-
 A plan that changes what a system does states, before implementation, exactly which specifications change and how.
 Specification work discovered mid-execution is rushed, done by whoever notices, and usually only for files that broke.
 
-This convention adds to the [Plans Convention](plans.md). It applies when a plan changes observable behaviour, a command
-or configuration surface, an exit code, an interface, architecture, or an executable specification.
+This convention adds to the [Project Plan Convention](plans.md). It applies when a plan changes observable behaviour, a
+command or configuration surface, an exit code, an interface, architecture, or an executable specification.
 
 ## Where It Lives
 
-In the single-file shape, a section of `tech-docs.md` holds the planned specification work. In the directory shape, it
-may be its own companion, such as `tech-docs/NNN-specification-changes.md`, when it serves a distinct reader. Every
-planned path also appears in the plan's [File Impact](plans/013-file-impact.md) tree, with the labels defined there.
+With a single TRD page, a section of that page holds the planned specification work. With supporting pages, it may be
+its own, titled `NNN - Specification changes`, when it serves a distinct reader. Every planned path also appears in the
+plan's [File Impact](plans/013-file-impact.md) tree, with the labels defined there.
 
 ## What Becomes a Durable Contract
 
-Acceptance criteria in `prd.md` accept the plan; they are not an instruction to copy every scenario into the
-repository's specifications.
+Acceptance criteria on the PRD accept the plan; they are not an instruction to copy every scenario into the repository's
+specifications.
 
 Before listing files, state which outcomes become durable specifications and which stay plan-only. Each plan-only
-outcome records why and names the verifying `delivery.md` item. Each durable outcome names its target specification. A
+outcome records why and names the verifying Delivery checkpoint. Each durable outcome names its target specification. A
 plan adding no durable scenario says so rather than leaving it open.
 
 ## The Delta, File by File
@@ -80,11 +80,10 @@ and changing one cost a consumer differently; the plan states which it does.
 The proposal stays in the plan. The repository's specifications remain the as-built description, updated during
 execution once the implemented result is settled.
 
-The implementation phase that changes the behaviour carries an `[AI]` item naming the canonical specification path and
-the affected elements. Its outcome is synchronized as-built content, and its proof is the repository's specification
-gates.
+The implementation step that changes the behaviour carries a checkpoint naming the canonical specification path and the
+affected elements. Its outcome is synchronized as-built content, and its proof is the repository's specification gates.
 
-Never defer every specification update to one documentation item at the end; that is how a model and the code it
+Never defer every specification update to one documentation checkpoint at the end; that is how a model and the code it
 describes come apart.
 
 ## Principles

@@ -17,7 +17,7 @@ principle or a convention. When a workflow starts explaining how to decide well,
 
 | Group          | Covers                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `plan/`        | the plan lifecycle, from idea to archived plan                                                                                          |
+| `plan/`        | the plan lifecycle, from request to Done plan                                                                                           |
 | `adoption/`    | comparing a repository with this catalog, and adopting from it                                                                          |
 | `quality/`     | reviews that judge finished work against stated criteria, and bounded, advisory quality gates with the propagation that writes for each |
 | `maintenance/` | keeping a repository clean, current, and releasable, and grooming its rules                                                             |

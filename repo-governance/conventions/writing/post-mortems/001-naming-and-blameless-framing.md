@@ -33,10 +33,8 @@ YYYY-MM-DD-<system>-<short-failure>.md
 | `2025-03-14-Billing-API.md`                            | capitals, and no failure                                     |
 
 The date leads because post-mortems are read chronologically, so the directory listing is itself a timeline, and because
-the incident date, unlike the writing date, never changes. The single hyphen after it is deliberate: a double underscore
-joins a completed plan's date to its slug — see
-[Lifecycle and Folders](../../structure/plans/001-lifecycle-and-folders.md) — and borrowing it makes two kinds of record
-look alike.
+the incident date, unlike the writing date, never changes. The single hyphen after it is deliberate: one separator style
+keeps every dated name sorting and reading the same way.
 
 ## Blameless
 

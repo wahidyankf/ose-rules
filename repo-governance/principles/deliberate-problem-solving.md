@@ -48,14 +48,13 @@ convention; [Decision Gates](../development/agents/planning-capabilities/003-dec
 
 ## Where It Is Already Load-Bearing
 
-| Applied in                                                                          | As                                                                           |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Decision Gates](../development/agents/planning-capabilities/003-decision-gates.md) | inspect first, then offer exclusive choices with exactly one recommendation  |
-| [Grill Me](../../.agents/skills/grill-me/SKILL.md)                                  | a material choice is resolved openly, not settled by whoever writes first    |
-| [Planning](../workflows/plan/plan-planning.md)                                      | no plan document is written until every material branch is resolved          |
-| [Adopt Artifact](../workflows/adoption/adopt-artifact.md)                           | ambiguous resolution stops, and a contradiction is reported, never absorbed  |
-| [Assess Alignment](../workflows/adoption/assess-alignment.md)                       | the target's own instructions are read before anything is compared           |
-| [Backlog Grooming](../workflows/plan/plan-backlog-grooming.md)                      | each plan is re-read against the current repository, because assumptions age |
+| Applied in                                                                          | As                                                                          |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Decision Gates](../development/agents/planning-capabilities/003-decision-gates.md) | inspect first, then offer exclusive choices with exactly one recommendation |
+| [Grill Me](../../.agents/skills/grill-me/SKILL.md)                                  | a material choice is resolved openly, not settled by whoever writes first   |
+| [Planning](../workflows/plan/plan-planning.md)                                      | no plan page is written until every material branch is resolved             |
+| [Adopt Artifact](../workflows/adoption/adopt-artifact.md)                           | ambiguous resolution stops, and a contradiction is reported, never absorbed |
+| [Assess Alignment](../workflows/adoption/assess-alignment.md)                       | the target's own instructions are read before anything is compared          |
 
 ## Proportion
 

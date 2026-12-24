@@ -54,9 +54,9 @@ why.
 
 ## Frozen Archives Are Excluded
 
-Content kept as a historical record, such as completed plans and archived documents, is excluded from both tools. Its
-links rot legitimately as the files they named are renamed or removed, and linting it raises findings that block current
-work without improving anything.
+Content kept as a historical record, such as archived documents, is excluded from both tools. Its links rot legitimately
+as the files they named are renamed or removed, and linting it raises findings that block current work without improving
+anything.
 
 The exclusion is declared in each tool's ignore configuration, and the two lists agree. Dependencies, build output, and
 generated reports are excluded because nobody authors them. Everything else is checked without exception.

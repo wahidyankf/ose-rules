@@ -62,8 +62,8 @@ deliberately, once unmodified for an age the adopter states.
 
 ## Other Rules Win Where They Apply
 
-Evidence a plan keeps belongs in its `evidence/` folder under [Evidence Files](plans/016-evidence-files.md), not in a
-scratch directory. This convention covers everything else.
+Evidence a plan keeps belongs on the plan itself, per [Evidence Files](plans/016-evidence-files.md), not in a scratch
+directory. This convention covers everything else.
 
 ## What an Adopter Decides
 

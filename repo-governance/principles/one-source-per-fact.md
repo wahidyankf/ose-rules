@@ -31,7 +31,7 @@ forgotten.
 | [Harness Adapters](../development/agents/harness-adapters.md)                             | an adapter holds no authored body, and is never read to learn about the artifact |
 | [Gate Entries](../conventions/structure/repository-configuration/002-gate-entries.md)     | hooks dispatch the ordered registry rather than transcribing it                  |
 | [Capability Forms](../development/agents/capability-forms.md)                             | two artifacts carrying the same instructions fail review                         |
-| [Lifecycle and Folders](../conventions/structure/plans/001-lifecycle-and-folders.md)      | a slug in two lifecycle roots is a failure, not a merge to resolve               |
+| [Identifier and Status](../conventions/structure/plans/006-identifier-and-status.md)      | a plan has one status line, never a second copy to reconcile                     |
 | [Knowledge Capture](../conventions/structure/plans/008-knowledge-capture-and-archival.md) | a learning is promoted to exactly one owner, not copied into three               |
 
 ## A Link Is Not a Weaker Copy

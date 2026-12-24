@@ -1,50 +1,56 @@
 ---
 name: plan-creating-project-plans
 description: >-
-  Guides authoring the six documents of a formal plan so each answers its own question and the checklist is genuinely
+  Guides authoring the pages of a Project Plan so each answers its own question and the checkpoints are genuinely
   executable.
 when_to_use: >-
-  Use when writing a formal plan, after its pre-write decision gate has resolved the material branches.
-compatibility: Requires read access to every repository the plan will touch.
+  Use when writing a Project Plan the owner asked for, after its pre-write decision gate has resolved the material
+  branches.
+compatibility: Requires read access to every repository the plan will touch, and write access to the plan wiki.
 ---
 
 # Creating Project Plans
 
-The structural rules — six documents, one technical shape, ordered companions — belong to the plan convention. This is
-about writing ones worth executing. A bug-fix plan is one document whose sections take these roles; the plans
-convention's Bug-Fix Plan module says what makes each useful.
+The structural rules (the main page, its child pages, numbered supporting pages, and the delivery shape) belong to the
+[Project Plan Convention](../../../repo-governance/conventions/structure/plans.md). This is about writing ones worth
+executing. A bug-fix plan is one page whose sections take these roles; the convention's Bug-Fix Plan module says what
+makes each useful.
 
-## Each Document Answers Its Own Question
+Write one only when the owner asks. Smaller work runs in plan mode or a local plan file, per
+[Planning Tiers](../../../repo-governance/conventions/structure/plans/001-planning-tiers-and-local-plans.md), and you do
+not suggest a plan.
 
-Each of the six documents answers one question, and a document that answers another's is the commonest defect.
+## Each Page Answers Its Own Question
+
+Each page answers one question, and a page that answers another's is the commonest defect.
 
 The rest of this section is in
-[Each Document Answers Its Own Question](references/document-questions.md#each-document-answers-its-own-question); read
-it in full before acting.
+[Each Page Answers Its Own Question](references/document-questions.md#each-page-answers-its-own-question); read it in
+full before acting.
 
-## Write `delivery.md` Last
+## Write the Delivery Page Last
 
 It depends on everything else. Written first, it becomes a checklist for a plan that does not exist yet, and the rest of
 the plan is then reverse-engineered to justify it.
 
-## Order the Checklist by Dependency
+## Order Steps by Dependency
 
-Sequence in the file is not dependency. Express phases and items as the dependency graph
-[Dependency Graph and Recovery](../../../repo-governance/conventions/structure/plans/014-dependency-graph-and-recovery.md)
-defines, with a Parallelization Model section, so independent nodes can run concurrently. Declare inter-plan
-dependencies as [Plan-Order Graph](../../../repo-governance/conventions/structure/plans/020-plan-order-graph.md)
-defines, so the live-plan index can order this plan.
+Sequence on the page is not dependency. Shape the work as phases, waves, and steps, give each step its `Depends on` line
+and worktree, and draw the one execution DAG, per
+[Execution Graph and Worktrees](../../../repo-governance/conventions/structure/plans/015-execution-graph-and-worktrees.md),
+so independent steps can run concurrently. Declare inter-plan dependencies on the main page's `Depends-on` line, per
+[Dependency Graph and Recovery](../../../repo-governance/conventions/structure/plans/014-dependency-graph-and-recovery.md).
 
 ## Granularity Is the Hard Part
 
-An item should be small enough that failing it is informative. "Implement the validator" fails as a unit; the person
-resuming learns nothing about where it stopped.
+A step holds a few checkpoints, and a checkpoint should be small enough that failing it is informative. "Implement the
+validator" fails as a unit; the person resuming learns nothing about where it stopped.
 
 Two tests:
 
-- **Independently verifiable.** Finishing it leaves something observable — a file, an output, a passing check. If not,
-  it is a thought rather than an item.
-- **Self-contained proof.** If proving it requires finishing the next item, the split is in the wrong place.
+- **Independently verifiable.** Passing it leaves something observable: a file, an output, a passing check. If not, it
+  is a thought rather than a checkpoint.
+- **Self-contained proof.** If proving it requires finishing the next checkpoint, the split is in the wrong place.
 
 ## Write for a Cold Executor
 
@@ -55,8 +61,8 @@ That reader is also, usually, you — later, having forgotten more than seems po
 
 ## Acceptance Criteria Must Be Falsifiable
 
-Every criterion carries a stable identifier and states a condition that could fail. "The system is reliable" cannot
-fail. "Restarting mid-write leaves no partial file" can.
+Every criterion has its own `#### AC-NN: <title>` heading on the PRD and states a condition that could fail. "The system
+is reliable" cannot fail. "Restarting mid-write leaves no partial file" can.
 
 Criteria that cannot fail are the ones that get marked complete without anyone checking, because there is nothing to
 check.
@@ -72,10 +78,11 @@ too late: an invented path reads like a real one.
 Compare both the intended behaviour and the file-impact tree with the repository's rules; changing what a gate,
 validator, or hook accepts changes a rule. Each such change adds the
 [Rules Propagation](../../../repo-governance/workflows/quality/rules-propagation.md) outcome to the delivery unit making
-it, as concrete items per repository and action. One item reading "propagate the rules" can never be ticked honestly.
+it, as concrete checkpoints per repository and action. One checkpoint reading "propagate the rules" can never be ticked
+honestly.
 
 A delivery unit that changes what a README, documentation page, or specification describes also carries a
-[Docs Propagation](../../../repo-governance/workflows/quality/docs-propagation.md) item,
+[Docs Propagation](../../../repo-governance/workflows/quality/docs-propagation.md) checkpoint,
 [landing](../../../repo-governance/conventions/structure/plans/009-portability.md#what-landed-means) together with that
 change.
 
@@ -88,15 +95,15 @@ Judgement sharpens the alternatives: inventory the components and tokens already
 comparable products handle the task, so alternatives are informed; and judge each candidate on the smallest device class
 it must serve first, since a layout that only works wide cannot be the selected alternative.
 
-## Code Items Show the Test Failing First
+## Behaviour Changes Show the Test Failing First
 
-Items shipping executable behaviour follow the test-first grammar recorded under
+Steps shipping executable behaviour follow the test-first grammar recorded under
 [Phase Boundaries and Delivery Choices](../../../repo-governance/conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md).
 Use
 [Focused Runs and Regression Gates](../../../repo-governance/development/quality/testing/test-driven-development/001-cycle-and-evidence.md#focused-runs-and-regression-gates)
 to name the minimal runner selection, positive executed-case evidence, and separate full phase/pre-pull-request gates.
-Under the split cycle, red, green, and refactor are separate items naming test path, command, and expected result,
+Under the split cycle, red, green, and refactor are separate checkpoints naming test path, command, and expected result,
 repeated per behaviour. Under batched delivery, group the RED and GREEN runs per batch per
 [Batched Cycles](../../../repo-governance/development/quality/testing/test-driven-development/001-cycle-and-evidence/002-batched-cycles-in-planned-delivery.md).
-Under either choice the item names the test before the production path, as
+Under either choice the checkpoint names the test before the production path, as
 [Test-Driven Development](../../../repo-governance/development/quality/testing/test-driven-development.md) requires.

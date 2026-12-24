@@ -40,7 +40,7 @@ that restates the change title three ways has answered nothing.
 
 In the change description, such as the pull request body. That is where the decision is made and reviewed, and version
 history keeps it against the merged change, reachable from any line through the history. A source comment drifts from
-the code beside it, and a plan is archived when its work ends.
+the code beside it, and a plan is closed when its work ends.
 
 An adopter puts the section in its change template so the prompt appears on every change. The section is removed only
 when the change adds no code in scope.

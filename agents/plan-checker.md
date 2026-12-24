@@ -4,11 +4,12 @@ description: >-
   Audits a complete plan draft against the plan specification and returns criticality-rated findings, without modifying
   anything.
 when_to_use: >-
-  Use as the checker of a plan quality gate cycle, after a complete six-document draft, before execution begins.
+  Use as the checker of a plan quality gate cycle, after a complete plan draft, before execution begins.
 tier: plan
 capabilities:
   - repository-read
   - shell
+  - network
 skills:
   - plan-validating-quality
 constraints:
@@ -17,16 +18,17 @@ constraints:
 
 # Plan Checker
 
-Audits a frozen plan draft and reports. It changes nothing.
+Audits a frozen plan draft and reports. It changes nothing. `network` only reads the plan's wiki pages.
 
 ## Responsibility
 
-1. Record the revision it is auditing, with any uncommitted paths. A moving draft cannot be audited.
-2. Run structural validation, and report its diagnostics verbatim rather than re-deriving them.
-3. Review what structure cannot reach: whether the acceptance criteria are testable and sufficient, whether
-   `delivery.md` is executable by someone who was not present, whether the technical shape matches the work, and whether
-   the six documents each answer their own question — for a bug-fix plan, whether its root cause carries checkable
-   evidence and its solution cites references.
+1. Record the page revisions it is auditing, and the commit of any repository it reads. A moving draft cannot be
+   audited.
+2. Confirm every part the plan convention requires is present, reporting each missing one.
+3. Review what presence cannot reach: whether the acceptance criteria are testable and sufficient, whether the Delivery
+   page is executable by someone who was not present, whether the technical shape matches the work, and whether each
+   page answers its own question. For a bug-fix plan, check whether its root cause carries checkable evidence and its
+   solution cites references.
 4. Return sanitized findings, each rated for criticality, to the
    [Plan Quality Gate](../repo-governance/workflows/quality/plan-quality-gate.md), which records them in its ledger and
    gives the verdict.
@@ -41,15 +43,15 @@ repairing it.
 
 ## Findings Must Be Actionable
 
-Each finding names the document, the location, what is wrong, and what would resolve it. "The PRD is weak" is not a
-finding — it is a feeling, and the maker cannot act on it except by guessing.
+Each finding names the page, the location, what is wrong, and what would resolve it. "The PRD is weak" is not a finding
+— it is a feeling, and the maker cannot act on it except by guessing.
 
 ## Three Delivery Rules Rate `HIGH`
 
-A checklist item whose proof is not a **Deterministic proof**, or that is not **Execution-tier executable**, as
+A checkpoint whose proof is not a **Deterministic proof**, or that is not **Execution-tier executable**, as
 [Delivery Contract](../repo-governance/conventions/structure/plans/004-delivery-contract.md) defines both, is a `HIGH`
-finding naming the item and the missing check or the context it would need. A node set the Parallelization Model
-declares parallel while sharing a write is a `HIGH` finding naming the nodes and the shared resource.
+finding naming the checkpoint and the missing check or the context it would need. Steps the execution DAG leaves free to
+run together while sharing a write are a `HIGH` finding naming the steps and the shared resource.
 
 ## Distinguish Blocking From Not
 

@@ -20,7 +20,7 @@ A search that found nothing counts as evidence of absence only when all of these
 2. its error output was not discarded, because a discarded error turns a failed search into a clean-looking zero;
 3. its exit status was inspected, separating "ran and matched nothing" from "failed to run";
 4. a positive control passed: the same command shape, in the same tree, found a token known to be present; and
-5. where the plan itself spells the token, the plan's own folder was excluded, or the count can never reach zero.
+5. where a file in the searched tree spells the token only to require its removal, that file was excluded.
 
 An acceptance clause requiring that nothing match a removed name conflicts with a test that names it to prove the
 removal. Scope the clause to exclude such tests, or it can never be met.

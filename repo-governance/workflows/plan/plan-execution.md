@@ -1,97 +1,77 @@
 ---
 name: plan-execution
 description: >-
-  Executes a plan's delivery checklist, recording results.
+  Executes a Project Plan from its Delivery page, or a local plan file, in dependency order, checkpoint by checkpoint
+  with proof, up to the degree of parallelism, one writer per repository.
 when_to_use: >-
-  Use when a plan's checklist is ready, verdict or not.
+  Use when a Project Plan is Ready or In progress with a complete Delivery page, or when a local plan file is to be
+  executed.
 ---
 
 # Execution
 
 ## Entry
 
-A plan in `plans/in-progress/`, checklist ready. Verdicts advisory: `FAIL`/`BLOCKED` open rows keep their owners.
-Execution never runs the gate; missing verdicts are recorded as `plan-quality-gate: not run (manual-only)`, never a
-stop. For a bug-fix plan, an adopted Upstream Tool Defects standard stays available on request.
+Input: `plan` (`string`, required), a PP id or a local plan file `local-tmp/plan-<slug>.md`; `parallelism` (`number`,
+optional, default the PP's, else `3`). No plan file is written in any tracked path.
 
-A queued plan reaches `plans/in-progress/` only by its own promotion: one pull request (or permitted direct commit)
-moving only it to `origin/main`, updating its
-[Plan-Order Graph](../../conventions/structure/plans/020-plan-order-graph.md) node, before Phase 0. Worktree from that
-fresh trunk; the promotion branch dies at merge.
+A PP is `Status: Ready`, moved to `In progress` by one status-line update before the first step, or already
+`In progress`. Every PP on its `Depends-on` line is `Done`, or the run stops at the unmet one. Its gate verdict is
+advisory: execution never runs the gate. A local plan has no status; it runs once its file is complete.
 
-Inputs: `plan` (directory, required); `max-worktrees-per-plan-repo` (default `1`); `max-active-worktrees` (default `1`).
-Only the caller raises a cap.
-
-Mirror the run ledger from the [Temporary Files](../../conventions/structure/temporary-files.md) scratch into one
-per-run Issue. Before worktree work, prove from lease, branches, open PRs no other run holds the plan. A stale lease
-yields only to an explicit caller override naming it.
-
-Resolve declared dependencies under the [Plan-Order Graph](../../conventions/structure/plans/020-plan-order-graph.md):
-each satisfied, else stop and name the unmet; silence is none. On disagreement reconcile the diagram first; mid-run
-change via reviewed merged PR is authoritative — adapt it.
+Page revisions are checked per [Revisions](../../conventions/structure/plans/012-revisions.md). Before worktree work,
+prove from the lease, branches, and open pull requests that no other run holds the plan.
 
 ## Sequence
 
-1. **Read the plan before the checklist.** `delivery.md` is executable, not self-explanatory; the other five hold why.
-2. **Confirm the checkout** — copy, branch or worktree, mode — and enter it synced per
-   [Integration Path](../../development/workflow/integration-path.md); each unit reuses the plan's one worktree where
-   used. Confirm access per
-   [Access](../../conventions/structure/plans/010-authorization-and-execution-record.md#access-before-execution): every
-   scope the plan needs, least privilege, infra secrets only for infra scope; missing access stops the run.
-3. **Mirror the checklist, disk first.** Each start or resume rebuilds tasks from `delivery.md`: one per unchecked
-   checkbox, in dependency order, none without one. Untick and rerun items missing their change; dormant recoveries stay
-   inactive until triggered.
-4. **Work ready items under the worktree lock.** Dispatch dependency-terminal items: one `in_progress` per worktree,
-   every compute node through one guard per
-   [Resource-Aware Development](../../development/workflow/resource-aware-development.md). A deferred guard queues —
-   retry it, never bypass, never abandon. Failures block only downstream. Record external blockers and unblockers. Hand
-   `[HUMAN]` items over unperformed, prepared. Revise `delivery.md` before reordering; material changes re-pass the
-   quality gate. Code-shipping items use batched cycles per
-   [Phase Boundaries](../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md).
-5. **Resolve each item atomically.** Tick, record, move on — one step, in order, only with outcome and proof held; note
-   product, change, surprise. No end-of-session batch ticks.
-6. **Pass each phase gate before the next** per
-   [Phase Boundaries](../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md): run each check as
-   written, repair in phase; fix every failure, pre-existing included.
-7. **Land each delivery unit** via the Integration Path when
-   [landed](../../conventions/structure/plans/009-portability.md#what-landed-means); gates re-run on refresh.
-   Independent units land in any order.
-8. **Route discoveries** to `learnings.md` (or a bug-fix plan's Learnings) as they arise; add a task only for a planned
-   outcome.
-9. **Run [Execution Check](plan-execution-check.md)** once substantive items are terminal; only its verdict permits
-   archival; cleanup may pend.
-10. **Archive and finish delivery** per
-    [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md): mark dormant
-    recoveries dated `Not triggered`; archive and land, retaining worktree and branches. Run
-    [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md), recording proof outside `plans/done/`. The task
-    stays open until cleanup verifies per
-    [Dependency Recovery](../../conventions/structure/plans/014-dependency-graph-and-recovery.md).
+1. **Read the plan before the steps:** the Delivery page's rules and DAG, or the local file's Goal, Entry criteria,
+   Invariants, and Exit criteria. The TRD and PRD hold the content.
+2. **Confirm each step's checkout,** synced per [Integration Path](../../development/workflow/integration-path.md), and
+   prove the access it needs per
+   [Access](../../conventions/structure/plans/010-authorization-and-execution-record.md#access-before-execution);
+   missing access stops the run.
+3. **Mirror the unticked checkpoints.** Each start or resume builds one task per unticked checkpoint, in order, per
+   [Task Tracking](../../development/agents/task-tracking.md).
+4. **Run ready steps up to the degree of parallelism.** A step is ready when its entry criteria hold, including its
+   `Depends on` steps being done. Pass its checkpoints in order, proving each; verify its invariants; check its exit
+   criteria. Behaviour changes record the failing test first, per
+   [Phase Boundaries](../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md). Code and
+   declarative-configuration work goes to the fitting `swe-*` agent, per
+   [SWE Delegation](../../development/agents/swe-delegation.md).
+5. **Keep writers apart:** never two writers in one repository or on one PP at once. Every compute node runs under
+   [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred guard queues,
+   never bypassed.
+6. **Record each checkpoint as it passes:** tick it with its result and proof, one checkpoint per write, then read it
+   back. For a PP, write the Delivery page; for a local plan, save the file. No batch ticks.
+7. **Route discoveries** to the main page's Learnings, or the local file's Notes, as they arise.
+8. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Fix every failure, pre-existing
+   included. A change to the plan's order or criteria is written on the page and in its Execution Record first.
+9. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
+   its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
+10. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run
+    [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md) and record its proof. Keep worktrees and branches
+    until it verifies.
+
+## Stop and Resume
+
+The run stops for the owner only in the cases
+[Executor Authority](../../development/agents/planning-capabilities/004-executor-authority.md) lists. Security
+conventions, leak review, waiting periods, and branch protection are never loosened to avoid a stop. A failing step is
+otherwise retried within its rollback. On resume, read the page or file top to bottom: ticked checkpoints are done,
+unticked ones become tasks, and a stale task list is rebuilt.
 
 ## Goal and Termination
 
-One end state; `pass` is the only success:
-
-- **`pass`**: all items terminal, check permits archival, delivery landed and verified, plan in `plans/done/`,
-  worktree/branches gone, learnings routed or discarded.
-- **`handed-off`**: `[AI]` work ready, only a `[HUMAN]` merge or decision remains. No archive or cleanup; resume to
-  `pass` after confirmation.
-- **`partial`**: findings remain or work unexecuted. Plan stays in `plans/in-progress/` with its location; blockers and
-  unblockers only.
-- **`fail`**: a technical error blocks completion; plan and work location stay for diagnosis.
-
-## Exit
-
-Only the Execution Check permits archival and `pass`. Cleanup may pend in `plans/done/`; task completion awaits proof
-per [Dependency Recovery](../../conventions/structure/plans/014-dependency-graph-and-recovery.md).
+`pass` is the only success: every checkpoint terminal, invariants held, exit criteria passing, work landed, cleanup
+verified, and for a PP a permitting Execution Check. `partial`: open work stays with its blockers. `fail`: a technical
+error blocks.
 
 ## Status Cadence
 
-Milestones carry ordinary progress. Independently send a user-visible five-line heartbeat every **20 minutes** —
-weighted progress, steps left, blockers, decisions, next `[HUMAN]` timing — plus phase boundaries and terminal states.
-Weights from `delivery.md`, else `1` each. A queued node is reported, never a stop. At each heartbeat, clear owned
-subagents and processes of stuck work: `in_progress` with no progress since the last heartbeat and no guard or error
-reason is stuck — list it under blockers, nudge once, escalate if stuck again next.
+Send a user-visible five-line heartbeat every **20 minutes**: progress, steps left, blockers, decisions, next step. A
+queued node is reported, never a stop. At each heartbeat, clear owned subagents and processes of stuck work.
 
 ## Pause Safety
 
-Execution may pause anytime. Record checkout, last gate, next item, consumed budget; resume whole.
+Execution may pause anytime. Record each step's checkout, last gate, and next checkpoint in the page or file, and keep
+the paused step's worktree.

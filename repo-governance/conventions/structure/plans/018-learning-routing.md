@@ -8,6 +8,8 @@ when_to_use: >-
 
 # Learning Routing
 
+[Back to Project Plan Convention](../plans.md)
+
 [Knowledge Capture and Archival](008-knowledge-capture-and-archival.md) decides where a learning goes. This module adds
 two things it leaves open: what happens to a learning whose resolution is a code change, and how soon a routed learning
 actually lands.
@@ -16,16 +18,15 @@ actually lands.
 
 Promotion to the code-comment owner records context a reader needs at one line, and changes nothing the code does. A
 learning whose resolution changes what code does — a fix, a refactor, a new capability — is work, not knowledge. Under
-Follow-Ups it becomes an idea brief, deduplicated against existing briefs, unless the owner-confirmation choice below
-reports it instead. Either way, it never lands in the plan that found it.
+Follow-Ups it becomes a follow-up report, deduplicated against existing ones. It never lands in the plan that found it.
 
 Landing it there widens a scope that was reviewed and [authorized](010-authorization-and-execution-record.md) without
 it, and its proof rides on a checklist that never planned for it. The change deserves the same review as any other work,
-and a brief is how it gets one.
+and a report to its owner is how it gets one.
 
 The carve-out is narrow. A defect that stops the current plan from meeting its own acceptance criteria is not a
 learning. Fixing it is ordinary execution, recorded in the Execution Record and, where the plan changes, as a revised
-item.
+checkpoint.
 
 Tests need a selection of their own. Routing every test change out of the plan is the stricter reading; this convention
 selects a narrower one. A test covering behaviour this plan delivered may land with the plan, because it pins down what
@@ -35,19 +36,13 @@ rule.
 ## When a Routed Learning Lands: an Adopter Decision
 
 A small governance or documentation promotion may land in the plan's own change, while its context is fresh; larger new
-work leaves as a follow-up.
-
-Each choice below is made once, in the repository's own plan rules. Whatever is chosen, every entry still reaches one
-owner or a reasoned discard before archival, and work never lands in the plan that found it.
-
-| Decision                     | Options                                                                        | Trade-off                                                                                                                                                                                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a brief marked ready to plan | wait for the next grooming pass, or allow the owner to request a plan now      | waiting keeps the ideas root the single queue; an immediate request lets an urgent follow-up skip a grooming cycle, and still needs the owner's explicit request                                                                                                                       |
-| who files a brief            | the executor files it during triage, or the planning owner confirms each first | executor filing loses nothing, but the ideas root fills with briefs the owner never wanted; owner confirmation keeps that root deliberate, and a follow-up the owner does not confirm is reported to that owner, with the handoff evidence recorded in its entry as its terminal state |
+work leaves as a follow-up. The repository records once, in its own plan rules, whether a small promotion lands in the
+plan's own change or separately. Whatever it records, every entry still reaches one owner or a reasoned discard before
+the plan closes, work never lands in the plan that found it, and no follow-up becomes a PP without the owner's request.
 
 An adopter enforces the behaviour-change rule in its own execution check, which fails a plan whose own change alters
-what code does because of a `learnings.md` entry. A test or comment that records behaviour the plan delivered is not
-such a change.
+what code does because of a Learnings entry. A test or comment that records behaviour the plan delivered is not such a
+change.
 
 ## Principles
 

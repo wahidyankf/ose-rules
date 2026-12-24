@@ -1,81 +1,85 @@
 ---
 description: >-
-  Defines what a delivery checklist item must contain, how executors are labelled, and what state a plan carries so a
-  cold executor can resume.
+  Defines the Delivery page: phases and steps with entry criteria, invariants, and exit criteria; waves that only group
+  steps; a few checkpoints per step; agents doing every checkpoint; and what a cold executor needs to resume.
 when_to_use: >-
-  Use when writing or reviewing delivery.md, or when deciding whether an item may be assigned to a human.
+  Use when writing or reviewing a Delivery page or a local plan file, or when deciding whether a checkpoint may wait for
+  a person.
 ---
 
 # Delivery Contract
 
-`delivery.md` is the executable part of a plan. Everything else describes intent; this is the part someone works
+[Back to Project Plan Convention](../plans.md)
+
+The Delivery page is the executable part of a plan. Everything else describes intent; this is the part someone works
 through.
 
-## One Checkbox, One Action
+## Phases, Waves, and Steps
 
-A checklist item represents exactly one independently verifiable action, and it names:
+- A **phase** reaches one outcome. It states **Entry criteria**, **Invariants**, and **Exit criteria**, each a tickable
+  box.
+- A **wave** only groups the steps of one phase that do not depend on each other. It carries no criteria. Steps in one
+  wave may run in parallel, but never two writers in one repository.
+- A **step** is one delivery unit, numbered `Phase.Wave.Step`, such as `2.1.3`. It states its own Entry criteria,
+  Invariants, and Exit criteria, its `Depends on` steps, its worktree or checkout, and its **Checkpoints**.
 
-- the **paths** it touches;
-- the **command** that performs it, where one exists;
-- its **executor** label;
-- the **proof** that shows it is done, under the rules below; and
-- the **acceptance criteria** it satisfies, by stable identifier.
+A step starts when its entry criteria hold, including its `Depends on` steps being done. A phase gate checks its own
+phase and never blocks a later phase as a whole. The diagram of the steps follows
+[Execution Graph and Worktrees](015-execution-graph-and-worktrees.md).
 
-"Independently verifiable" is the test. If finishing an item leaves no observable difference — no file, no output, no
-passing check — it is not an item; it is a thought. If proving it requires first finishing the next item, the split is
-in the wrong place.
+## Criteria
 
-Items are granular. An item that takes a long session is hiding several items, and hiding them means the first failure
-inside it has no checkbox to fail against.
+Entry criteria say what must hold before the work starts. Invariants say what must stay true throughout; those common to
+every step are written once at the top of the page. Exit criteria are the pass or fail checks that say a phase or step
+is done, naming the acceptance criteria they prove. A step is done when its checkpoints are ticked with proof, its
+invariants hold, and its exit criteria pass.
+
+## Checkpoints
+
+A step's checkpoints are the milestones it passes, in order, typically three to six. Each names what must be true once
+it is passed, and its proof. A checkpoint is not one box per command: the executor derives the actions from the TRD.
+Safety orderings, such as backing up before a delete, stay as checkpoints or invariants.
 
 ## Deterministic and Executable
 
-**Deterministic proof.** Every checklist item's proof is a deterministic check: a command with its expected exit status
-or output, or a file whose presence or content a command tests. "Holds on read", "looks right", and "satisfy review" are
-not proofs.
+**Deterministic proof.** Every checkpoint's proof is a command with its expected exit status or output, or a file whose
+presence or content a command tests. "Holds on read", "looks right", and "satisfy review" are not proofs. A
+behaviour-changing checkpoint records its test failing for the expected reason before it records it passing.
 
-**Execution-tier executable.** An agent at the `execution` tier can carry out every item from the plan's own documents,
-without consulting other context or making a policy choice. An item labelled `[HUMAN]` for one of the four reasons below
-is the only exception.
+**Execution-tier executable.** An agent at the `execution` tier can pass every checkpoint from the plan's own pages,
+without other context or a policy choice.
 
-A plan item is a goal an executor works toward, and only a check that passes or fails the same way for everyone can say
-the goal is met.
+## Agents Do Every Checkpoint
 
-## Executor Labels and AI-First Ownership
+An agent does every checkpoint, and a checkpoint carries no executor label. Where a person's approval might otherwise be
+asked, the plan names a safety step instead:
 
-Every item carries `[AI]` or `[HUMAN]`. The default is `[AI]`.
+- **Archive before delete:** tag or copy the object, delete it, and record why.
+- **Save, apply, read back, restore on failure:** for settings and protection rules.
+- **Check mode, backup, and rollback:** for hosts and deployments.
+- **An independent reviewer agent:** where a review is needed.
 
-`[HUMAN]` is permitted for exactly four reasons:
+The executor stops for the owner only in the cases
+[Executor Authority](../../../development/agents/planning-capabilities/004-executor-authority.md) lists. A safety step
+never replaces a repository's own security convention, leak review, waiting period, or branch protection.
 
-1. a credential or access the executor does not have;
-2. a physical action;
-3. an external authority — someone else's approval, a third party's action; or
-4. a decision that is genuinely unavailable, because the information needed to make it does not exist yet.
-
-**Significance is never a reason.** An item being important, irreversible, expensive, or public-facing does not transfer
-it to a human. Those properties call for care, evidence, and an explicit authorization recorded once — not for
-reassigning the work. A plan that marks items `[HUMAN]` because they matter has stopped being executable and become a
-request for supervision.
-
-Where the outcome is genuinely uncertain, the item becomes a bounded checkpoint with a predeclared fallback: what is
-tried, how many attempts, and what happens at the ceiling. The fallback is decided when the plan is written, not when
-the ceiling is reached.
+Where the outcome is genuinely uncertain, the checkpoint names a bounded attempt with a predeclared fallback: what is
+tried, how many attempts, and what happens at the ceiling, decided when the plan is written.
 
 ## Structure
 
-`delivery.md` declares, before its phases:
+Before its phases, the Delivery page declares the **execution checkout**, the **delivery units** (each with one owner,
+one testable outcome, and one rollback), and **pause safety**. Phases follow in dependency order. Closing checkpoints
+sit after every substantive phase, because a plan can be finished without being closed.
 
-- the **execution checkout** — which working copy the work happens in, and on which branch or worktree;
-- the **delivery units** — the transaction boundaries, each with one owner, one testable outcome, and one rollback; and
-- **pause safety** — what is recorded at a pause so work resumes without re-deriving it.
+## Single Progress Surface
 
-Phases follow in dependency order. Substantive completion and archival are separate: archival items live in their own
-section, after every substantive phase, because a plan can be finished without being filed.
+While a plan executes, the Delivery page is the only written progress record; for a local plan, its own file is. A
+harness task list tracks session state and vanishes with it. No scratch location carries a second copy of the checklist,
+its ticks, or its status: two written records drift apart, and nothing decides which was true.
 
 ## Cold-Executor Resumability
 
-The test for `delivery.md` is whether an executor with no memory of the plan can open it and know what to do next.
-
-That means recording results, not only ticks. A ticked box says an action happened; it does not say what it produced,
-what it changed, or what surprised the person doing it. Each completed item carries enough of that to be audited later
-without re-running it.
+The test is whether an executor with no memory of the plan can open the page and know what to do next. That means
+recording results, not only ticks: each passed checkpoint carries enough of what it produced, changed, and surprised to
+be audited later without re-running it.

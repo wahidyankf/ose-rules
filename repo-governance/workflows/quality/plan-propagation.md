@@ -1,8 +1,8 @@
 ---
 name: plan-propagation
 description: >-
-  Repairs the rows of a frozen plan-quality ledger inside one plan folder, without changing the plan's outcome or
-  inventing a decision; the plan family's sole writer.
+  Repairs the rows of a frozen plan-quality ledger inside one Project Plan, without changing its outcome or inventing a
+  decision; the plan family's sole writer.
 when_to_use: >-
   Use when the Plan Quality Gate hands over a frozen ledger, or when someone explicitly names rows of one to repair.
 ---
@@ -16,9 +16,8 @@ This is the `plan` family's sole writer, under
 
 ## Scope
 
-The six documents of the one plan folder the gate froze, and any evidence or companion file inside that folder, per
-[Plans](../../conventions/structure/plans.md). Nothing outside the folder: not the code the plan describes, nor another
-plan.
+The pages and attachments of the one PP the gate froze, per [Project Plans](../../conventions/structure/plans.md).
+Nothing outside it: not the code the plan describes, nor another plan.
 
 ## Executor
 
@@ -27,9 +26,9 @@ concerns acceptance criteria. `plan-maker` authors plans; `plan-fixer` only repa
 
 ## Row Verification
 
-A row closes when rereading the plan answers the row's question, such as a criterion now testable or a delivery item now
-executable in dependency order, and the repository's plan structural validator exits 0 over the folder. Each ledger row
-ends `resolved`, `not-resolved`, `not-applicable`, or `needs-decision`, with evidence.
+A row closes when rereading the PP answers the row's question, such as a criterion now testable or a checkpoint now
+executable in dependency order. Each ledger row ends `resolved`, `not-resolved`, `not-applicable`, or `needs-decision`,
+with evidence.
 
 ## Family Rules
 
@@ -37,32 +36,30 @@ ends `resolved`, `not-resolved`, `not-applicable`, or `needs-decision`, with evi
 
 The [Plan Quality Gate](plan-quality-gate.md) hands over a frozen ledger, or an explicit request names its rows.
 
-- `plan` (`directory`, required): the plan folder the ledger was frozen against.
+- `plan` (`string`, required): the PP id the ledger was frozen against.
 - `findings` (`file`, required): the frozen ledger.
 
 ### Sequence
 
-1. **Confirm the plan is the one audited.** A plan folder changed since the ledger froze ends the run `input-changed`,
-   with nothing edited.
+1. **Confirm the plan is the one audited** by page revision, per
+   [Revisions](../../conventions/structure/plans/012-revisions.md). A PP changed since the ledger froze ends the run
+   `input-changed`, with nothing edited.
 2. **Repair within the plan's own decisions.** Rewrite an untestable criterion as a testable one, reorder or split a
-   delivery item, or copy a decision the plan already records into the document that needs it. A repair never changes
-   the plan's stated outcome, scope, or acceptance.
-3. **Leave policy to the owner.** A row whose repair needs a decision the plan does not record, such as a new scope
-   boundary, a choice between designs, or a missing root cause, is `needs-decision`. The owner settles it through the
-   `grill-me` skill after the verdict, never inside a cycle.
-4. **Verify each row** as Row Verification states.
+   checkpoint, or copy a decision the plan already states into the page that needs it. A repair never changes the plan's
+   stated outcome, scope, or acceptance.
+3. **Leave policy to the owner.** A row whose repair needs a decision the plan does not state is `needs-decision`. The
+   owner settles it through the `grill-me` skill after the verdict, never inside a cycle.
+4. **Verify each row** as Row Verification states, reading the page back after each write.
 
 ### Exit
 
 Outputs: `status` (`enum`: `no-change`, `landed`, `partial`, `input-changed`) and the ledger, each row with its status
-and evidence. Partial outcome: some rows resolved, others `needs-decision` or `not-resolved`, each named. The caller
-[lands](../../conventions/structure/plans/009-portability.md#what-landed-means) the repairs. A rerun on unchanged inputs
-changes nothing.
+and evidence. Here `landed` means written and read back. A rerun on unchanged inputs changes nothing.
 
 ## Example Usage
 
 ```text
-Run plan-propagation on plans/in-progress/billing-retry with the ledger the plan quality gate froze.
+Run plan-propagation on WEBP-PP-2026-0007 with the ledger the plan quality gate froze.
 ```
 
 ## Related Workflows

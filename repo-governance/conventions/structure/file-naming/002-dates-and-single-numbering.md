@@ -39,8 +39,8 @@ When both appear, the ordinal stays and the token leaves the name:
 | `002-phase-3-rollout.md`     | the phase number disagrees with the ordinal | `002-rollout.md`         |
 
 A rule that drops the ordinal instead and keeps the token is not adopted. Inside an ordered set, the reading-order
-ordinal that [File Naming](../file-naming.md) requires, and that the plan companion rules in
-[Technical Shape and Ordered Companions](../plans/003-technical-shape-and-companions.md) check, must hold.
+ordinal that [File Naming](../file-naming.md) requires, and that the numbered supporting pages of
+[Technical Shape and Ordered Companions](../plans/003-technical-shape-and-companions.md) follow, must hold.
 
 Outside an ordered set a name has no ordinal, and a token that names a real step or phase may stay, because it is then
 the only number the name carries.

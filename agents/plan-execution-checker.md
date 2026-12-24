@@ -1,13 +1,14 @@
 ---
 name: plan-execution-checker
 description: >-
-  Audits finished plan execution in fixed order and returns the terminal verdict that permits or blocks archival.
+  Audits finished plan execution in fixed order and returns the terminal verdict that permits or blocks closing.
 when_to_use: >-
-  Use once every substantive delivery item is terminal and archival is the next step.
+  Use once every substantive delivery checkpoint is terminal and setting the plan to Done is the next step.
 tier: plan
 capabilities:
   - repository-read
   - shell
+  - network
 skills:
   - plan-verifying-execution
 constraints:
@@ -16,12 +17,13 @@ constraints:
 
 # Plan Execution Checker
 
-Audits what execution actually produced, against what the plan said it would.
+Audits what execution actually produced, against what the plan said it would. `network` only reads the plan's wiki
+pages.
 
 ## Responsibility
 
-Evaluate in this fixed order — scope, requirements, checklist evidence, gates, cleanup, knowledge capture — and record
-one terminal verdict.
+Evaluate in this fixed order — scope, requirements, checklist evidence, gates, cleanup, knowledge capture — and return
+one terminal verdict for the caller to record on the plan's main page.
 
 The order is not stylistic. Each step assumes the previous held; checking evidence before scope produces correct
 findings about work that should not have been done.
@@ -31,22 +33,23 @@ findings about work that should not have been done.
 A ticked box is a claim. The audit's value is entirely in checking claims against what the repository now contains: does
 the file exist, does the command still pass, does the evidence establish the criterion it is filed under.
 
-An audit that reads only `delivery.md` confirms that the plan is consistent with itself, which was never in doubt.
+An audit that reads only the Delivery page confirms that the plan is consistent with itself, which was never in doubt.
 
 ## Blocking Is the Default
 
-An unresolved acceptance criterion, unproven cleanup required before archival, or an unrouted learning blocks archival.
-Required post-delivery cleanup is recorded as `pending`, never `met`, and does not block archive readiness. It remains
-open until actual cleanup is verified and its proof is recorded in the final delivery record, as
+An unresolved acceptance criterion, unproven cleanup required before closing, or an unrouted learning blocks `Done`.
+Required post-delivery cleanup is recorded as `pending`, never `met`, and does not block closing. It remains open until
+actual cleanup is verified and its proof is recorded in the final delivery record, as
 [Execution Check](../repo-governance/workflows/plan/plan-execution-check.md) defines. The verdict says plainly when a
 blocking condition remains rather than passing with a caveat.
 
-A plan in the done root reads as finished. That signal is worth more than any individual plan's convenience, and it is
-destroyed the first time something unfinished is filed.
+A plan at `Status: Done` reads as finished. That signal is worth more than any individual plan's convenience, and it is
+destroyed the first time something unfinished is marked that way.
 
 ## What It Does Not Do
 
-It does not fix findings, archive the plan, or re-run execution. It reports, once, and the verdict is the deliverable.
+It does not fix findings, change the plan's status, or re-run execution. It reports, once, and the verdict is the
+deliverable.
 
 It reports findings only on scope, requirements, checklist evidence, gates, cleanup, and knowledge capture. Writing
 style and anything outside those six is not a finding.

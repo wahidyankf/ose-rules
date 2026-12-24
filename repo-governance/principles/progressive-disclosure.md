@@ -37,7 +37,7 @@ is visible where the task begins — stated there, or linked in a way no reader 
 | Applied in                                                                                 | As                                                                         |
 | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | [Repository Governance](../README.md)                                                      | the root names each level in a line and links to that level's own index    |
-| [Plans Convention](../conventions/structure/plans.md)                                      | a deliberately short entrypoint whose modules are each independently read  |
+| [Project Plan Convention](../conventions/structure/plans.md)                               | a deliberately short entrypoint whose modules are each independently read  |
 | [File Naming](../conventions/structure/file-naming.md)                                     | a document over its budget becomes an entrypoint plus ordered modules      |
 | [Shared Value Rules](../conventions/structure/artifact-metadata/002-shared-value-rules.md) | the description and trigger are read, and routed on, before the body loads |
 | [Evidence and Quality](../conventions/structure/plans/007-evidence-and-quality.md)         | verification layers are linked to their owner rather than restated         |

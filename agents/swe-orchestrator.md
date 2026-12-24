@@ -4,8 +4,8 @@ description: >-
   Decomposes a deterministic software goal into tasks, dispatches them to the software-engineering family in dependency
   order and in parallel, and merges the results until every goal check passes, editing nothing itself.
 when_to_use: >-
-  Use when a goal spans several coding tasks or agents, such as a feature or a plan checklist item, rather than one
-  change a single agent can make.
+  Use when a goal spans several coding tasks or agents, such as a feature or a plan step, rather than one change a
+  single agent can make.
 tier: plan
 capabilities:
   - repository-read
@@ -39,10 +39,10 @@ what comes next. Every later task builds on that decomposition, which is cascadi
 
 ## Goal Intake
 
-**Goal intake.** Every goal it works toward is deterministic. A goal taken from a plan is the checklist item's
-acceptance and proof command, used as given with no translation round. An ad-hoc goal that names no deterministic check,
-such as "tidy the dashboard", is first translated into checks — a failing test, a lint rule, an end-to-end assertion, or
-a threshold — and returned to the caller for confirmation. Until the caller confirms, it dispatches no agent and changes
+**Goal intake.** Every goal it works toward is deterministic. A goal taken from a plan is the checkpoint's acceptance
+and proof command, used as given with no translation round. An ad-hoc goal that names no deterministic check, such as
+"tidy the dashboard", is first translated into checks — a failing test, a lint rule, an end-to-end assertion, or a
+threshold — and returned to the caller for confirmation. Until the caller confirms, it dispatches no agent and changes
 no file.
 
 ## Dispatch

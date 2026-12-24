@@ -31,7 +31,7 @@ named **exactly** after the document, without its extension and without a suffix
 ```text
 conventions/structure/plans.md
 conventions/structure/plans/
-  001-lifecycle-and-folders.md
+  001-planning-tiers-and-local-plans.md
   002-required-documents.md
   README.md
 ```

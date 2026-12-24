@@ -62,6 +62,6 @@ grep -rniE 'whether to continue|wait(s|ing)? for (a|the) (person|user)' .agents 
 ```
 
 Each hit is rewritten to this contract or kept with a reason. Some hits stand: a deterministic tool that must pass; the
-execution check's archival verdict, which [Verdicts, Ledger, and Relations](003-verdicts-ledger-and-relations.md) places
+execution check's closing verdict, which [Verdicts, Ledger, and Relations](003-verdicts-ledger-and-relations.md) places
 outside this contract; a checkpoint a workflow declares outside every gate cycle; a sentence that forbids the pattern,
 as this contract's own do; and this module's lists.

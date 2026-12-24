@@ -85,7 +85,7 @@ applies unchanged.
 | -------------------- | ----------------------------------------------------------------------------------- |
 | `PASS`               | records the verdict and continues                                                   |
 | `PASS_WITH_FINDINGS` | records the verdict and open non-blocking rows, then continues                      |
-| `FAIL`               | gives each open blocking row an owner (idea brief, plan item, or issue), continues  |
+| `FAIL`               | gives each open blocking row an owner (plan checkpoint or issue), continues         |
 | `BLOCKED`            | records the cause (tooling, input-changed, or unavailable), then acts as for `FAIL` |
 
 No verdict stops the caller or authorizes publishing.

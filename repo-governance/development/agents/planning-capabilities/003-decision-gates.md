@@ -1,7 +1,7 @@
 ---
 description: >-
-  Requires two sequential planning decision gates, fixes the protocol both use, and requires each to leave a durable
-  decision record.
+  Requires two sequential planning decision gates, fixes the protocol both use, and requires each resolved choice to be
+  applied in the plan.
 when_to_use: >-
   Use before authoring a plan, after completing a draft, or when defining how choices are presented to a user.
 ---
@@ -12,12 +12,12 @@ Planning has exactly two mandatory gates. They are sequential and they do not me
 
 | Gate       | Runs                                          | Resolves                                                |
 | ---------- | --------------------------------------------- | ------------------------------------------------------- |
-| pre-write  | before any plan document is authored          | approach, scope, constraints, and every material branch |
+| pre-write  | before any plan page is authored              | approach, scope, constraints, and every material branch |
 | post-write | after a complete draft, before quality review | what only became visible once the plan existed          |
 
 ## The Pre-Write Gate Blocks Authoring
 
-No plan document is written until the pre-write gate completes. Not a draft README, not a skeleton `delivery.md`.
+No plan page is written until the pre-write gate completes. Not a draft main page, not a skeleton Delivery page.
 
 The reason is not procedural tidiness. A plan written before its choices are resolved has already made them, and the
 gate that follows becomes a review of decisions rather than a chance to make them. People defend what they have written;
@@ -46,9 +46,10 @@ Both gates use the same protocol:
 5. **Resolve every material branch.** A gate that leaves one open has deferred it to whoever hits it mid-execution, with
    less context and more pressure.
 
-## Both Gates Leave a Record
+## Each Choice Is Applied, Not Logged
 
-The selected choice and the reason for it are traceable from the plan itself, without conversation history.
+A plan keeps no question or decision log. Each resolved choice is written into the page it governs, as the rule or the
+design itself, with the reason where an executor or reviewer needs it: scope in the PRD, approach and rationale in the
+TRD, order in the Delivery page.
 
-Conversation is not durable and is not shared. Six months later the question is always the same — was this considered,
-or overlooked? — and only a written record answers it.
+Conversation is not durable and is not shared. A choice that changes no page was not applied.

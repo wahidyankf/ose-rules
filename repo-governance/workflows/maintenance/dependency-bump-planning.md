@@ -2,7 +2,7 @@
 name: dependency-bump-planning
 description: >-
   Inventories dependency manifests, classifies each candidate bump with security and stability clearance, gets human
-  approval, and authors a backlog plan without editing any manifest.
+  approval, and authors a plan without editing any manifest.
 when_to_use: >-
   Use for a periodic dependency-hygiene sweep, before a release to snapshot eligible bumps, or when a runtime's
   long-term-support line advances.
@@ -18,7 +18,8 @@ The working tree is clean, and the repository records the eligibility rule its d
   manifest.
 - `ecosystems` (`string`, optional): package ecosystems to include. Default: every ecosystem found.
 - `as-of-date` (`string`, optional): eligibility's reference date, as `yyyy-mm-dd`. Default: today.
-- `plan-identifier` (`string`, optional): the backlog plan's folder name. Default: `dependency-bump`.
+- `plan-identifier` (`string`, optional): the local plan file's slug, or the PP's outcome title. Default:
+  `dependency-bump`.
 
 ## Sequence
 
@@ -42,8 +43,10 @@ The working tree is clean, and the repository records the eligibility rule its d
    - **trim** removes or defers named rows, then continues to step 6;
    - **reject** ends the run `rejected`; and
    - **discuss** returns to this checkpoint.
-6. **Author the backlog plan.** Run [Planning](../plan/plan-planning.md) for a backlog plan named `plan-identifier`,
-   handing over the inventory, approved table, report path, recorded date, and this definition of done:
+6. **Author the plan.** Write a local plan file `local-tmp/plan-<plan-identifier>.md`, per
+   [Planning Tiers](../../conventions/structure/plans/001-planning-tiers-and-local-plans.md). Only when the owner asked
+   for a Project Plan, run [Planning](../plan/plan-planning.md) at `Status: Ready` instead. Either carries the
+   inventory, approved table, report path, recorded date, and this definition of done:
    - each in-scope manifest pins its approved version exactly;
    - each lockfile moves with its manifest and re-audits clean, per
      [Dependency Selection](../../development/quality/code/dependency-selection.md);
@@ -52,15 +55,15 @@ The working tree is clean, and the repository records the eligibility rule its d
    - a changed license has a
      [Dependency-License Decision](../../conventions/structure/licensing/002-dependency-license-decisions.md); and
    - every affected project's gates pass.
-7. **Hand back.** Report the plan path, report path, and verdict, noting the plan snapshots the recorded date: if
-   execution starts much later, eligibility is re-researched first.
+7. **Hand back.** Report the plan, report path, and verdict, noting the plan snapshots the recorded date: if execution
+   starts much later, eligibility is re-researched first.
 
 ## Exit
 
-A successful run leaves `plan-path` (`directory`, at `plans/backlog/<plan-identifier>/`), `clearance-report` (`file`, at
+A successful run leaves `plan` (`string`, the local plan file's path or the PP id), `clearance-report` (`file`, at
 `<reports-dir>/dependency-bump-planning-<yyyy-mm-dd-hh-mm>-<uuid>-report.md`), and `verdict` (`enum`: `pass`, `partial`,
-`fail`, `rejected`); `pass`, `partial`, and `fail` follow the plan quality gate, and a dirty tree also ends `fail`. No
-manifest or lockfile has changed.
+`fail`, `rejected`); for a PP, `pass`, `partial`, and `fail` follow the plan quality gate, while a local plan file has
+no gate and ends `pass` once complete. A dirty tree ends `fail`. No manifest or lockfile has changed.
 
 `rejected` leaves the clearance report and no plan.
 
@@ -73,12 +76,12 @@ Run dependency-bump-planning for the container and pipeline ecosystems, as of to
 ## Related Workflows
 
 - [Planning](../plan/plan-planning.md) authors the plan in step 6.
-- [Execution](../plan/plan-execution.md) performs the bumps once the plan is promoted.
+- [Execution](../plan/plan-execution.md) performs the bumps from either plan.
 
 ## The Plan Is the Deliverable
 
 The run never edits a manifest, updates a lockfile, or installs anything. Surveying stays apart from changing so a
-person approves the exact set first and the change runs under a plan's checklist and gates.
+person approves the exact set first and the change runs under a plan's checkpoints and gates.
 
 ## What an Adopter Decides
 

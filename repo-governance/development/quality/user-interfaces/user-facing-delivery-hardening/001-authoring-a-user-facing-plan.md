@@ -3,7 +3,7 @@ description: >-
   Sets what a user-facing plan states before execution: a visual-parity step with evidence, named design-system
   primitives, per-viewport deliverables, exhaustive filter scenarios, value-bearing assertions, labels, and token roles.
 when_to_use: >-
-  Use when writing or reviewing the checklist and acceptance criteria of a plan that changes a user-facing surface.
+  Use when writing or reviewing the checkpoints and acceptance criteria of a plan that changes a user-facing surface.
 ---
 
 # Authoring a User-Facing Plan
@@ -13,17 +13,17 @@ under time pressure, where the cheapest option is usually the one that ships the
 
 ## 1. A Visual-Parity Step With Evidence
 
-A plan that ships an interface carries an explicit checklist step comparing the rendered interface with each approved
-design, for every declared viewport class and every supported locale. The step saves its captures as plan evidence and
-cites them, as [Evidence Files](../../../../conventions/structure/plans/016-evidence-files.md) sets out. A parity step
-with no cited capture is not signed off.
+A plan that ships an interface carries an explicit checkpoint comparing the rendered interface with each approved
+design, for every declared viewport class and every supported locale. The checkpoint saves its captures as plan evidence
+and cites them, as [Evidence Files](../../../../conventions/structure/plans/016-evidence-files.md) sets out. A parity
+checkpoint with no cited capture is not signed off.
 
 Automated tests assert that elements exist and respond. None of them looks at the composition a user sees.
 
 ## 2. Name the Design-System Primitive
 
 Where a design shows an element the design system already provides, such as tabs, a badge, a segmented control, or a
-card, the checklist step names that primitive and asserts that the build uses it.
+card, the checkpoint names that primitive and asserts that the build uses it.
 
 An unnamed primitive tends to be rebuilt by hand from generic elements, which loses the primitive's styling, its
 keyboard behaviour, and its roles. [Accessibility](../accessibility.md) explains why native semantics are hard to
