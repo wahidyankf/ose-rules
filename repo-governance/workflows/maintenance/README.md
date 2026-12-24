@@ -2,7 +2,7 @@
 name: maintenance
 description: >-
   Indexes the workflows that keep a repository clean, current, and releasable: artifact clean-up, dependency bumps,
-  release cuts, and rules grooming, plus reading this machine's local context.
+  release cuts, rules grooming, and task-state compaction, plus reading this machine's local context.
 when_to_use: >-
   Use after finishing a task, plan, or investigation that created scratch files, branches, or worktrees, when planning
   dependency bumps or a release, when sweeping rules for reductions, or when a task needs another place or machine.
@@ -25,4 +25,5 @@ outside the checkout starts from this machine's declared context.
 - [Dependency Bump Planning](dependency-bump-planning.md)
 - [Release Cut](release-cut.md)
 - [Rules Grooming](rules-grooming.md)
+- [Task State Compaction Execution](task-state-compaction-execution.md)
 - [Use Local Context](use-local-context.md)

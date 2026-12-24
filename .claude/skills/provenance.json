@@ -63,6 +63,11 @@
       "digest": "e16b23d4f0f03c61c5616facf6c87ecc00ed20cc82dc9b4b288c27daec3c495d"
     },
     {
+      "id": "skill/compacting-task-state",
+      "path": ".agents/skills/compacting-task-state/SKILL.md",
+      "digest": "9351f5fc341fabee234aa089963c527f917bbb28548b52a81809431ed6e33be4"
+    },
+    {
       "id": "skill/converting-pdf-to-markdown",
       "path": ".agents/skills/converting-pdf-to-markdown/SKILL.md",
       "digest": "fe8ba2c5976921169a941598b13fd4dff7224e84a4dca941fbe9e37e8e0a5d75"

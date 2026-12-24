@@ -34,9 +34,10 @@ change as the work it describes. Everything the execution does is recorded there
 from the checklist alone. The live list tracks in-session state during that execution. Both stay in sync, and neither
 exempts the other.
 
-It is also the only written one. A scratch or report directory holds what an execution needs and then discards —
-scripts, assets, logs, intermediate data, the touched-path ledger — and never a copy of the checklist, its ticks, or its
-status. Two written records drift apart, and nothing decides which one was true.
+It is also the only written one. A scratch or report directory holds what an execution needs — scripts, assets, logs,
+intermediate data, the touched-path ledger — and never a copy of the checklist, its ticks, or its status. Outside a
+plan, a progress file is the exception, as the next section requires. Two written records drift apart, and nothing
+decides which one was true.
 
 ## Outside a Plan
 
@@ -44,7 +45,9 @@ Outside plan-mediated work there is no checklist, so a scratch file is the writt
 [designated scratch directory](../../../conventions/structure/temporary-files.md) before the task's first action, record
 the goal, every active rule decision, and each item with its status, and update it as items resolve. A session that
 breaks off resumes from it. It stays until the whole task has ended, delivery and cleanup in every repository included,
-and is then removed under [Dev Artifact Clean-Up](../../../workflows/maintenance/dev-artifact-clean-up.md).
+and is then removed under [Dev Artifact Clean-Up](../../../workflows/maintenance/dev-artifact-clean-up.md). The one
+exception is compaction, which replaces this file with five state files that stay until the task ends. See
+[Task State Compaction Execution](../../../workflows/maintenance/task-state-compaction-execution.md).
 
 ## What Does Not Satisfy This
 

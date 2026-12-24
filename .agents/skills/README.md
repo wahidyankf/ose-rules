@@ -33,6 +33,8 @@ is the one harness that needs a generated route.
 - [checking-harness-compatibility](checking-harness-compatibility/SKILL.md) — telling upstream drift from internal
   parity gaps
 - [classifying-review-scope](classifying-review-scope/SKILL.md) — sizing a review pass and choosing disciplines
+- [compacting-task-state](compacting-task-state/SKILL.md) — compacting a long-running task's state folder under
+  `local-tmp/` into five current files, archiving each original verbatim first.
 - [converting-pdf-to-markdown](converting-pdf-to-markdown/SKILL.md) — faithful conversion of a PDF to Markdown
 - [creating-accessible-diagrams](creating-accessible-diagrams/SKILL.md) — diagrams every reader can use without colour
 - [creating-by-example-tutorials](creating-by-example-tutorials/SKILL.md) — tutorials built from annotated runnable

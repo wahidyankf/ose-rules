@@ -49,12 +49,14 @@ prove from the lease, branches, and open pull requests that no other run holds t
    guard queues, never bypassed.
 6. **Record each checkpoint as it passes:** tick it with its result and proof, one checkpoint per write, then read it
    back. For a PP, write the Delivery page; for a local plan, save the file. No batch ticks.
-7. **Route discoveries** to the main page's Learnings, or the local file's Notes, as they arise.
-8. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Fix every failure, pre-existing
+7. **Show the status.** For a Project Plan, every progress write also updates the Execution DAG's step states, per
+   [Execution DAG Status](plan-execution/001-execution-dag-status.md).
+8. **Route discoveries** to the main page's Learnings, or the local file's Notes, as they arise.
+9. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Fix every failure, pre-existing
    included. A change to the plan's order or criteria is written on the page and in its Execution Record first.
-9. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
-   its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
-10. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run
+10. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
+    its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
+11. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run
     [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md) and record its proof. Keep worktrees and branches
     until it verifies.
 
