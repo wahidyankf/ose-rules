@@ -36,8 +36,9 @@ label is never a host, user, or path. A session whose label is not the one named
 A takeover after a lost session needs the owner's confirmation. The taking-over session quotes that confirmation
 verbatim in an `O-` record in GOAL.md, and writes its own label in HANDOFF.md. It does both in this order: scan (step
 1), archive GOAL.md and HANDOFF.md (step 3), then the two writes. It then takes the step 1 hashes of those two files
-again, so step 7 compares them with the files as the takeover left them. Self-naming, when HANDOFF.md names no writer,
-follows the same order. A break without the owner's confirmation is reported, not taken over.
+again, so step 7 compares them with the files as the takeover left them. Step 5 builds the staged copies of those two
+files from the archive copies and applies both writes to them, so the swap keeps them. Self-naming, when HANDOFF.md
+names no writer, follows the same order. A break without the owner's confirmation is reported, not taken over.
 
 ## Only the Writer Changes the Folder
 

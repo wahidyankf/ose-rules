@@ -47,9 +47,9 @@ No agent is dispatched; the writer session runs every step.
 
 1. **Scan and snapshot** (sequential): before any copy, run the `scanner` over the scan set that
    [Scan Rules](task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md#scan-rules) defines, from the
-   repository root, with its list in a temporary file outside the folder that the run removes on every exit. Apply that
-   module's exit rules. The writer also reads each scanned file, and secret-shaped text it recognises is a credential
-   hit. Nothing is copied unless every check passes. Otherwise record each file's SHA-256 for step 7.
+   repository root, with its NUL-delimited list in a temporary file outside the folder that the run removes on every
+   exit. Apply that module's exit rules. The writer also reads each scanned file, and secret-shaped text it recognises
+   is a credential hit. Nothing is copied unless every check passes. Otherwise record each file's SHA-256 for step 7.
 2. **Measure** (sequential): count the lines of each state file, and of the progress file when one exists. A `size`
    trigger holds only when a count exceeds `limit`. With no trigger holding, no handoff, and no request, stop with the
    outcome `not-due`.
@@ -58,16 +58,17 @@ No agent is dispatched; the writer session runs every step.
 4. **Ledger** (sequential): from the archive copies, write `archive/<stamp>--ledger.tsv` with one row per record: ID,
    kind, status, and any superseding ID, SHA, or PR.
 5. **Rewrite** (sequential): write the five files into `staging-<stamp>/` from the archive copies, keeping each record
-   as the module's Keep Rules require.
+   as the module's Keep Rules require, and applying any takeover or self-naming write to the staged GOAL.md and
+   HANDOFF.md.
 6. **Verify** (sequential): every check in
    [Verification Checks](task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md#verification-checks)
    must pass before any swap.
 7. **Swap** (sequential): recheck the step 1 hashes. A changed hash means another session wrote: discard the staging
    directory and return to step 1 once. Otherwise rename each staged file over its original, or into place when it has
    none, remove a progress file the split replaced once its archive copy is verified, and remove the staging directory.
-8. **Log** (sequential): write `archive/<stamp>--log-entry.md` holding the `C-` entry: the stamp, the trigger, the
-   archive names, line counts before and after, the ledger counts, and the verification result. Append its text to
-   PROGRESS.md, retrying once. If the entry cannot be written or the retry fails, end as `log-pending`.
+8. **Log** (sequential): write `archive/<stamp>--log-entry.md` holding the `C-` entry: the trigger, archive names, line
+   counts before and after, ledger counts, and verification result. Append its text to PROGRESS.md, retrying once. If
+   the entry cannot be written or the retry fails, end as `log-pending`.
 9. **Hand over** (conditional, handoff only): name the successor as writer in HANDOFF.md and confirm its resume order.
 
 ## Exit
@@ -75,7 +76,7 @@ No agent is dispatched; the writer session runs every step.
 Status (`enum`) is the bracketed name.
 
 - **Success** [`compacted`]: every check passes, the files are swapped, the `C-` entry is appended, and the archive
-  holds every original. Outputs: the five state files, the archive copies, the ledger, and the log-entry file, all under
+  holds every original. Outputs: the five state files and the archive, ledger, and log-entry files, all under
   `local-tmp/<slug>/`.
 - **Not due** [`not-due`]: step 2 found no trigger holding. Nothing changed.
 - **Stale** [`stale`]: a step 7 hash differed, and nothing was replaced. One retry from step 1; a second stale result

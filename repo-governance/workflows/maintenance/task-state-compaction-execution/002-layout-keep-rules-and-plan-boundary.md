@@ -65,8 +65,9 @@ every `T-` item except one that is done and cites a SHA or PR.
 
 The scan set is the five state files that exist, every file in `archive/`, and the progress file when one exists. It
 never includes `quarantine/`, a temporary list, or any other file in the folder, because another session may own those,
-and the writer leaves them as found. Each entry is a path relative to the repository root, so every hit can be located.
-An absolute path can print as `<blocked-path>`, and that hit cannot be located.
+and the writer leaves them as found. The list is NUL-delimited, as `--file-list` requires, and each entry is a path
+relative to the repository root, so every hit can be located. An absolute path can print as `<blocked-path>`, and that
+hit cannot be located.
 
 The scanner's exit decides first, and its finding lines name the detector:
 
@@ -91,6 +92,8 @@ Step 6 of the workflow passes only when every check holds:
   collapsed line with its SHA or PR.
 - The open, blocked, authorising, and superseded counts per kind match the ledger.
 - The goal in GOAL.md matches the archived goal byte for byte.
+- When a takeover or self-naming wrote GOAL.md or HANDOFF.md, the staged copies hold the `O-` record and this session's
+  label.
 - The scan rules of step 1 pass on every staged file, and the writer's reading finds no credential. Term hits alone do
   not fail the check, but the owner is told each one.
 - Each staged file ends at or below `limit` lines, unless it holds only records the Keep Rules keep verbatim. Such a
