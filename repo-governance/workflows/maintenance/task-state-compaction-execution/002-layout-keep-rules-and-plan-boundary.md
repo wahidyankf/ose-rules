@@ -61,6 +61,28 @@ every `T-` item except one that is done and cites a SHA or PR.
 - HANDOFF.md's resume order and next steps are rewritten to the current state. The superseded text stays in the archive
   copy.
 
+## Scan Rules
+
+The scan set is the five state files that exist, every file in `archive/`, and the progress file when one exists. It
+never includes `quarantine/`, a temporary list, or any other file in the folder, because another session may own those,
+and the writer leaves them as found. Each entry is a path relative to the repository root, so every hit can be located.
+An absolute path can print as `<blocked-path>`, and that hit cannot be located.
+
+The scanner's exit decides first, and its finding lines name the detector:
+
+- **Exit 0**: clean. The run continues.
+- **Exit 1**: read each finding line, `[public-safety] finding <detector> <path>:<line>`. A detector other than
+  `maintainer-path`, `internal-address`, or `internal-hostname` is a credential hit, and the run ends as Secret found.
+  When every detector is one of those three, the hits are term hits: an absolute home path, a private address, or an
+  internal hostname. Those are ordinary content in a state file, so the run continues. The owner is told each path and
+  line in the final report, never the value, and no copy is moved.
+- **Any other exit**: Scan unavailable.
+
+The writer also reads each scanned file. Secret-shaped text it recognises, such as a password or key assignment, a
+token, or a private key block, is a credential hit, reported by path and line. Reading never clears a scanner finding,
+and the scanner stays mandatory. The pinned command passes a generic password assignment with exit 0, which is why
+reading is also required.
+
 ## Verification Checks
 
 Step 6 of the workflow passes only when every check holds:
@@ -69,7 +91,8 @@ Step 6 of the workflow passes only when every check holds:
   collapsed line with its SHA or PR.
 - The open, blocked, authorising, and superseded counts per kind match the ledger.
 - The goal in GOAL.md matches the archived goal byte for byte.
-- The step 1 scan, run from the repository root under the same exit rules, passes on every staged file.
+- The scan rules of step 1 pass on every staged file, and the writer's reading finds no credential. Term hits alone do
+  not fail the check, but the owner is told each one.
 - Each staged file ends at or below `limit` lines, unless it holds only records the Keep Rules keep verbatim. Such a
   file does not fail, and the Log entry names it.
 
