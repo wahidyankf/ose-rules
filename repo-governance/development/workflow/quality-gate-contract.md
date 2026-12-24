@@ -1,7 +1,7 @@
 ---
 description: >-
   Defines the one bounded, advisory contract every quality gate follows: a read-only checker, a frozen ledger, one
-  separate writer, at most three cycles, explicit termination, and four verdicts that never block a caller.
+  separate writer, at most three cycles, explicit termination, and four advisory verdicts.
 when_to_use: >-
   Use when writing, adopting, running, or reviewing a workflow named `<family>-quality-gate`, or when deciding what a
   gate may report, how it ends, and who may start it.

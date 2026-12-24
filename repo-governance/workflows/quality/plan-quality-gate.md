@@ -37,6 +37,10 @@ requires it before execution. A local plan file has no quality gate, unless it h
 
 Any other `max-cycles` value, or a missing subject, refuses to start.
 
+A local Bug-Fix Plan file is gated as it stands: its path is the subject, its content hash stands for the page revision,
+and its `<slug>` stands for the PP id. Read a page or main page, here and in [Plan Propagation](plan-propagation.md), as
+that file.
+
 ## Deterministic Boundary
 
 A PP lives in a wiki, so no repository validator reads it. The tools below cover only the repository changes made beside
@@ -85,15 +89,17 @@ applies unchanged. This gate adds no row.
 | `FAIL`               | gives each open blocking row an owner (plan checkpoint or issue), continues         |
 | `BLOCKED`            | records the cause (tooling, input-changed, or unavailable), then acts as for `FAIL` |
 
-No verdict stops the caller, and none authorizes execution, a commit, or a push. The verdict is recorded on the PP's
-main page, per [Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local Bug-Fix Plan file's
-notes. One rule conditions execution on the verdict: a Bug-Fix Plan executes only on `PASS` or `PASS_WITH_FINDINGS`.
+A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) is the one exception to
+the table: it executes only on `PASS` or `PASS_WITH_FINDINGS`, and on `FAIL` or `BLOCKED` its run records the verdict
+and stops. Otherwise no verdict stops the caller. No verdict authorizes execution, a commit, or a push. The verdict is
+recorded on the PP's main page, per [Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local
+Bug-Fix Plan file's Notes.
 
 ## Ledger
 
 `local-tmp/quality/plan/<pp-id>__<YYYYMMDDTHHMMZ>.md`, with the columns and closing verdict block in
 [the contract](../../development/workflow/quality-gate-contract/003-verdicts-ledger-and-relations.md#ledger). It is
-never committed; only the verdict reaches the PP's main page.
+never committed; only the verdict reaches the PP's main page, or a local file's Notes.
 
 ## Example Usage
 

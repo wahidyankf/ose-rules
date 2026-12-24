@@ -1,7 +1,8 @@
 ---
 description: >-
-  Defines the bug-fix plan: one wiki page carrying a defect's report, duplicate check, root cause, referenced solution,
-  delivery, and learnings, what makes each section useful, and which plan rules it is exempt from.
+  Defines the bug-fix plan: one wiki page, or a local plan file without a wiki, carrying a defect's report, duplicate
+  check, root cause, referenced solution, delivery, and learnings, what makes each section useful, and which plan rules
+  it is exempt from.
 when_to_use: >-
   Use when fixing a defect through a plan in the project that owns the defective code, or when reviewing, executing, or
   closing such a plan.
@@ -20,8 +21,8 @@ It is reserved for a defect that blocks the work in hand with no workaround. Any
 
 ## Shape
 
-One PP page, starting at `Status: In progress`, with these sections in this order. An adopter with no wiki holds the
-same sections in a local plan file.
+One PP page, starting at `Status: In progress`, with these sections in this order. An adopter with no wiki uses the
+[local plan file form](#local-plan-file-form).
 
 | Section         | Contains                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------- |
@@ -34,6 +35,14 @@ same sections in a local plan file.
 
 Its phases and steps state entry criteria, invariants, and exit criteria, as the full shape does. Its title's outcome
 starts with `Fix` and names the symptom, not the suspected cause: `Fix gate skips renamed files`.
+
+## Local Plan File Form
+
+An adopter with no wiki writes it as `local-tmp/plan-<slug>.md`: the six sections of
+[the local plan file](001-planning-tiers-and-local-plans.md#the-local-plan-file), with Bug Report, Duplicate Check, Root
+Cause, and Solution between Goal and Entry criteria. Its Checkpoints keep the Delivery order: failing regression test,
+fix, verification, release. Its Notes take the learnings and the gate verdict. It has no id, no status line, no
+`## Execution Record`, and no execution check; its exit criteria close it.
 
 ## What Makes Each Section Useful
 
@@ -58,18 +67,24 @@ asserted. Each checkpoint names its proof, per the [Delivery Contract](004-deliv
   leaving nothing to interview about.
 - **[Authorization](010-authorization-and-execution-record.md):** it needs no separate request when written under an
   adopter's recorded Upstream Tool Defects standard. That standing request also directs its quality gate, execution, and
-  release: once the page exists, run the gate on it, execute only as [Gate Before Execution](#gate-before-execution)
+  release: once the plan exists, run the gate on it, execute only as [Gate Before Execution](#gate-before-execution)
   allows, and release the fix once its tests pass, without a further prompt.
 
-Every other plan rule holds: identifier, one status, no time estimates, the execution record, knowledge capture, and
-closing.
+For the wiki page, every other plan rule holds: identifier, one status, no time estimates, the execution record,
+knowledge capture, and closing. A local file follows its [form](#local-plan-file-form) and the local tier's rules.
 
 ## Gate Before Execution
 
 Run the [Plan Quality Gate](../../../workflows/quality/plan-quality-gate.md) once the plan is written, and execute it
-only on a `PASS` or `PASS_WITH_FINDINGS` verdict. Resolve each non-blocking finding where it makes sense, and otherwise
-record why not. A `FAIL` or `BLOCKED` verdict never executes: that safety step cannot be met, so the run records the
-verdict, reports it, and stops.
+only on a `PASS` or `PASS_WITH_FINDINGS` verdict. A `FAIL` or `BLOCKED` verdict never executes: that safety step cannot
+be met, so the run records the verdict, reports it, and stops.
+
+Before execution starts, the executor resolves each open non-blocking finding where it makes sense, and records each it
+leaves, with the reason, beside the verdict: on the PP page, or in the local file's Notes.
+
+A later change to the root cause, the solution, or a checkpoint needs a new gate run, and execution goes on only on a
+new passing verdict. Resolving a recorded non-blocking finding is not such a change, and neither is a tick, a result, or
+a note.
 
 ## When It Stops Being One
 
@@ -80,4 +95,4 @@ before continuing.
 ## Creating the Plan First
 
 The PP exists in the owning project's "Project Plan" section before any fix lands. A parallel finder's duplicate check
-then sees it, and the fix follows in its own change.
+then sees it, and the fix follows in its own change. Without a wiki, the local plan file exists before any fix lands.

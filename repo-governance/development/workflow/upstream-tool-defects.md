@@ -42,14 +42,16 @@ documentation.
    resume on the workaround.
 5. **Only when the defect blocks the work in hand and no workaround exists, fix it.** Write a
    [bug-fix plan](../../conventions/structure/plans/019-bug-fix-plan.md) in the owner project's plan section,
-   researching cause and solution and citing every source. Read it back, pass its
-   [gate before execution](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), then execute it
-   through the owner's delivery, regression test first. Once that test and the owner's full release gate pass on the
-   exact revision, release through the owner's [Release Cut](../../workflows/maintenance/release-cut.md) without a
-   further prompt, skipping no step, and repin every consumer.
+   researching cause and solution and citing every source. Read it back, run the
+   [Plan Quality Gate](../../workflows/quality/plan-quality-gate.md) on it, and execute it only as
+   [Gate Before Execution](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) allows, through
+   the owner's delivery, regression test first. Once that test and the owner's full release gate pass on the exact
+   revision, release through the owner's [Release Cut](../../workflows/maintenance/release-cut.md) without a further
+   prompt, skipping no step, and repin every consumer.
 
 An adopter with no wiki records each defect in a local file instead, searches it the same way, and holds a bug-fix plan
-as a local plan file, gated the same way.
+in the [local plan file form](../../conventions/structure/plans/019-bug-fix-plan.md#local-plan-file-form), gated the
+same way.
 
 A workaround is any route to the current work's outcome that does not edit the tool or its pin: another option or
 command, a documented manual step, or a reliably succeeding retry. Record it beside the link or plan for the next
@@ -69,3 +71,5 @@ workaround rather than absorbing the fix, staying reviewable.
 Record the tools covered, each one's owning repository and wiki project, that repository's delivery route, and, without
 a wiki, where local defect files live. Adopting this standard is the standing request under which a defect's page or
 file, a blocking defect's bug-fix plan, and a merged fix's release once its tests pass need no further authorization.
+[Authorization and Execution Record](../../conventions/structure/plans/010-authorization-and-execution-record.md) names
+this standing request.
