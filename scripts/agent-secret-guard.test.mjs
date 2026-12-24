@@ -82,6 +82,20 @@ const refused = [
   ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
   ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["metadata: attached option in a shell -c argument", 'sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option in a bash -c argument", "bash -c 'git ls-files -Xsecrets/key'"],
+  ["metadata: attached option in an eval argument", 'eval "git ls-files -Xsecrets/key"'],
+  [
+    "metadata: attached option after a git global with a separate config value",
+    "git --config-env FOO=bar ls-files -Xsecrets/key",
+  ],
+  ["metadata: attached option after the exec-path git option", "git --exec-path ls-files -Xsecrets/key"],
+  ["metadata: attached option after the super-prefix git option", "git --super-prefix x/ ls-files -Xsecrets/key"],
+  ["metadata: attached option after sudo with a user value", "sudo -u user git ls-files -Xsecrets/key"],
+  ["metadata: attached option after env with a variable value", "env -u NAME git ls-files -Xsecrets/key"],
+  ["metadata: attached option after nice with a value", "nice -n 10 git ls-files -Xsecrets/key"],
+  ["metadata: attached option after xargs with a file value", "xargs -a FILE git ls-files -Xsecrets/key"],
+  ["metadata: expansion subcommand after a config-env option", "git --config-env FOO=bar $s -Xsecrets/key"],
   ["metadata: attached option after a closed substitution", 'echo "$(echo hi)" && git ls-files -Xsecrets/key'],
   ["metadata: attached option after a comment line", "# note\ngit ls-files -Xsecrets/key"],
   [
@@ -156,6 +170,10 @@ const allowed = [
   ["metadata: an option inside a comment is not read", "git status # -Xsecrets/key"],
   ["metadata: a comment line before a plain metadata command is allowed", "# note\ngit status"],
   ["metadata: a quoted mention after a closed substitution", "echo \"$(echo hi)\" 'git ls-files -Xsecrets/key'"],
+  ["metadata: hash-object reads no protected file", "git hash-object --stdin"],
+  ["metadata: a metadata word as a message is not a metadata subcommand", "git commit -m status README.md"],
+  ["metadata: sudo around an ordinary command is unchanged", "sudo echo hi"],
+  ["metadata: a quoted metadata command as a message is not read as one", 'git commit -m "git ls-files -Xsecrets/key"'],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
@@ -285,5 +303,9 @@ check("the inline repository policy matches the live policy file", () => {
 check("an allowed basename wildcard does not cross a line terminator", () => {
   const basenamePolicy = { allowed_paths: ["**secret.txt"], protected_paths: ["**secret.txt"] };
   assert.ok(denied(decide(read("x\nsecret.txt"), basenamePolicy, root)));
+});
+check("a backslash-continued metadata command is joined before the carve-out", () => {
+  const policy = { allowed_paths: [], protected_paths: ["sample.fixture"] };
+  assert.equal(decide(bash("git status -- \\\n sample.fixture"), policy, root), undefined);
 });
 await Promise.all(pending);
