@@ -9,9 +9,26 @@ import { fileURLToPath } from "node:url";
 
 import { decide } from "./agent-secret-guard.mjs";
 
-const repoPolicy = JSON.parse(
+/** @typedef {{ allowed_paths: string[], protected_paths: string[] }} Policy */
+/**
+ * @param {unknown} value
+ * @returns {value is Policy}
+ */
+const isPolicy = (value) =>
+  typeof value === "object" &&
+  value !== null &&
+  "allowed_paths" in value &&
+  Array.isArray(value.allowed_paths) &&
+  "protected_paths" in value &&
+  Array.isArray(value.protected_paths);
+/** @type {unknown} */
+const parsedPolicy = JSON.parse(
   readFileSync(fileURLToPath(new URL("../.agents/agent-policy.json", import.meta.url)), "utf8")
 );
+if (!isPolicy(parsedPolicy)) {
+  throw new Error("the repository policy fixture is malformed");
+}
+const repoPolicy = parsedPolicy;
 
 const fixture = mkdtempSync(path.join(tmpdir(), "secret-guard-test."));
 const root = path.join(fixture, "checkout");
@@ -22,10 +39,32 @@ writeFileSync(path.join(root, "README.md"), "fixture\n");
 symlinkSync(path.join(root, "secrets", "key"), path.join(root, "notes", "link"));
 const aliasRoot = path.join(fixture, "alias");
 symlinkSync(root, aliasRoot);
-test.after(() => rmSync(fixture, { force: true, recursive: true }));
+/** @type {Promise<void>[]} */
+const pending = [];
+/**
+ * @param {string} title
+ * @param {() => void} fn
+ */
+const check = (title, fn) => {
+  pending.push(test(title, fn));
+};
 
+/**
+ * @param {string} command
+ * @returns {{ tool_input: { command: string }, tool_name: string }}
+ */
 const bash = (command) => ({ tool_input: { command }, tool_name: "Bash" });
-const denied = (result) => result?.hookSpecificOutput?.permissionDecision === "deny";
+/**
+ * @param {unknown} hook
+ * @returns {boolean}
+ */
+const isDenyHook = (hook) =>
+  typeof hook === "object" && hook !== null && "permissionDecision" in hook && hook.permissionDecision === "deny";
+/**
+ * @param {Record<string, unknown> | undefined} result
+ * @returns {boolean}
+ */
+const denied = (result) => result !== undefined && isDenyHook(result.hookSpecificOutput);
 const E_ACUTE_CODE = 233;
 const COMBINING_ACUTE_CODE = 769;
 const LONG_S_CODE = 383;
@@ -55,27 +94,27 @@ const refused = [
 ];
 
 for (const [title, command] of refused) {
-  test(`refuses: ${title}`, () => {
+  check(`refuses: ${title}`, () => {
     assert.ok(denied(decide(bash(command), repoPolicy, root)), command);
   });
 }
 
-test("refuses a protected name through a symlinked checkout root", () => {
+await test("refuses a protected name through a symlinked checkout root", () => {
   const anchoredPolicy = { allowed_paths: [], protected_paths: ["secrets/**"] };
   assert.ok(denied(decide(bash("cat notes/link"), anchoredPolicy, aliasRoot)));
 });
 
 const unicodePolicy = { allowed_paths: [], protected_paths: [`**/caf${eAcute}.key`, "?-key.pem"] };
 
-test("refuses a decomposed spelling of a precomposed protected name", () => {
+await test("refuses a decomposed spelling of a precomposed protected name", () => {
   assert.ok(denied(decide(bash(`cat cafe${combiningAcute}.key`), unicodePolicy, root)));
 });
 
-test("refuses an astral character matched by a single-character wildcard", () => {
+await test("refuses an astral character matched by a single-character wildcard", () => {
   assert.ok(denied(decide(bash(`cat ${astral}-key.pem`), unicodePolicy, root)));
 });
 
-test("refuses a long-s spelling of a protected directory name", () => {
+await test("refuses a long-s spelling of a protected directory name", () => {
   assert.ok(denied(decide(bash(`cat ${longS}ecrets/key`), repoPolicy, root)));
 });
 
@@ -96,11 +135,14 @@ const allowed = [
 ];
 
 for (const [title, command] of allowed) {
-  test(`allows: ${title}`, () => {
+  check(`allows: ${title}`, () => {
     assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
   });
 }
 
-test("refuses a payload whose shell command is not a string", () => {
+await test("refuses a payload whose shell command is not a string", () => {
   assert.ok(denied(decide({ tool_input: { command: 5 }, tool_name: "Bash" }, repoPolicy, root)));
 });
+
+await Promise.all(pending);
+rmSync(fixture, { force: true, recursive: true });
