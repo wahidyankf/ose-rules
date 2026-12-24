@@ -35,9 +35,10 @@ documentation.
 3. **When a match exists, wait for it.** Link it from the current work, add what it lacks, and continue on a workaround.
    Repin once it lands, releasing it first per step 5 if no release carries it. Where the defect blocks the work in hand
    with no workaround, a match already in repair keeps that work waiting on the link, and a match nobody is repairing, a
-   `Ready` PP included, becomes a bug-fix plan per step 5 that links it. Leave such a PP's id, status, and pages
-   unchanged and name it to the owner. The standing request does not cover executing it, and it runs only on its own
-   latest `PASS` or `PASS_WITH_FINDINGS` gate verdict.
+   `Ready` PP included, becomes a bug-fix plan per step 5 that links it. That bug-fix plan is the one plan that runs for
+   the repair. Leave a matched `Ready` PP's id, status, and pages unchanged and name it to the owner. The standing
+   request does not cover it: it runs only on a separate request, and then only on its own latest `PASS` or
+   `PASS_WITH_FINDINGS` gate verdict.
 4. **When the defect has a workaround or does not block the work in hand, record it and continue.** Add one child page
    under the Defects page, titled with a short name of the defect, holding the report, the duplicate check, and the
    references, with no credential or private value. File no forge issue and write no Project Plan. Tell the owner, then
@@ -71,7 +72,7 @@ workaround rather than absorbing the fix, staying reviewable.
 ## Adopter Decision
 
 Record the tools covered, each one's owning repository and wiki project, that repository's delivery route, and, without
-a wiki, where local defect files live. Adopting this standard is the standing request under which a defect's page or
-file, a blocking defect's bug-fix plan, and a merged fix's release once its tests pass need no further authorization.
-[Authorization and Execution Record](../../conventions/structure/plans/010-authorization-and-execution-record.md) names
-this standing request.
+a wiki, where local defect files live. Adopting this standard is the one standing request, and
+[Authorization and Execution Record](../../conventions/structure/plans/010-authorization-and-execution-record.md) states
+what it covers. [Release Cut](../../workflows/maintenance/release-cut.md#entry) states the release of a covered tool's
+merged fix.

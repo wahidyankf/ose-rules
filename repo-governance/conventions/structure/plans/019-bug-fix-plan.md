@@ -66,9 +66,10 @@ asserted. Each checkpoint names its proof, per the [Delivery Contract](004-deliv
 - **The decision gates in [Workflows and Skills](005-workflows-and-skills.md):** a defect has one correct behaviour,
   leaving nothing to interview about.
 - **[Authorization](010-authorization-and-execution-record.md):** it needs no separate request when written under an
-  adopter's recorded Upstream Tool Defects standard. That standing request also directs its quality gate, execution, and
-  release: once the plan exists, run the gate on it, execute only as [Gate Before Execution](#gate-before-execution)
-  allows, and release the fix once its tests pass, without a further prompt.
+  adopter's recorded Upstream Tool Defects standard. The standing request stated there covers its quality gate,
+  execution, and release: once the plan exists, run the gate on it, execute only as
+  [Gate Before Execution](#gate-before-execution) allows, and release the fix once its tests pass, without a further
+  prompt.
 
 For the wiki page, every other plan rule holds: identifier, one status, no time estimates, the execution record,
 knowledge capture, and closing. A local file follows its [form](#local-plan-file-form) and the local tier's rules.
