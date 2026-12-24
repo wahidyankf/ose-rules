@@ -57,7 +57,7 @@ function deny(reason) {
 /**
  * Compiles one protected or allowed glob into a case-insensitive pattern anchored at both ends. A protected glob
  * matches by code point and Unicode case folding, so it fails closed on spellings a filesystem may treat as one name.
- * An allowed glob keeps the narrower matching, so an exemption never widens.
+ * An allowed glob matches as before, except that its directory prefix may cross a line terminator.
  * @param {string} glob
  * @param {"protected" | "allowed"} kind
  * @returns {RegExp}
@@ -68,7 +68,7 @@ function pattern(glob, kind) {
   let result = "^";
   for (let i = 0; i < body.length; i++) {
     if (body.slice(i, i + RECURSIVE_SEGMENT.length) === RECURSIVE_SEGMENT) {
-      result += "(?:.*/)?";
+      result += kind === "protected" ? "(?:.*/)?" : String.raw`(?:[\s\S]*/)?`;
       i += RECURSIVE_SEGMENT.length - 1;
     } else if (body.slice(i, i + RECURSIVE_WILDCARD.length) === RECURSIVE_WILDCARD) {
       result += ".*";
@@ -81,7 +81,7 @@ function pattern(glob, kind) {
       result += (body[i] ?? "").replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
     }
   }
-  const flags = kind === "protected" ? "isu" : "is";
+  const flags = kind === "protected" ? "isu" : "i";
   return new RegExp(`${result}${directory ? "(?:/.*)?" : ""}$`, flags);
 }
 /**
@@ -151,6 +151,8 @@ const SHELL_WORD_END = /[\s;&|()<>]/u;
 const GIT_PROGRAM_WORD = /^(?:.*\/)?git$/u;
 /** The git subcommands that the metadata rules cover. */
 const METADATA_SUBCOMMAND_WORD = /^(?:check-ignore|ls-files|status)$/u;
+// Best-effort token scan: it recognises only the wrappers listed here. timeout, builtin, stdbuf, brace groups,
+// and if/then are not covered (pre-existing).
 /** Words that run the command after them, so a git program word behind one still runs in command position. */
 const COMMAND_WRAPPERS = new Set([
   "command",

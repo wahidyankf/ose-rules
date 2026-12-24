@@ -282,4 +282,8 @@ check("the inline repository policy matches the live policy file", () => {
   assert.ok(isPolicy(live));
   assert.deepEqual(repoPolicy, live);
 });
+check("an allowed basename wildcard does not cross a line terminator", () => {
+  const basenamePolicy = { allowed_paths: ["**secret.txt"], protected_paths: ["**secret.txt"] };
+  assert.ok(denied(decide(read("x\nsecret.txt"), basenamePolicy, root)));
+});
 await Promise.all(pending);
