@@ -1030,7 +1030,7 @@ gates:
               scripts/generate-local-adapters.test.sh && bash scripts/pi-agent-policy.test.sh && bash
               scripts/opencode-agent-policy.test.sh && bash .commandcode/hooks/agent-policy-selector.test.sh && bash
               .commandcode/hooks/git-fixture-isolation.test.sh && bash scripts/agent-hippo-guard.test.sh && bash
-              scripts/agent-policy-router.test.sh && node scripts/agent-secret-guard.test.mjs && exec bash
+              scripts/agent-policy-router.test.sh && node --test scripts/agent-secret-guard.test.mjs && exec bash
               .muse/hooks/run-policy-hook.test.sh"
       run-on:
         pull-request:

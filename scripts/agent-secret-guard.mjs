@@ -81,7 +81,7 @@ function pattern(glob, kind) {
       result += (body[i] ?? "").replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
     }
   }
-  const flags = kind === "protected" ? "isu" : "i";
+  const flags = kind === "protected" ? "isu" : "is";
   return new RegExp(`${result}${directory ? "(?:/.*)?" : ""}$`, flags);
 }
 /**
@@ -144,13 +144,36 @@ const FILE_READING_OPTIONS = ["exclude-from", "exclude-per-directory", "pathspec
 /** Characters that end a shell command segment when they are neither quoted nor escaped. */
 const SEGMENT_END = /[\n;&|<>()]/u;
 /** Characters a shell expands when they are not quoted. */
-const METADATA_EXPANSION_CHARACTERS = new Set(["$", "`", "*", "?", "[", "]", "{", "}", "!", "^", "#"]);
+const METADATA_EXPANSION_CHARACTERS = new Set(["$", "`", "*", "?", "[", "]", "{", "}", "!", "^"]);
 /** Characters that end one shell word, so a tilde after them starts a home directory expansion. */
 const SHELL_WORD_END = /[\s;&|()<>]/u;
-/** A git metadata command head, matched by prefix so an expansion glued to the subcommand word is still seen. */
-const GIT_HEAD =
-  /^[ \t]*(?:rtk[ \t]+)?(?:\/(?:usr\/(?:local\/)?)?bin\/|\/opt\/homebrew\/bin\/)?git[ \t]+(?:check-ignore|ls-files|status)/u;
-/** A whole git metadata command: no separator, redirection, substitution, or newline, and whitespace after the subcommand. */
+/** A program word that runs git: the bare name, or a path that ends in /git. */
+const GIT_PROGRAM_WORD = /^(?:.*\/)?git$/u;
+/** The git subcommands that the metadata rules cover. */
+const METADATA_SUBCOMMAND_WORD = /^(?:check-ignore|ls-files|status)$/u;
+/** Words that run the command after them, so a git program word behind one still runs in command position. */
+const COMMAND_WRAPPERS = new Set([
+  "command",
+  "env",
+  "eval",
+  "exec",
+  "nice",
+  "nohup",
+  "rtk",
+  "sh",
+  "bash",
+  "zsh",
+  "dash",
+  "ksh",
+  "sudo",
+  "time",
+  "xargs",
+]);
+/** A shell assignment word, such as NAME=value, before a command. */
+const ASSIGNMENT_WORD = /^[A-Za-z_][A-Za-z0-9_]*=/u;
+/** Git's global options that take a separate value, so that value is not the subcommand. */
+const GIT_VALUE_OPTIONS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace"]);
+/** A git metadata command with no separator, redirection, substitution, or newline, and whitespace after the subcommand. */
 const METADATA_COMMAND =
   /^[ \t]*(?:rtk[ \t]+)?(?:\/(?:usr\/(?:local\/)?)?bin\/|\/opt\/homebrew\/bin\/)?git[ \t]+(?:check-ignore|ls-files|status)(?:[ \t][^\n;&|<>`$()]*)?$/u;
 /**
@@ -191,80 +214,6 @@ function namesFileReadingOption(token) {
   }
   return word.startsWith("-") && word.slice(1).includes("X");
 }
-/** A program word that runs git: the bare name, or a path that ends in /git. */
-const GIT_PROGRAM_WORD = /^(?:.*\/)?git$/u;
-/** The git subcommands that the metadata rules cover. */
-const METADATA_SUBCOMMAND_WORD = /^(?:check-ignore|ls-files|status)$/u;
-/**
- * The segments of a shell line: the text between separators that are neither quoted nor escaped.
- * @param {string} line
- * @returns {string[]}
- */
-function segmentsOf(line) {
-  /** @type {string[]} */
-  const segments = [];
-  /** @type {"'" | '"' | undefined} */
-  let quote;
-  let start = 0;
-  for (let index = 0; index < line.length; index++) {
-    const char = line[index] ?? "";
-    if (quote === "'") {
-      if (char === "'") {
-        quote = undefined;
-      }
-    } else if (char === "\\") {
-      index++;
-    } else if (quote === '"') {
-      if (char === '"') {
-        quote = undefined;
-      }
-    } else if (char === "'" || char === '"') {
-      quote = char;
-    } else if (SEGMENT_END.test(char)) {
-      segments.push(line.slice(start, index));
-      start = index + 1;
-    }
-  }
-  segments.push(line.slice(start));
-  return segments;
-}
-/**
- * True when one segment runs a git metadata subcommand after its git program word, and names a file-reading option
- * among the words after git. A git global option such as -C before the subcommand does not hide it.
- * @param {string} segment
- * @returns {boolean}
- */
-function segmentNamesFileOption(segment) {
-  const words = segment
-    .split(/[ \t]+/u)
-    .map((token) => token.replaceAll(/["'\\]/gu, ""))
-    .filter(Boolean);
-  const gitAt = words.findIndex((word) => GIT_PROGRAM_WORD.test(word));
-  if (gitAt === -1) {
-    return false;
-  }
-  const after = words.slice(gitAt + 1);
-  return (
-    after.some((word) => METADATA_SUBCOMMAND_WORD.test(word)) && after.some((word) => namesFileReadingOption(word))
-  );
-}
-/**
- * True when any segment of a shell line is a git metadata command that names a file-reading option.
- * @param {string} line
- * @returns {boolean}
- */
-function segmentsNameFileOption(line) {
-  return segmentsOf(line).some((segment) => segmentNamesFileOption(segment));
-}
-/**
- * True when a list of compiled globs matches any spelling of one candidate path.
- * @param {RegExp[]} patterns
- * @param {string} text
- * @returns {boolean}
- */
-function matchesAny(patterns, text) {
-  return spellings(text).some((spelled) => patterns.some((glob) => glob.test(spelled)));
-}
 /**
  * True when a shell command has an expansion that is not single-quoted: a parameter, a substitution, a glob, a brace,
  * or a leading tilde. Single quotes are literal, and a double-quoted parameter or substitution still expands.
@@ -301,23 +250,159 @@ function hasExpansion(command) {
   return false;
 }
 /**
- * Reads the git metadata rules of one shell command. A file-reading option named by any git metadata segment is refused
- * outright, attached values included. An expansion in a git metadata command's own first segment is refused too. A
- * whole plain metadata command gets the carve-out, which reveals filenames only. Anything else goes to the reference
- * scan, and quoted or escaped words are unquoted before the option check.
+ * The words of one segment as the shell reads them: an ANSI-C or locale quote loses its dollar sign, a braced expansion
+ * splits a word, and quotes and escapes are removed.
+ * @param {string} segment
+ * @returns {string[]}
+ */
+function segmentWords(segment) {
+  return segment
+    .replaceAll(/\$(?=['"])/gu, "")
+    .replaceAll(/\$\{[^}]*\}/gu, " ")
+    .split(/[ \t]+/u)
+    .map((token) => token.replaceAll(/["'\\]/gu, ""))
+    .filter(Boolean);
+}
+/**
+ * The words after the git program of a segment that runs git in command position, after any wrapper and assignment
+ * words, or undefined when the segment runs something else.
+ * @param {string[]} words
+ * @returns {string[] | undefined}
+ */
+function gitArgumentsOf(words) {
+  let wrapped = false;
+  for (let index = 0; index < words.length; index++) {
+    const word = words[index] ?? "";
+    if (GIT_PROGRAM_WORD.test(word)) {
+      return words.slice(index + 1);
+    }
+    if (ASSIGNMENT_WORD.test(word) || (wrapped && word.startsWith("-"))) {
+      continue;
+    }
+    if (!COMMAND_WRAPPERS.has(word)) {
+      return;
+    }
+    wrapped = true;
+  }
+}
+/**
+ * The git subcommand among git's arguments: the first word that is not a global option, skipping the value of an option
+ * that takes one.
+ * @param {string[]} args
+ * @returns {string | undefined}
+ */
+function gitSubcommandOf(args) {
+  for (let index = 0; index < args.length; index++) {
+    const word = args[index] ?? "";
+    if (GIT_VALUE_OPTIONS.has(word)) {
+      index++;
+    } else if (!word.startsWith("-")) {
+      return word;
+    }
+  }
+}
+/**
+ * The segments of a shell line. A separator that is neither quoted nor escaped ends one, and so does a command
+ * substitution, inside double quotes or not, because its contents run as a command of their own. A # that starts a word
+ * is a comment, which the shell does not read.
+ * @param {string} line
+ * @returns {string[]}
+ */
+function segmentsOf(line) {
+  /** @type {string[]} */
+  const segments = [];
+  /** @type {"'" | '"' | undefined} */
+  let quote;
+  let start = 0;
+  let previous = " ";
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index] ?? "";
+    if (quote === "'") {
+      if (char === "'") {
+        quote = undefined;
+      }
+    } else if (char === "\\") {
+      index++;
+    } else if (char === "`" || (char === "$" && line[index + 1] === "(")) {
+      const width = char === "$" ? "$(".length : "`".length;
+      segments.push(line.slice(start, index + width));
+      index += width - 1;
+      start = index + 1;
+    } else if (quote === '"') {
+      if (char === '"') {
+        quote = undefined;
+      }
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (char === "#" && SHELL_WORD_END.test(previous)) {
+      segments.push(line.slice(start, index));
+      return segments;
+    } else if (SEGMENT_END.test(char)) {
+      segments.push(line.slice(start, index));
+      start = index + 1;
+    }
+    previous = char;
+  }
+  segments.push(line.slice(start));
+  return segments;
+}
+/**
+ * The refusal of one segment that runs a git metadata subcommand in command position: an expansion anywhere in it, or a
+ * file-reading option among its words before --. The subcommand may be an expansion, which could be a metadata subcommand.
+ * @param {string} segment
+ * @returns {"file" | "expansion" | undefined}
+ */
+function gitSegmentRefusal(segment) {
+  const args = gitArgumentsOf(segmentWords(segment));
+  if (args === undefined) {
+    return;
+  }
+  const end = args.indexOf("--");
+  const options = end === -1 ? args : args.slice(0, end);
+  const subcommand = gitSubcommandOf(options);
+  if (
+    subcommand === undefined ||
+    !(METADATA_SUBCOMMAND_WORD.test(subcommand) || subcommand.includes("$") || subcommand.includes("`"))
+  ) {
+    return;
+  }
+  if (hasExpansion(segment)) {
+    return "expansion";
+  }
+  return options.some((word) => namesFileReadingOption(word)) ? "file" : undefined;
+}
+/**
+ * The first refusal among the segments of a shell line, or undefined when every segment is allowed.
+ * @param {string} line
+ * @returns {"file" | "expansion" | undefined}
+ */
+function metadataRefusalOf(line) {
+  return segmentsOf(line)
+    .map((segment) => gitSegmentRefusal(segment))
+    .find((refusal) => refusal !== undefined);
+}
+/**
+ * True when a list of compiled globs matches any spelling of one candidate path.
+ * @param {RegExp[]} patterns
+ * @param {string} text
+ * @returns {boolean}
+ */
+function matchesAny(patterns, text) {
+  return spellings(text).some((spelled) => patterns.some((glob) => glob.test(spelled)));
+}
+/**
+ * Reads the git metadata rules of one shell command. A refusal in any segment is final. A whole plain metadata command
+ * gets the carve-out, which reveals filenames only. Anything else goes to the reference scan.
  * @param {string} command
  * @returns {Dict | "allow" | undefined}
  */
 function metadataDecision(command) {
   const line = metadataLine(command);
-  if (segmentsNameFileOption(line)) {
+  const refusal = metadataRefusalOf(line);
+  if (refusal === "file") {
     return deny("Repository secret policy refuses a file-reading option in a git metadata command; tool refused.");
   }
-  if (!GIT_HEAD.test(line)) {
-    return;
-  }
-  const segment = segmentsOf(line)[0] ?? line;
-  if (hasExpansion(segment)) {
+  if (refusal === "expansion") {
     return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
   }
   return METADATA_COMMAND.test(line) ? "allow" : undefined;

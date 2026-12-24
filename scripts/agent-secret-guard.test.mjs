@@ -19,16 +19,15 @@ const isPolicy = (value) =>
   value !== null &&
   "allowed_paths" in value &&
   Array.isArray(value.allowed_paths) &&
+  value.allowed_paths.every((entry) => typeof entry === "string") &&
   "protected_paths" in value &&
-  Array.isArray(value.protected_paths);
-/** @type {unknown} */
-const parsedPolicy = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../.agents/agent-policy.json", import.meta.url)), "utf8")
-);
-if (!isPolicy(parsedPolicy)) {
-  throw new Error("the repository policy fixture is malformed");
-}
-const repoPolicy = parsedPolicy;
+  Array.isArray(value.protected_paths) &&
+  value.protected_paths.every((entry) => typeof entry === "string");
+/** The repository secret policy, written out so that each case reads a fixture; a case pins it to the live file. */
+const repoPolicy = {
+  allowed_paths: ["**/.env.example"],
+  protected_paths: ["**/.env*", "**/secrets/**", "**/credentials/**"],
+};
 
 const fixture = mkdtempSync(path.join(tmpdir(), "secret-guard-test."));
 const root = path.join(fixture, "checkout");
@@ -39,6 +38,9 @@ writeFileSync(path.join(root, "README.md"), "fixture\n");
 symlinkSync(path.join(root, "secrets", "key"), path.join(root, "notes", "link"));
 const aliasRoot = path.join(fixture, "alias");
 symlinkSync(root, aliasRoot);
+process.on("exit", () => {
+  rmSync(fixture, { force: true, recursive: true });
+});
 /** @type {Promise<void>[]} */
 const pending = [];
 /**
@@ -168,5 +170,102 @@ for (const name of ["secrets/a\nb", "secrets/a\rb", `secrets/a${LINE_SEPARATOR}b
     assert.ok(denied(decide({ tool_input: { file_path: name }, tool_name: "Read" }, repoPolicy, root)), name);
   });
 }
+const LINE_PARAGRAPH_CODE = 8233;
+const LINE_PARAGRAPH = String.fromCodePoint(LINE_PARAGRAPH_CODE);
+const narrowPolicy = { allowed_paths: [`**/caf${eAcute}.txt`], protected_paths: ["**/*.txt"] };
+const secretAllowPolicy = { allowed_paths: ["**/secret.txt"], protected_paths: ["**/*.txt"] };
+/**
+ * @param {string} file
+ * @returns {{ tool_input: { file_path: string }, tool_name: string }}
+ */
+const read = (file) => ({ tool_input: { file_path: file }, tool_name: "Read" });
+/**
+ * @param {Record<string, unknown> | undefined} result
+ * @returns {string}
+ */
+const reasonOf = (result) => {
+  const hook = result?.hookSpecificOutput;
+  if (typeof hook !== "object" || hook === null || !("permissionDecisionReason" in hook)) {
+    return "";
+  }
+  return typeof hook.permissionDecisionReason === "string" ? hook.permissionDecisionReason : "";
+};
+for (const [title, command = ""] of [
+  ["per-directory exclude option", "git ls-files --exclude-per-directory=.env"],
+  ["prefix of the per-directory exclude option", "git ls-files --exclude-per-d=.env"],
+  ["pathspec-from-file option", "git ls-files --pathspec-from-file=secrets/key"],
+  ["stdin option", "git check-ignore --stdin"],
+  ["prefix of the stdin option", "git check-ignore --stdi"],
+  ["attached option inside a double-quoted substitution", 'echo "$(git ls-files -Xsecrets/key)"'],
+  ["attached option inside backticks", "echo `git ls-files -Xsecrets/key`"],
+  ["ANSI-C quoted program word", "$'git' ls-files -Xsecrets/key"],
+  ["braced expansion inside the program word", `git\${IFS}ls-files -Xsecrets/key`],
+  ["variable subcommand", "s=ls-files; git $s -Xsecrets/key"],
+  ["variable option after a separator", "x=-Xsecrets/key; git ls-files $x"],
+  ["variable option behind a prefix assignment", "X=-Xsecrets/key git ls-files $X"],
+]) {
+  check(`refuses: ${title}`, () => {
+    assert.ok(denied(decide(bash(command), repoPolicy, root)), command);
+  });
+}
+for (const [title, command = ""] of [
+  ["glob", "git status *.md"],
+  ["question mark", "git status ?x"],
+  ["bracket", "git status [a]"],
+  ["bang", "git status !x"],
+  ["caret", "git status ^x"],
+  ["brace", "git status {a,b}"],
+  ["tilde", "git status ~/x"],
+  ["parameter", "git status $HOME"],
+  ["double-quoted backticks", 'git status "`x`"'],
+]) {
+  check(`refuses an expansion with its own reason: ${title}`, () => {
+    const result = decide(bash(command), repoPolicy, root);
+    assert.ok(denied(result), command);
+    assert.match(reasonOf(result), /expansions/u, command);
+  });
+}
+for (const [title, command = ""] of [
+  ["quoted mention in echo", "echo 'git ls-files -Xsecrets/key'"],
+  ["quoted mention in grep", 'grep -r "git ls-files -Xsecrets/key" .'],
+  ["quoted mention in a commit message", 'git commit -m "git ls-files -Xsecrets/key"'],
+  ["hash inside a word", "git ls-files a#b"],
+  ["comment after a plain command", "git status # comment"],
+  ["pathspec after a double dash", "git ls-files -- -X"],
+  ["pathspec after a double dash named like the exclude option", "git ls-files -- --exclude-from"],
+  ["system git under usr local", "/usr/local/bin/git ls-files --exclude=secrets/key"],
+  ["system git under homebrew", "/opt/homebrew/bin/git ls-files --exclude=secrets/key"],
+  ["system git under usr bin", "/usr/bin/git ls-files --exclude=secrets/key"],
+]) {
+  check(`allows: ${title}`, () => {
+    assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
+  });
+}
+check("an allowed name exempts its precomposed spelling", () => {
+  assert.equal(decide(read(`caf${eAcute}.txt`), narrowPolicy, root), undefined);
+});
+check("an allowed name does not exempt a decomposed spelling", () => {
+  assert.ok(denied(decide(read(`cafe${combiningAcute}.txt`), narrowPolicy, root)));
+});
+check("an allowed name does not exempt a long-s spelling", () => {
+  assert.ok(denied(decide(read(`${longS}ecret.txt`), secretAllowPolicy, root)));
+});
+for (const name of [
+  `a\nb/.env.example`,
+  `a\rb/.env.example`,
+  `a${LINE_SEPARATOR}b/.env.example`,
+  `a${LINE_PARAGRAPH}b/.env.example`,
+]) {
+  check(`an allowed example beneath a line terminator stays exempt: ${JSON.stringify(name)}`, () => {
+    assert.equal(decide(read(name), repoPolicy, root), undefined, name);
+  });
+}
+check("the inline repository policy matches the live policy file", () => {
+  /** @type {unknown} */
+  const live = JSON.parse(
+    readFileSync(fileURLToPath(new URL("../.agents/agent-policy.json", import.meta.url)), "utf8")
+  );
+  assert.ok(isPolicy(live));
+  assert.deepEqual(repoPolicy, live);
+});
 await Promise.all(pending);
-rmSync(fixture, { force: true, recursive: true });
