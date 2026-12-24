@@ -11,21 +11,31 @@ when_to_use: >-
 
 ## Identifier and Title
 
-Every PP's title is `<SCOPE>-PP-<year>-<number> - <outcome>`, where `<outcome>` is a short name for what the work
-achieves. `<SCOPE>` is the short uppercase code of the wiki collection that holds the plan; the adopter records one code
-per collection. `<year>` is the four-digit year of creation, and `<number>` is four digits, zero-padded, counted per
-scope and year. An example is `WEBP-PP-2026-0007 - Retire the legacy importer`.
+Every PP's title is `<id> - <outcome>`, where `<outcome>` is a short name for what the work achieves. An id is a scope,
+then `-PP-`, the four-digit year of creation, and a four-digit, zero-padded number.
 
-The id is the `<SCOPE>-PP-<year>-<number>` part, and it never changes, even when the title does. Branch names, worktree
-paths, and scratch folders use its lowercase form, such as `webp-pp-2026-0007`.
+| The plan                    | Its id                                                 |
+| --------------------------- | ------------------------------------------------------ |
+| spans more than one project | `<collection>-GEN-PP-<year>-<number>`                  |
+| belongs to one project      | `<collection>-<category>-<project>-PP-<year>-<number>` |
+
+A plan that spans projects is always `GEN`, whatever their categories. `<collection>` is the code of the wiki collection
+that holds the plan, `<category>` the kind of project, and `<project>` a three-letter code. Example categories are `APP`
+(application or product), `TOL` (tool, library, or command-line tool), `SIT` (sites), and `INF` (infrastructure). Codes
+are uppercase and the adopter's own. It registers them on the Project Plans registry page of its wiki, which its
+repository names, and registers a project's code before that project's first plan. An example id and title is
+`WEBP-APP-SHP-PP-2026-0007 - Retire the legacy importer`.
+
+The id never changes, even when the title does. Branch names, worktree paths, and scratch folders use its lowercase
+form, such as `webp-app-shp-pp-2026-0007`.
 
 ## Number Allocation
 
-Before creating a PP, search the wiki for every title starting `<SCOPE>-PP-<year>-`, in every page state the wiki keeps,
-such as unpublished, archived, or trashed, reading every result page. Take one more than the highest number found, or
-`0001` when none is found. After the create, search the id again; when two PPs carry it, the earlier-created one keeps
-it, and the other's writer stops and reports both to the owner, deleting neither. A number is never reused, so a PP is
-not permanently deleted: the search keeps finding it.
+Numbers count per scope and year, starting at `0001`. Before creating a PP, search the wiki for every title starting
+`<scope>-PP-<year>-`, in every page state the wiki keeps, such as unpublished, archived, or trashed, reading every
+result page. Take one more than the highest number found, or `0001` when none is found. After the create, search the id
+again; when two PPs carry it, the earlier-created one keeps it, and the other's writer stops and reports both to the
+owner, deleting neither. A number is never reused, so a PP is not permanently deleted: the search keeps finding it.
 
 ## Status
 

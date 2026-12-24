@@ -15,8 +15,8 @@ A gate ends with one of four verdicts: `PASS`, `PASS_WITH_FINDINGS`, `FAIL`, or 
 none of them stops the caller. The caller records the verdict and, for `FAIL` or `BLOCKED`, gives each open blocking row
 an owner: a plan checkpoint or an issue in the owning repository. Then it continues its own sequence. One rule
 conditions its own next action on a verdict: a
-[Bug-Fix Plan](../../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) executes only on `PASS`
-or `PASS_WITH_FINDINGS`.
+[Bug-Fix Plan](../../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), and a PP it links as a
+match, execute only on `PASS` or `PASS_WITH_FINDINGS`.
 
 Only deterministic tooling, such as a hosted check or a configured gate runner, can refuse a commit, merge, or push.
 Advisory covers gate verdicts only. A plan's closing condition and the verdict of

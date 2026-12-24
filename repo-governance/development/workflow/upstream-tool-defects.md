@@ -34,11 +34,11 @@ documentation.
    repository's open issues and pull requests and the owner project's Project Plans, per Bug Reports.
 3. **When a match exists, wait for it.** Link it from the current work, add what it lacks, and continue on a workaround.
    Repin once it lands, releasing it first per step 5 if no release carries it. Where the defect blocks the work in hand
-   with no workaround, a match already in repair keeps that work waiting on the link, and a match nobody is repairing, a
-   `Ready` PP included, becomes a bug-fix plan per step 5 that links it. That bug-fix plan is the one plan that runs for
-   the repair. Leave a matched `Ready` PP's id, status, and pages unchanged and name it to the owner. The standing
-   request does not cover it: it runs only on a separate request, and then only on its own latest `PASS` or
-   `PASS_WITH_FINDINGS` gate verdict.
+   with no workaround, a match already in repair keeps that work waiting on the link. For a match nobody is repairing, a
+   `Ready` PP included, write the bug-fix plan of step 5, linking the match; that new plan is the one that runs for the
+   repair. Leave a matched `Ready` PP's id, status, and pages unchanged and name it to the owner. The standing request
+   does not cover it: it runs only on a separate request, and then only on its own latest `PASS` or `PASS_WITH_FINDINGS`
+   gate verdict.
 4. **When the defect has a workaround or does not block the work in hand, record it and continue.** Add one child page
    under the Defects page, titled with a short name of the defect, holding the report, the duplicate check, and the
    references, with no credential or private value. File no forge issue and write no Project Plan. Tell the owner, then

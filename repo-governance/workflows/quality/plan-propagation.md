@@ -60,7 +60,7 @@ and evidence. Here `landed` means written and read back. A rerun on unchanged in
 ## Example Usage
 
 ```text
-Run plan-propagation on WEBP-PP-2026-0007 with the ledger the plan quality gate froze.
+Run plan-propagation on WEBP-APP-SHP-PP-2026-0007 with the ledger the plan quality gate froze.
 ```
 
 ## Related Workflows

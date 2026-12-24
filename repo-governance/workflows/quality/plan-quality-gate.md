@@ -89,10 +89,10 @@ applies unchanged. This gate adds no row.
 | `FAIL`               | gives each open blocking row an owner (plan checkpoint or issue), continues         |
 | `BLOCKED`            | records the cause (tooling, input-changed, or unavailable), then acts as for `FAIL` |
 
-A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) is the one exception to
-the table: it executes only while its latest verdict is `PASS` or `PASS_WITH_FINDINGS`, and on `FAIL` or `BLOCKED` its
-run records the verdict and stops. Otherwise no verdict stops the caller. No verdict authorizes execution, a commit, or
-a push. The verdict is recorded on the PP's main page, per
+A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), and a PP it links as a
+match, are the exception to the table: each executes only while its latest verdict is `PASS` or `PASS_WITH_FINDINGS`,
+and on `FAIL` or `BLOCKED` its run records the verdict and stops. Otherwise no verdict stops the caller. No verdict
+authorizes execution, a commit, or a push. The verdict is recorded on the PP's main page, per
 [Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local Bug-Fix Plan file's Notes.
 
 ## Ledger
@@ -104,5 +104,5 @@ never committed; only the verdict reaches the PP's main page, or a local file's 
 ## Example Usage
 
 ```text
-Run plan-quality-gate on WEBP-PP-2026-0007 with mode normal.
+Run plan-quality-gate on WEBP-APP-SHP-PP-2026-0007 with mode normal.
 ```
