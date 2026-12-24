@@ -1,7 +1,7 @@
 ---
 description: >-
-  Handles a misbehaving pinned upstream tool: watch every use, check for an existing report, file a `Ready` Project Plan
-  for the owner and continue, and fix through a bug-fix plan only a blocking defect with no workaround.
+  Handles a misbehaving pinned upstream tool: watch every use, check for an existing report, file an issue at the owner
+  and continue, and fix through a bug-fix plan only a blocking defect with no workaround.
 when_to_use: >-
   Use when a pinned command-line tool, library, or service the repository consumes behaves unexpectedly, or when
   recording which consumed tools this standard covers.
@@ -34,16 +34,17 @@ documentation.
    Plans, per Bug Reports.
 3. **When a match exists, wait for it.** Link it from the current work, add what it lacks, and continue on a workaround.
    Repin once it lands, releasing it first per step 5 if no release carries it. With no workaround, a match already in
-   repair leaves the current work blocked on that link; a match that is only a `Ready` plan becomes a bug-fix plan per
+   repair leaves the current work blocked on that link; a match that is only an open issue becomes a bug-fix plan per
    step 5.
-4. **When the defect has a workaround or does not block the work in hand, file it and continue.** Write a
-   [Project Plan](../../conventions/structure/plans.md) at `Status: Ready` in the owner project's plan section, carrying
-   the report, the duplicate check, and the references, then resume on the workaround.
+4. **When the defect has a workaround or does not block the work in hand, file it and continue.** Open an issue in the
+   owner's tracker, or, where it has none, name it in the report to the owner, with the report, the duplicate check, and
+   the references. Write no Project Plan. Then resume on the workaround.
 5. **Only when the defect blocks the work in hand and no workaround exists, fix it.** Write a
    [bug-fix plan](../../conventions/structure/plans/019-bug-fix-plan.md) in the owner project's plan section,
-   researching cause and solution and citing every source. First read the page back, run the plan quality gate, record
-   its verdict, give each open blocking row an owner, then execute it through the owner's delivery, regression test
-   first. Once that test and the owner's full release gate pass on the exact revision, release through the owner's
+   researching cause and solution and citing every source. Read the page back, run the plan quality gate, record its
+   verdict, and give each open blocking row an owner. An adopter with no wiki writes it as a local plan file instead,
+   which has no quality gate. Then execute it through the owner's delivery, regression test first. Once that test and
+   the owner's full release gate pass on the exact revision, release through the owner's
    [Release Cut](../../workflows/maintenance/release-cut.md) without a further prompt, skipping no step, and repin every
    consumer.
 
@@ -63,5 +64,5 @@ workaround rather than absorbing the fix, staying reviewable.
 ## Adopter Decision
 
 Record the tools covered, each one's owning repository, and that repository's delivery route. Adopting this standard is
-the standing request under which a defect's `Ready` PP, a blocking defect's bug-fix plan, and a merged fix's release
-once its tests pass need no further authorization.
+the standing request under which a defect's issue, a blocking defect's bug-fix plan, and a merged fix's release once its
+tests pass need no further authorization.

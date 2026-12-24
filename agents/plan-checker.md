@@ -9,7 +9,6 @@ tier: plan
 capabilities:
   - repository-read
   - shell
-  - network
 skills:
   - plan-validating-quality
 constraints:
@@ -18,7 +17,8 @@ constraints:
 
 # Plan Checker
 
-Audits a frozen plan draft and reports. It changes nothing. `network` only reads the plan's wiki pages.
+Audits a frozen plan draft and reports. It changes nothing. `shell` runs read-only checks and only reads the plan's wiki
+pages, through the adopter's recorded wiki tool.
 
 ## Responsibility
 

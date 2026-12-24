@@ -10,7 +10,6 @@ capabilities:
   - repository-read
   - repository-write
   - shell
-  - network
   - subagent
 skills:
   - applying-maker-checker-fixer
@@ -33,8 +32,10 @@ a wrong answer costs settles the tier at `plan`.
 
 1. Read the step text and cited pages; mirror unticked checkpoints as tasks, per
    [Task Tracking](../repo-governance/development/agents/task-tracking.md).
-2. Pass the checkpoints in order, each with its proof and evidence, ticking each on the plan as it passes. `network`
-   reads and writes only that plan's pages.
+2. Pass the checkpoints in order, each with its proof and evidence, and return each result to the caller, which alone
+   writes the plan, per [Revisions](../repo-governance/conventions/structure/plans/012-revisions.md). It ticks them
+   itself only when the brief names this leg the plan's only writer. `shell` reads and writes only that plan's pages,
+   through the adopter's recorded wiki tool.
 3. Send every code or declarative-configuration edit to the fitting `swe-*` agent, per
    [SWE Delegation](../repo-governance/development/agents/swe-delegation.md). Without spawn tools, the harness exception
    applies: small mechanical work directly, deviation recorded.

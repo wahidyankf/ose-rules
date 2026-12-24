@@ -38,7 +38,8 @@ prove from the lease, branches, and open pull requests that no other run holds t
    [Phase Boundaries](../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md). Code and
    declarative-configuration work goes to the fitting `swe-*` agent, per
    [SWE Delegation](../../development/agents/swe-delegation.md).
-5. **Keep writers apart:** never two writers in one repository or on one PP at once. Every compute node runs under
+5. **Keep writers apart:** never two writers in one repository or on one PP at once. A dispatched agent returns its
+   results, and the run's executor alone writes the plan. Every compute node runs under
    [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred guard queues,
    never bypassed.
 6. **Record each checkpoint as it passes:** tick it with its result and proof, one checkpoint per write, then read it

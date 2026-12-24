@@ -22,7 +22,7 @@ asked. An agent does not suggest one. Nothing else authorizes one:
 
 The one standing request is an adopted [Upstream Tool Defects](../../../development/workflow/upstream-tool-defects.md)
 standard: it covers a blocking defect's [Bug-Fix Plan](019-bug-fix-plan.md), including its quality gate, execution, and
-release, and any other defect's `Ready` PP.
+release, and any other defect's issue.
 
 A PP is a commitment someone carries: it is reviewed, executed, and closed, each at the cost of attention. Without a
 request, the work proceeds under the repository's ordinary change rules, through a
@@ -35,9 +35,10 @@ different decisions, made with different information.
 
 Authorizing execution is not holding access. Before the first step, derive the access list from the plan's scope alone,
 never a standing checklist, and prove this machine holds each item through its authorized route: repository, branch,
-review, merge scope, each secret through its wrapper, claiming nothing more. Never assume access from a machine's name.
-Record which needs are portable and which are bound to machines holding a secret. Missing access stops the run, and a
-machine-bound step waits where the machine lacks it until a capable one claims it.
+review, merge scope, each secret through its wrapper, claiming nothing more: least privilege, infra secrets only for
+infra scope. Never assume access from a machine's name. Record which needs are portable and which are bound to machines
+holding a secret. Missing access stops the run, and a machine-bound step waits where the machine lacks it until a
+capable one claims it.
 
 The request that authorized a plan also covers the records its execution writes: ticks, results, the Execution Record,
 Learnings, and evidence.

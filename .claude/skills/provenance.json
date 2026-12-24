@@ -465,27 +465,27 @@
     {
       "id": "agent/plan-checker",
       "path": "agents/plan-checker.md",
-      "digest": "e1f67c25afa54f130d317c9ab7a256577c567ca8b3dbdf68205de266f66b2620"
+      "digest": "169cda62c6d303be8a346ff76efdd01ee0a78ece6538764431874d0cf7e3d079"
     },
     {
       "id": "agent/plan-execution-checker",
       "path": "agents/plan-execution-checker.md",
-      "digest": "3487ef02551602e4cdda6502a6741085d69418c150cfeb6baa2369be40313121"
+      "digest": "d59f47b46701874cd35cb1c049b9aeb084dc7574881787753d5ecbc9e7601f6e"
     },
     {
       "id": "agent/plan-fixer",
       "path": "agents/plan-fixer.md",
-      "digest": "7ccd51021bd7f85f0a9685da3c0c7a0d003a9b917c915d4d5f0f805120e5bc4f"
+      "digest": "0a260bece796237dca1f2865542f89de0dc945331d26a71ecf26119a0f5cc216"
     },
     {
       "id": "agent/plan-leg-executor",
       "path": "agents/plan-leg-executor.md",
-      "digest": "193b67cd02ec8dd0ade2d754f8328fd8b5791cfef6530e75a78ab8bac3016bd2"
+      "digest": "3e7576678af9b2f737728fa710bc7c5e83f60bdb184a52bf694f654ee08c0273"
     },
     {
       "id": "agent/plan-maker",
       "path": "agents/plan-maker.md",
-      "digest": "e07404f6f61df7731730dcdcdec3616e1f219d06a5b345b1c98f71830d178dba"
+      "digest": "88070eed89ecfa2160bcbe86892a16c0fe366d7d98831efb16c5fef08dcf06e6"
     },
     {
       "id": "agent/pr-review-checker",

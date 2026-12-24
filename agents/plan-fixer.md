@@ -11,7 +11,6 @@ capabilities:
   - repository-read
   - repository-write
   - shell
-  - network
 skills:
   - plan-creating-project-plans
   - plan-writing-gherkin-criteria
@@ -46,7 +45,7 @@ the plan's owner.
    checkpoint reordered or split; a recorded decision copied into the page that needs it. A repair never changes the
    plan's stated outcome, scope, or acceptance.
 5. **Verify each row** by reading the changed pages back, then record each row's status and evidence on the ledger.
-   `network` reads and writes only the pages of that one plan.
+   `shell` reads and writes only the pages of that one plan, through the adopter's recorded wiki tool.
 
 ## Policy Stays With the Owner
 

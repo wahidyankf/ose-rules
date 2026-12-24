@@ -8,7 +8,6 @@ tier: plan
 capabilities:
   - repository-read
   - shell
-  - network
 skills:
   - plan-verifying-execution
 constraints:
@@ -17,8 +16,8 @@ constraints:
 
 # Plan Execution Checker
 
-Audits what execution actually produced, against what the plan said it would. `network` only reads the plan's wiki
-pages.
+Audits what execution actually produced, against what the plan said it would. `shell` re-runs checks and only reads the
+plan's wiki pages, through the adopter's recorded wiki tool; it changes no tracked file.
 
 ## Responsibility
 

@@ -10,7 +10,6 @@ capabilities:
   - repository-read
   - repository-write
   - shell
-  - network
 skills:
   - grill-me
   - plan-creating-project-plans
@@ -19,8 +18,8 @@ skills:
 
 # Plan Maker
 
-Authors Project Plans end to end, and only when the owner asks. `network` reads and writes wiki pages of the plan it
-authors, and reads authoritative sources.
+Authors Project Plans end to end, and only when the owner asks. `shell` reads and writes only the wiki pages of the plan
+it authors, through the adopter's recorded wiki tool.
 
 ## Responsibility
 
