@@ -82,9 +82,9 @@ be met, so the run records the verdict, reports it, and stops.
 Before execution starts, the executor resolves each open non-blocking finding where it makes sense, and records each it
 leaves, with the reason, beside the verdict: on the PP page, or in the local file's Notes.
 
-A later change to the root cause, the solution, or a checkpoint needs a new gate run, and execution goes on only on a
-new passing verdict. Resolving a recorded non-blocking finding is not such a change, and neither is a tick, a result, or
-a note.
+The latest verdict governs. A material change to the plan or the fix's scope, such as to the root cause, the solution,
+or a checkpoint, voids it: run the gate again before execution goes on. Resolving a recorded non-blocking finding is not
+material, and neither is a tick, a result, or a note.
 
 ## When It Stops Being One
 

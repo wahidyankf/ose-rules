@@ -19,9 +19,10 @@ A PP is `Status: Ready`, moved to `In progress` by one status-line update before
 `In progress`. Every PP on its `Depends-on` line is `Done`, or runs earlier in the same scheduled pass, per
 [Between Plans](../../conventions/structure/plans/014-dependency-graph-and-recovery.md#between-plans); otherwise the run
 stops at the unmet one. Its gate verdict is advisory and execution never runs the gate, except that a
-[Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) runs only when its recorded
-verdict is `PASS` or `PASS_WITH_FINDINGS`. A local plan has no status; it runs once its file is complete, and a local
-Bug-Fix Plan also needs that verdict in its Notes.
+[Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), or a PP one links as a
+[match](../../development/workflow/upstream-tool-defects.md#on-a-sighting), runs only when its latest verdict is `PASS`
+or `PASS_WITH_FINDINGS` and no material change has voided it. A local plan has no status; it runs once its file is
+complete, and a local Bug-Fix Plan also needs that verdict in its Notes.
 
 Page revisions are checked per [Revisions](../../conventions/structure/plans/012-revisions.md). Before worktree work,
 prove from the lease, branches, and open pull requests that no other run holds the plan.

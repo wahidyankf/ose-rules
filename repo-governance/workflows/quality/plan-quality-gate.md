@@ -90,10 +90,10 @@ applies unchanged. This gate adds no row.
 | `BLOCKED`            | records the cause (tooling, input-changed, or unavailable), then acts as for `FAIL` |
 
 A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution) is the one exception to
-the table: it executes only on `PASS` or `PASS_WITH_FINDINGS`, and on `FAIL` or `BLOCKED` its run records the verdict
-and stops. Otherwise no verdict stops the caller. No verdict authorizes execution, a commit, or a push. The verdict is
-recorded on the PP's main page, per [Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local
-Bug-Fix Plan file's Notes.
+the table: it executes only while its latest verdict is `PASS` or `PASS_WITH_FINDINGS`, and on `FAIL` or `BLOCKED` its
+run records the verdict and stops. Otherwise no verdict stops the caller. No verdict authorizes execution, a commit, or
+a push. The verdict is recorded on the PP's main page, per
+[Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local Bug-Fix Plan file's Notes.
 
 ## Ledger
 
