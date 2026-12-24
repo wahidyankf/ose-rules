@@ -55,11 +55,14 @@ function deny(reason) {
   };
 }
 /**
- * Compiles one protected or allowed glob into a case-insensitive pattern anchored at both ends.
+ * Compiles one protected or allowed glob into a case-insensitive pattern anchored at both ends. A protected glob
+ * matches by code point and Unicode case folding, so it fails closed on spellings a filesystem may treat as one name.
+ * An allowed glob keeps the narrower matching, so an exemption never widens.
  * @param {string} glob
+ * @param {"protected" | "allowed"} kind
  * @returns {RegExp}
  */
-function pattern(glob) {
+function pattern(glob, kind) {
   const directory = glob.endsWith(DIRECTORY_SUFFIX);
   const body = directory ? glob.slice(0, -DIRECTORY_SUFFIX.length) : glob;
   let result = "^";
@@ -78,9 +81,8 @@ function pattern(glob) {
       result += (body[i] ?? "").replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
     }
   }
-  // Without the unicode flag, the case folding and the one-character wildcard match the policy as it was written.
-  // oxlint-disable-next-line eslint/require-unicode-regexp -- the matcher keeps non-unicode case folding and code-unit wildcards
-  return new RegExp(`${result}${directory ? "(?:/.*)?" : ""}$`, "i");
+  const flags = kind === "protected" ? "iu" : "i";
+  return new RegExp(`${result}${directory ? "(?:/.*)?" : ""}$`, flags);
 }
 /**
  * The path with every symbolic link of its existing ancestors resolved.
@@ -137,6 +139,72 @@ function metadataLine(command) {
   }
   return quote === undefined ? line : command;
 }
+/** Options that make git read a file, or a stream of names, so the metadata carve-out cannot cover them. */
+const FILE_READING_OPTIONS = ["exclude-from", "exclude-per-directory", "pathspec-from-file", "stdin"];
+/** A git metadata command whose arguments are plain words and flags, with no quote, expansion, or redirection. */
+const METADATA_COMMAND =
+  /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)(?=[ \t]|$)(?<argumentsText>(?:[ \t]+[-\w.,:/+@=]+)*)[ \t]*$/u;
+/**
+ * The spellings of one candidate that a normalising filesystem may treat as the same name.
+ * @param {string} candidate
+ * @returns {string[]}
+ */
+function spellings(candidate) {
+  return [...new Set([candidate, candidate.normalize("NFC"), candidate.normalize("NFD")])];
+}
+/**
+ * The root with its symbolic links resolved, or the root itself when it cannot be resolved.
+ * @param {string} target
+ * @returns {string}
+ */
+function realpathOrSelf(target) {
+  try {
+    return realpathSync(target);
+  } catch {
+    return target;
+  }
+}
+/**
+ * True when no argument of a metadata command makes git read a file, under any spelling git accepts.
+ * @param {string} argumentsText
+ * @returns {boolean}
+ */
+function metadataArgumentsAreSafe(argumentsText) {
+  return argumentsText
+    .split(/[ \t]+/u)
+    .filter(Boolean)
+    .every((token) => {
+      // A plain word is a pathspec, which filters names and reveals no content.
+      if (token === "--" || !token.startsWith("-")) {
+        return true;
+      }
+      if (token.startsWith("--")) {
+        // Git accepts any unambiguous prefix of a long option, so a prefix of a file-reading option is refused too.
+        const name = token.slice("--".length).split("=")[0] ?? "";
+        return !FILE_READING_OPTIONS.some((option) => option.startsWith(name));
+      }
+      // The short exclude-file option is an uppercase X, and it may sit in a cluster such as -oX.
+      return !(token.slice(1).split("=")[0] ?? "").includes("X");
+    });
+}
+/**
+ * True when a list of compiled globs matches any spelling of one candidate path.
+ * @param {RegExp[]} patterns
+ * @param {string} text
+ * @returns {boolean}
+ */
+function matchesAny(patterns, text) {
+  return spellings(text).some((spelled) => patterns.some((glob) => glob.test(spelled)));
+}
+/**
+ * True when a shell command is a git metadata command whose arguments cannot make git read a file.
+ * @param {string} command
+ * @returns {boolean}
+ */
+function isMetadataCommand(command) {
+  const metadata = METADATA_COMMAND.exec(metadataLine(command));
+  return metadata !== null && metadataArgumentsAreSafe(metadata.groups?.argumentsText ?? "");
+}
 /**
  * Decides whether one invocation touches a protected path. The result is a refusal, or nothing when it may run.
  * @param {unknown} payload
@@ -156,14 +224,15 @@ export function decide(payload, policy, root, effectKind = "dereference") {
     return deny("Repository secret policy is invalid; tool refused.");
   }
   const input = payload.tool_input;
-  const protectedPatterns = policy.protected_paths.map((glob) => pattern(glob));
+  const protectedPatterns = policy.protected_paths.map((glob) => pattern(glob, "protected"));
   const subtreePatterns = policy.protected_paths
     .filter((glob) => glob.endsWith(DIRECTORY_SUFFIX))
-    .map((glob) => pattern(glob));
+    .map((glob) => pattern(glob, "protected"));
   const filePatterns = policy.protected_paths
     .filter((glob) => !glob.endsWith(DIRECTORY_SUFFIX))
-    .map((glob) => pattern(glob));
-  const allowedPatterns = policy.allowed_paths.map((glob) => pattern(glob));
+    .map((glob) => pattern(glob, "protected"));
+  const allowedPatterns = policy.allowed_paths.map((glob) => pattern(glob, "allowed"));
+  const realRoot = realpathOrSelf(root);
   /**
    * @param {string} target
    * @returns {boolean}
@@ -180,11 +249,16 @@ export function decide(payload, policy, root, effectKind = "dereference") {
       effectKind === "namespace"
         ? path.resolve(physical(path.dirname(absolute)), path.basename(absolute))
         : physical(absolute);
-    const candidates = [target, path.relative(root, absolute), path.relative(root, effect)];
+    const candidates = [
+      target,
+      path.relative(root, absolute),
+      path.relative(root, effect),
+      path.relative(realRoot, effect),
+    ];
     return candidates.some(
       (candidate) =>
-        subtreePatterns.some((glob) => glob.test(candidate)) ||
-        (filePatterns.some((glob) => glob.test(candidate)) && !allowedPatterns.some((glob) => glob.test(candidate)))
+        matchesAny(subtreePatterns, candidate) ||
+        (matchesAny(filePatterns, candidate) && !allowedPatterns.some((glob) => glob.test(candidate)))
     );
   };
   if (input.include_ignored_files === true && protectedPatterns.length > 0) {
@@ -206,12 +280,9 @@ export function decide(payload, policy, root, effectKind = "dereference") {
     if (typeof command !== "string") {
       return deny("Invalid shell invocation; tool refused.");
     }
-    // Metadata reveals filenames only. Chaining, redirection or substitution ends this carve-out.
-    if (
-      /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)\b[^\n;&|<>`$()]*$/u.test(
-        metadataLine(command)
-      )
-    ) {
+    // Metadata reveals filenames only. Chaining, redirection, substitution, quoting, or a file-reading option ends
+    // this carve-out, so every argument is a plain word the shell cannot rewrite.
+    if (isMetadataCommand(command)) {
       return;
     }
     // Check literal references in quoted snippets and assignments, plus conservative shell-escape spellings.

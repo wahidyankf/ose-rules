@@ -1,0 +1,92 @@
+// Fixture-only tests for the repository secret guard. No test reads a real secret: every path is under a temporary
+// fixture checkout, and every command is only analysed, never run.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { decide } from "./agent-secret-guard.mjs";
+
+const repoPolicy = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../.agents/agent-policy.json", import.meta.url)), "utf8")
+);
+
+const fixture = mkdtempSync(path.join(tmpdir(), "secret-guard-test."));
+const root = path.join(fixture, "checkout");
+mkdirSync(path.join(root, "secrets"), { recursive: true });
+mkdirSync(path.join(root, "notes"));
+writeFileSync(path.join(root, "secrets", "key"), "fixture\n");
+writeFileSync(path.join(root, "README.md"), "fixture\n");
+symlinkSync(path.join(root, "secrets", "key"), path.join(root, "notes", "link"));
+const aliasRoot = path.join(fixture, "alias");
+symlinkSync(root, aliasRoot);
+test.after(() => rmSync(fixture, { force: true, recursive: true }));
+
+const bash = (command) => ({ tool_input: { command }, tool_name: "Bash" });
+const denied = (result) => result?.hookSpecificOutput?.permissionDecision === "deny";
+const E_ACUTE_CODE = 233;
+const COMBINING_ACUTE_CODE = 769;
+const LONG_S_CODE = 383;
+const ASTRAL_CODE = 128_512;
+const eAcute = String.fromCodePoint(E_ACUTE_CODE);
+const combiningAcute = String.fromCodePoint(COMBINING_ACUTE_CODE);
+const astral = String.fromCodePoint(ASTRAL_CODE);
+const longS = String.fromCodePoint(LONG_S_CODE);
+
+const refused = [
+  ["metadata: short exclude-from file option", "git ls-files -X secrets/key"],
+  ["metadata: clustered short exclude-from option", "git ls-files -oX secrets/key"],
+  ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
+  ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
+  ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["protected name through a symlink in the checkout", "cat notes/link"],
+];
+
+for (const [title, command] of refused) {
+  test(`refuses: ${title}`, () => {
+    assert.ok(denied(decide(bash(command), repoPolicy, root)), command);
+  });
+}
+
+test("refuses a protected name through a symlinked checkout root", () => {
+  const anchoredPolicy = { allowed_paths: [], protected_paths: ["secrets/**"] };
+  assert.ok(denied(decide(bash("cat notes/link"), anchoredPolicy, aliasRoot)));
+});
+
+const unicodePolicy = { allowed_paths: [], protected_paths: [`**/caf${eAcute}.key`, "?-key.pem"] };
+
+test("refuses a decomposed spelling of a precomposed protected name", () => {
+  assert.ok(denied(decide(bash(`cat cafe${combiningAcute}.key`), unicodePolicy, root)));
+});
+
+test("refuses an astral character matched by a single-character wildcard", () => {
+  assert.ok(denied(decide(bash(`cat ${astral}-key.pem`), unicodePolicy, root)));
+});
+
+test("refuses a long-s spelling of a protected directory name", () => {
+  assert.ok(denied(decide(bash(`cat ${longS}ecrets/key`), repoPolicy, root)));
+});
+
+const allowed = [
+  ["plain git status", "git status"],
+  ["git status with porcelain flags", "git status --porcelain=v2 -b"],
+  ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
+  ["rtk-wrapped git status", "rtk git status"],
+  ["quoted glob passed to git", "git ls-files -- '*.md'"],
+  ["dollar sign inside single quotes", "echo '$HOME is not expanded'"],
+  ["tilde inside a word", "git diff HEAD~1"],
+  ["plain file read", "cat README.md"],
+  ["allowed example file", "cat .env.example"],
+];
+
+for (const [title, command] of allowed) {
+  test(`allows: ${title}`, () => {
+    assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
+  });
+}
+
+test("refuses a payload whose shell command is not a string", () => {
+  assert.ok(denied(decide({ tool_input: { command: 5 }, tool_name: "Bash" }, repoPolicy, root)));
+});
