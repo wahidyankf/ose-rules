@@ -80,6 +80,12 @@ const refused = [
   ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
   ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["metadata: attached short exclude-file value", "git ls-files -Xsecrets/key"],
+  ["metadata: clustered attached short exclude-file value", "git ls-files -oXsecrets/key"],
+  ["metadata: attached short exclude-file value before a pipe", "git ls-files -Xsecrets/key | cat"],
+  ["metadata: quoted attached short exclude-file value", "git ls-files '-Xsecrets/key'"],
+  ["metadata: git outside the system directories gets no carve-out", "/tmp/evil/git status -- secrets/key"],
+  ["metadata: subcommand with a suffix gets no carve-out", "git status-x -- secrets/key"],
   ["metadata: quoted short exclude-file option", "git ls-files '-X' secrets/key"],
   ["metadata: escaped long exclude-from option", String.raw`git ls-files --exclude-f\rom=secrets/key`],
   ["metadata: unquoted parameter in an exclude-from value", "git ls-files --exclude-from=$EXCLUDE_FILE"],
@@ -89,7 +95,6 @@ const refused = [
   ["metadata: expansion glued to the subcommand", "git status$SUFFIX --exclude-from=secrets/key"],
   ["metadata: double-quoted parameter in an exclude-from value", 'git ls-files --exclude-from="$EXCLUDE_FILE"'],
   ["metadata: double-quoted command substitution", 'git ls-files "$(printf x)"'],
-  ["metadata: chained command with an unquoted parameter", "git status; echo $X"],
   ["protected name through a symlink in the checkout", "cat notes/link"],
 ];
 
@@ -123,6 +128,10 @@ const allowed = [
   ["text that only mentions git metadata inside quotes", "echo 'git ls-files $X'"],
   ["metadata: escaped plain pathspec", String.raw`git status -- .en\v`],
   ["metadata: double-quoted pathspec", 'git status -- "sample.fixture"'],
+  ["metadata: exact exclude option names a pattern, not a file", "git ls-files --exclude=secrets/key"],
+  ["metadata: expansion after a separator stays outside the git segment", "git status; echo $X"],
+  ["metadata: expansion after a git segment in a compound line is unchanged", "git status && ls *.md"],
+  ["metadata: expansion before a git segment in a compound line is unchanged", "ls *.md && git status"],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
@@ -144,5 +153,12 @@ await test("refuses a payload whose shell command is not a string", () => {
   assert.ok(denied(decide({ tool_input: { command: 5 }, tool_name: "Bash" }, repoPolicy, root)));
 });
 
+const LINE_SEPARATOR_CODE = 8232;
+const LINE_SEPARATOR = String.fromCodePoint(LINE_SEPARATOR_CODE);
+for (const name of ["secrets/a\nb", "secrets/a\rb", `secrets/a${LINE_SEPARATOR}b`]) {
+  check(`refuses a protected path whose name holds a line terminator: ${JSON.stringify(name)}`, () => {
+    assert.ok(denied(decide({ tool_input: { file_path: name }, tool_name: "Read" }, repoPolicy, root)), name);
+  });
+}
 await Promise.all(pending);
 rmSync(fixture, { force: true, recursive: true });

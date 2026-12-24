@@ -81,7 +81,7 @@ function pattern(glob, kind) {
       result += (body[i] ?? "").replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
     }
   }
-  const flags = kind === "protected" ? "iu" : "i";
+  const flags = kind === "protected" ? "isu" : "i";
   return new RegExp(`${result}${directory ? "(?:/.*)?" : ""}$`, flags);
 }
 /**
@@ -139,17 +139,20 @@ function metadataLine(command) {
   }
   return quote === undefined ? line : command;
 }
-/** Options that make git read a file, or a stream of names, so the metadata carve-out cannot cover them. */
+/** Options that make git read a file, or a stream of names, so no git metadata command may name one. */
 const FILE_READING_OPTIONS = ["exclude-from", "exclude-per-directory", "pathspec-from-file", "stdin"];
-/** A git metadata command: its arguments run to a separator, a redirection, a substitution, or a newline. */
-const METADATA_COMMAND =
-  /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)\b(?<argumentsText>[^\n;&|<>`$()]*)$/u;
-/** A git metadata command by its head, so an expansion glued to its subcommand word still counts as one. */
-const METADATA_HEAD = /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)/u;
+/** Characters that end a shell command segment when they are neither quoted nor escaped. */
+const SEGMENT_END = /[\n;&|<>()]/u;
 /** Characters a shell expands when they are not quoted. */
 const METADATA_EXPANSION_CHARACTERS = new Set(["$", "`", "*", "?", "[", "]", "{", "}", "!", "^", "#"]);
 /** Characters that end one shell word, so a tilde after them starts a home directory expansion. */
 const SHELL_WORD_END = /[\s;&|()<>]/u;
+/** A git metadata command head, matched by prefix so an expansion glued to the subcommand word is still seen. */
+const GIT_HEAD =
+  /^[ \t]*(?:rtk[ \t]+)?(?:\/(?:usr\/(?:local\/)?)?bin\/|\/opt\/homebrew\/bin\/)?git[ \t]+(?:check-ignore|ls-files|status)/u;
+/** A whole git metadata command: no separator, redirection, substitution, or newline, and whitespace after the subcommand. */
+const METADATA_COMMAND =
+  /^[ \t]*(?:rtk[ \t]+)?(?:\/(?:usr\/(?:local\/)?)?bin\/|\/opt\/homebrew\/bin\/)?git[ \t]+(?:check-ignore|ls-files|status)(?:[ \t][^\n;&|<>`$()]*)?$/u;
 /**
  * The spellings of one candidate that a normalising filesystem may treat as the same name.
  * @param {string} candidate
@@ -171,28 +174,50 @@ function realpathOrSelf(target) {
   }
 }
 /**
- * True when no argument of a metadata command makes git read a file, under any spelling git accepts.
- * @param {string} argumentsText
+ * True when one word of a git metadata command names a file-reading option, under any spelling git accepts: a long
+ * option or an unambiguous prefix of one, or a short option cluster with an uppercase X, which may carry its value
+ * attached. The exact name exclude takes a pattern and reads no file. Quotes and escapes are removed first.
+ * @param {string} token
  * @returns {boolean}
  */
-function metadataArgumentsAreSafe(argumentsText) {
-  return argumentsText
-    .split(/[ \t]+/u)
-    .map((token) => token.replaceAll(/["'\\]/gu, ""))
-    .filter(Boolean)
-    .every((token) => {
-      // A plain word is a pathspec, which filters names and reveals no content.
-      if (token === "--" || !token.startsWith("-")) {
-        return true;
+function namesFileReadingOption(token) {
+  const word = token.replaceAll(/["'\\]/gu, "");
+  if (word === "--") {
+    return false;
+  }
+  if (word.startsWith("--")) {
+    const name = word.slice("--".length).split("=")[0] ?? "";
+    return name !== "exclude" && FILE_READING_OPTIONS.some((option) => option.startsWith(name));
+  }
+  return word.startsWith("-") && word.slice(1).includes("X");
+}
+/**
+ * The text of a shell line up to its first separator that is neither quoted nor escaped.
+ * @param {string} line
+ * @returns {string}
+ */
+function segmentOf(line) {
+  /** @type {"'" | '"' | undefined} */
+  let quote;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index] ?? "";
+    if (quote === "'") {
+      if (char === "'") {
+        quote = undefined;
       }
-      if (token.startsWith("--")) {
-        // Git accepts any unambiguous prefix of a long option, so a prefix of a file-reading option is refused too.
-        const name = token.slice("--".length).split("=")[0] ?? "";
-        return !FILE_READING_OPTIONS.some((option) => option.startsWith(name));
+    } else if (char === "\\") {
+      index++;
+    } else if (quote === '"') {
+      if (char === '"') {
+        quote = undefined;
       }
-      // The short exclude-file option is an uppercase X, and it may sit in a cluster such as -oX.
-      return !(token.slice(1).split("=")[0] ?? "").includes("X");
-    });
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (SEGMENT_END.test(char)) {
+      return line.slice(0, index);
+    }
+  }
+  return line;
 }
 /**
  * True when a list of compiled globs matches any spelling of one candidate path.
@@ -202,15 +227,6 @@ function metadataArgumentsAreSafe(argumentsText) {
  */
 function matchesAny(patterns, text) {
   return spellings(text).some((spelled) => patterns.some((glob) => glob.test(spelled)));
-}
-/**
- * True when a shell command is a git metadata command whose arguments cannot make git read a file.
- * @param {string} command
- * @returns {boolean}
- */
-function isMetadataCommand(command) {
-  const metadata = METADATA_COMMAND.exec(metadataLine(command));
-  return metadata !== null && metadataArgumentsAreSafe(metadata.groups?.argumentsText ?? "");
 }
 /**
  * True when a shell command has an expansion that is not single-quoted: a parameter, a substitution, a glob, a brace,
@@ -248,13 +264,26 @@ function hasExpansion(command) {
   return false;
 }
 /**
- * True when a git metadata command has an unquoted or double-quoted expansion anywhere in it, so a file-reading option
- * could be named only at run time.
+ * Reads the git metadata segment of one shell command. A file-reading option or an expansion in that segment is refused
+ * outright. A whole plain metadata command gets the carve-out, which reveals filenames only. Anything else, including
+ * a git command inside a compound line, goes to the reference scan, and quoted or escaped words are allowed because they
+ * are unquoted before the option check.
  * @param {string} command
- * @returns {boolean}
+ * @returns {Dict | "allow" | undefined}
  */
-function metadataCarriesExpansion(command) {
-  return METADATA_HEAD.test(metadataLine(command)) && hasExpansion(command);
+function metadataDecision(command) {
+  const line = metadataLine(command);
+  if (!GIT_HEAD.test(line)) {
+    return;
+  }
+  const segment = segmentOf(line);
+  if (segment.split(/[ \t]+/u).some((token) => namesFileReadingOption(token))) {
+    return deny("Repository secret policy refuses a file-reading option in a git metadata command; tool refused.");
+  }
+  if (hasExpansion(segment)) {
+    return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
+  }
+  return METADATA_COMMAND.test(line) ? "allow" : undefined;
 }
 /**
  * Decides whether one invocation touches a protected path. The result is a refusal, or nothing when it may run.
@@ -331,13 +360,10 @@ export function decide(payload, policy, root, effectKind = "dereference") {
     if (typeof command !== "string") {
       return deny("Invalid shell invocation; tool refused.");
     }
-    // Metadata reveals filenames only. Chaining, redirection, substitution, quoting, or a file-reading option ends
-    // this carve-out, so every argument is a plain word the shell cannot rewrite.
-    if (metadataCarriesExpansion(command)) {
-      return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
-    }
-    if (isMetadataCommand(command)) {
-      return;
+    // A git metadata command's own segment is read first: see metadataDecision.
+    const metadata = metadataDecision(command);
+    if (metadata !== undefined) {
+      return metadata === "allow" ? undefined : metadata;
     }
     // Check literal references in quoted snippets and assignments, plus conservative shell-escape spellings.
     // Keep the literal view to protect names containing a real backslash; remove line continuations before splitting.
