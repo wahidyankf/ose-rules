@@ -5,7 +5,7 @@ description: >-
   PP main page, with its working findings in an uncommitted ledger.
 when_to_use: >-
   Use after a complete Project Plan draft and its post-write gate, or after a material change to a plan, when someone
-  names this gate or a listed caller runs it. Execution never requires it.
+  names this gate or a listed caller runs it. Execution requires it only for a Bug-Fix Plan.
 ---
 
 # Plan Quality Gate
@@ -19,19 +19,21 @@ specific to plans.
 The gate is manual. It starts only on an explicit request that names it, or from one of these callers:
 
 - [Planning](../plan/plan-planning.md), after the post-write gate;
-- [Parity Planning](../plan/plan-parity-planning.md), once per plan in the parity set; and
-- [UX Review Fix Planning](ux-review-fix-planning.md), on a PP it authors.
+- [Parity Planning](../plan/plan-parity-planning.md), once per plan in the parity set;
+- [UX Review Fix Planning](ux-review-fix-planning.md), on a PP it authors; and
+- [Upstream Tool Defects](../../development/workflow/upstream-tool-defects.md), on a blocking defect's Bug-Fix Plan.
 
 An adopting repository lists only the callers it has, chosen from this set. Creating, editing, or executing a plan never
-starts it alone, and execution does not require it. A local plan file has no quality gate.
+starts it alone. Only a [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution)
+requires it before execution. A local plan file has no quality gate, unless it holds a Bug-Fix Plan.
 
 ## Inputs
 
-| Input        | Type    | Values                                                      | Default  |
-| ------------ | ------- | ----------------------------------------------------------- | -------- |
-| `subject`    | string  | One PP id: a Bug-Fix Plan, or a PP with both decision gates | required |
-| `mode`       | enum    | `lax`, `normal`, `strict`, `all`                            | `normal` |
-| `max-cycles` | integer | 1, 2, or 3                                                  | 3        |
+| Input        | Type    | Values                                                       | Default  |
+| ------------ | ------- | ------------------------------------------------------------ | -------- |
+| `subject`    | string  | A PP with both decision gates, or a Bug-Fix Plan or its file | required |
+| `mode`       | enum    | `lax`, `normal`, `strict`, `all`                             | `normal` |
+| `max-cycles` | integer | 1, 2, or 3                                                   | 3        |
 
 Any other `max-cycles` value, or a missing subject, refuses to start.
 
@@ -84,7 +86,8 @@ applies unchanged. This gate adds no row.
 | `BLOCKED`            | records the cause (tooling, input-changed, or unavailable), then acts as for `FAIL` |
 
 No verdict stops the caller, and none authorizes execution, a commit, or a push. The verdict is recorded on the PP's
-main page, per [Gate Verdict](../../conventions/structure/plans.md#gate-verdict).
+main page, per [Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local Bug-Fix Plan file's
+notes. One rule conditions execution on the verdict: a Bug-Fix Plan executes only on `PASS` or `PASS_WITH_FINDINGS`.
 
 ## Ledger
 

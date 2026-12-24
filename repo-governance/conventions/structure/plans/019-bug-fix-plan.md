@@ -20,12 +20,13 @@ It is reserved for a defect that blocks the work in hand with no workaround. Any
 
 ## Shape
 
-One PP page, starting at `Status: In progress`, with these sections in this order:
+One PP page, starting at `Status: In progress`, with these sections in this order. An adopter with no wiki holds the
+same sections in a local plan file.
 
 | Section         | Contains                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | Bug Report      | every field [Bug Reports](../../writing/bug-reports.md) requires, the version and commit included |
-| Duplicate Check | each search of open issues, pull requests, and PPs, with its query and result                     |
+| Duplicate Check | each search of defect records, open issues, pull requests, and PPs, with query and result         |
 | Root Cause      | the mechanism that produces the symptom, with evidence a reviewer can check                       |
 | Solution        | the change, why it removes the cause, and every reference consulted, cited by URL                 |
 | Delivery        | `## Execution Record`, then checkpoints: failing regression test, fix, verification, release      |
@@ -57,11 +58,18 @@ asserted. Each checkpoint names its proof, per the [Delivery Contract](004-deliv
   leaving nothing to interview about.
 - **[Authorization](010-authorization-and-execution-record.md):** it needs no separate request when written under an
   adopter's recorded Upstream Tool Defects standard. That standing request also directs its quality gate, execution, and
-  release: once the page exists, run the gate on it, execute once its verdict is recorded and every open blocking row
-  has an owner, and release the fix once its tests pass, without a further prompt.
+  release: once the page exists, run the gate on it, execute only as [Gate Before Execution](#gate-before-execution)
+  allows, and release the fix once its tests pass, without a further prompt.
 
 Every other plan rule holds: identifier, one status, no time estimates, the execution record, knowledge capture, and
 closing.
+
+## Gate Before Execution
+
+Run the [Plan Quality Gate](../../../workflows/quality/plan-quality-gate.md) once the plan is written, and execute it
+only on a `PASS` or `PASS_WITH_FINDINGS` verdict. Resolve each non-blocking finding where it makes sense, and otherwise
+record why not. A `FAIL` or `BLOCKED` verdict never executes: that safety step cannot be met, so the run records the
+verdict, reports it, and stops.
 
 ## When It Stops Being One
 

@@ -59,7 +59,8 @@ Pasted logs and environment details are outbound material, and
 A report says what fails; a fix also needs why and how. When the reporter will fix the defect at its owner, the report
 becomes the first section of a [bug-fix plan](../structure/plans/019-bug-fix-plan.md), which adds the root cause and a
 referenced solution. A defect not fixed now is filed as an issue carrying the report. A defect in a consumed tool
-follows [Upstream Tool Defects](../../development/workflow/upstream-tool-defects.md).
+follows [Upstream Tool Defects](../../development/workflow/upstream-tool-defects.md) instead, which records it in the
+wiki and not as an issue.
 
 ## Enforcement
 
