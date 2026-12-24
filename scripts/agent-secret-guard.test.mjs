@@ -41,6 +41,8 @@ const refused = [
   ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
   ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["metadata: quoted short exclude-file option", "git ls-files '-X' secrets/key"],
+  ["metadata: escaped long exclude-from option", String.raw`git ls-files --exclude-f\rom=secrets/key`],
   ["metadata: unquoted parameter in an exclude-from value", "git ls-files --exclude-from=$EXCLUDE_FILE"],
   ["metadata: glob in an exclude-from value", "git ls-files --exclude-from=sec*/key"],
   ["metadata: tilde in an exclude-from value", "git status --exclude-from=~/x"],
@@ -80,6 +82,8 @@ test("refuses a long-s spelling of a protected directory name", () => {
 const allowed = [
   ["metadata: single-quoted parameter stays literal", "git ls-files -- '$HOME'"],
   ["text that only mentions git metadata inside quotes", "echo 'git ls-files $X'"],
+  ["metadata: escaped plain pathspec", String.raw`git status -- .en\v`],
+  ["metadata: double-quoted pathspec", 'git status -- "sample.fixture"'],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],

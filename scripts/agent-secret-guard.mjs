@@ -141,9 +141,9 @@ function metadataLine(command) {
 }
 /** Options that make git read a file, or a stream of names, so the metadata carve-out cannot cover them. */
 const FILE_READING_OPTIONS = ["exclude-from", "exclude-per-directory", "pathspec-from-file", "stdin"];
-/** A git metadata command whose arguments are plain words and flags, with no quote, expansion, or redirection. */
+/** A git metadata command: its arguments run to a separator, a redirection, a substitution, or a newline. */
 const METADATA_COMMAND =
-  /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)(?=[ \t]|$)(?<argumentsText>(?:[ \t]+[-\w.,:/+@=]+)*)[ \t]*$/u;
+  /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)\b(?<argumentsText>[^\n;&|<>`$()]*)$/u;
 /** A git metadata command by its head, so an expansion glued to its subcommand word still counts as one. */
 const METADATA_HEAD = /^[ \t]*(?:rtk[ \t]+)?(?:\/[-\w/.]+\/)?git[ \t]+(?:check-ignore|ls-files|status)/u;
 /** Characters a shell expands when they are not quoted. */
@@ -178,6 +178,7 @@ function realpathOrSelf(target) {
 function metadataArgumentsAreSafe(argumentsText) {
   return argumentsText
     .split(/[ \t]+/u)
+    .map((token) => token.replaceAll(/["'\\]/gu, ""))
     .filter(Boolean)
     .every((token) => {
       // A plain word is a pathspec, which filters names and reveals no content.
