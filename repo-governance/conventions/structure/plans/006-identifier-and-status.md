@@ -11,8 +11,8 @@ when_to_use: >-
 
 ## Identifier and Title
 
-Every PP's title is `<id> - <outcome>`, where `<outcome>` is a short name for what the work achieves. An id is a scope,
-then `-PP-`, the four-digit year of creation, and a four-digit, zero-padded number.
+Every PP's title is `<id> - <outcome>`, where `<outcome>` is a short name for what the work achieves. A new id is a
+scope, then `-PP-`, the four-digit year of creation, and a four-digit, zero-padded number.
 
 | The plan                    | Its id                                                 |
 | --------------------------- | ------------------------------------------------------ |
@@ -36,6 +36,8 @@ Numbers count per scope and year, starting at `0001`. Before creating a PP, sear
 result page. Take one more than the highest number found, or `0001` when none is found. After the create, search the id
 again; when two PPs carry it, the earlier-created one keeps it, and the other's writer stops and reports both to the
 owner, deleting neither. A number is never reused, so a PP is not permanently deleted: the search keeps finding it.
+
+Unenforced by decision: a PP and the code registry live in a wiki, which no repository check reads.
 
 ## Status
 
