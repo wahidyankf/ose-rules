@@ -93,7 +93,7 @@ const refused = [
   ["protected name through a symlink in the checkout", "cat notes/link"],
 ];
 
-for (const [title, command] of refused) {
+for (const [title, command = ""] of refused) {
   check(`refuses: ${title}`, () => {
     assert.ok(denied(decide(bash(command), repoPolicy, root)), command);
   });
@@ -134,7 +134,7 @@ const allowed = [
   ["allowed example file", "cat .env.example"],
 ];
 
-for (const [title, command] of allowed) {
+for (const [title, command = ""] of allowed) {
   check(`allows: ${title}`, () => {
     assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
   });
