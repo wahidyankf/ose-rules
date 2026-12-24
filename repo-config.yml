@@ -721,8 +721,9 @@ policies:
       authoring-rule: rendered
       node-label-graphemes: 32
       edge-label-graphemes: 24
-      fill-colors: ["#0173B2", "#DE8F05", "#029E73", "#CA9161"]
-      edge-colors: ["#0173B2", "#000000"]
+      # Plan status diagrams add two scoped fills, running and done; see Colour Accessibility, Scoped Exception.
+      fill-colors: ["#0173B2", "#DE8F05", "#029E73", "#CA9161", "#F0E442", "#1B5E20"]
+      edge-colors: ["#0173B2", "#000000", "#808080"]
       text-colors: ["#000000", "#FFFFFF"]
       require-default-class: true
       exclude: ["**/.git/**", "**/node_modules/**", "**/local-tmp/**", "**/worktrees/**"]

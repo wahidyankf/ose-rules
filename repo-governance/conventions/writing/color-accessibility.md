@@ -42,6 +42,29 @@ Red, green, yellow, light pink, and bright magenta never carry meaning, and red 
 green collapse together under the most common deficiencies, and yellow and light pink wash out. A passing state is teal
 and labelled, not green.
 
+The [Scoped Exception](#scoped-exception-plan-status) below is the only exception to this list.
+
+## Scoped Exception: Plan Status
+
+Plan status diagrams are the one place where yellow and dark green carry meaning. This scoped exception was adopted on
+2026-12-24. It covers only the Execution DAG of a Project Plan's Delivery page, whose boxes show each step's state. It
+adds two fills to the palette, and no other diagram or marker may use them.
+
+| State   | Fill      | Text on fill             | Outline   | Label       |
+| ------- | --------- | ------------------------ | --------- | ----------- |
+| Running | `#F0E442` | black `#000000`, 15.88:1 | `#000000` | `(running)` |
+| Done    | `#1B5E20` | white `#FFFFFF`, 7.87:1  | `#808080` | `(done)`    |
+
+Not started keeps the diagram's default style, so it has no colour of its own. Every ratio is measured with the WCAG
+relative-luminance formula. Each state's fill or outline reaches 3:1 against each canvas:
+
+- Running: the fill is 14.31:1 on `#0D1117`, and the black outline is 21.00:1 on `#FFFFFF`.
+- Done: the grey outline is 3.95:1 on `#FFFFFF` and 4.79:1 on `#0D1117`. The fill alone is 2.40:1 on `#0D1117`.
+
+The state word in each label keeps the state readable in greyscale and to a screen reader. Simulated colour-vision
+checks remain review, as in [Enforcement](#enforcement). The diagram validator accepts the two fills through the
+`fill-colors` list in `repo-config.yml`.
+
 ## Contrast Floor
 
 | Element                                                             | Minimum | Criterion                                                                                      |
