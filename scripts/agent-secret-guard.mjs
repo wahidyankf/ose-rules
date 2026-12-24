@@ -260,8 +260,8 @@ function segmentWords(segment) {
     .replaceAll(/\$(?=['"])/gu, "")
     .replaceAll(/\$\{[^}]*\}/gu, " ")
     .split(/[ \t]+/u)
-    .map((token) => token.replaceAll(/["'\\]/gu, ""))
-    .filter(Boolean);
+    .filter((token) => token !== "")
+    .map((token) => token.replaceAll(/["'\\]/gu, ""));
 }
 /**
  * The words after the git program of a segment that runs git in command position, after any wrapper and assignment
@@ -302,9 +302,52 @@ function gitSubcommandOf(args) {
   }
 }
 /**
- * The segments of a shell line. A separator that is neither quoted nor escaped ends one, and so does a command
- * substitution, inside double quotes or not, because its contents run as a command of their own. A # that starts a word
- * is a comment, which the shell does not read.
+ * A command substitution that is open: its closing text, its nesting depth, and the quote state it returns to.
+ * @typedef {{ close: string, depth: number, outer: "'" | '"' | undefined }} Substitution
+ */
+/** The length of the $( that opens a command substitution. */
+const SUBSTITUTION_OPENER_LENGTH = "$(".length;
+/**
+ * Opens a backtick substitution, or closes the innermost one when a backtick closes it, and returns the quote state after.
+ * @param {Substitution[]} substitutions
+ * @param {"'" | '"' | undefined} quote
+ * @returns {"'" | '"' | undefined}
+ */
+function backtickState(substitutions, quote) {
+  const top = substitutions.at(-1);
+  if (top?.close === "`") {
+    substitutions.pop();
+    return top.outer;
+  }
+  substitutions.push({ close: "`", depth: 1, outer: quote });
+}
+/**
+ * Closes the innermost $( substitution when a parenthesis brings its depth to zero, and returns it.
+ * @param {Substitution[]} substitutions
+ * @param {string} char
+ * @returns {Substitution | undefined}
+ */
+function closeSubstitution(substitutions, char) {
+  const top = substitutions.at(-1);
+  if (top?.close !== ")") {
+    return;
+  }
+  if (char === "(") {
+    top.depth += 1;
+  } else if (char === ")") {
+    top.depth -= 1;
+  }
+  if (top.depth > 0) {
+    return;
+  }
+  substitutions.pop();
+  return top;
+}
+/**
+ * The segments of a shell line. A separator that is neither quoted nor escaped ends one. A command substitution, inside
+ * double quotes or not, runs its contents as commands of their own, so its opener and its close end the segments around
+ * it, and its contents are read unquoted until the matching parenthesis or backtick. A # that starts a word is a comment,
+ * which runs to the end of its line.
  * @param {string} line
  * @returns {string[]}
  */
@@ -313,8 +356,9 @@ function segmentsOf(line) {
   const segments = [];
   /** @type {"'" | '"' | undefined} */
   let quote;
+  /** @type {Substitution[]} */
+  const substitutions = [];
   let start = 0;
-  let previous = " ";
   for (let index = 0; index < line.length; index++) {
     const char = line[index] ?? "";
     if (quote === "'") {
@@ -323,25 +367,38 @@ function segmentsOf(line) {
       }
     } else if (char === "\\") {
       index++;
-    } else if (char === "`" || (char === "$" && line[index + 1] === "(")) {
-      const width = char === "$" ? "$(".length : "`".length;
-      segments.push(line.slice(start, index + width));
-      index += width - 1;
+    } else if (char === "`") {
+      segments.push(line.slice(start, index + 1));
       start = index + 1;
+      quote = backtickState(substitutions, quote);
+    } else if (char === "$" && line[index + 1] === "(") {
+      segments.push(line.slice(start, index + SUBSTITUTION_OPENER_LENGTH));
+      index += SUBSTITUTION_OPENER_LENGTH - 1;
+      start = index + 1;
+      substitutions.push({ close: ")", depth: 1, outer: quote });
+      quote = undefined;
     } else if (quote === '"') {
       if (char === '"') {
         quote = undefined;
       }
     } else if (char === "'" || char === '"') {
       quote = char;
-    } else if (char === "#" && SHELL_WORD_END.test(previous)) {
+    } else if (char === "#" && (index === 0 || SHELL_WORD_END.test(line[index - 1] ?? ""))) {
       segments.push(line.slice(start, index));
-      return segments;
+      const newline = line.indexOf("\n", index);
+      if (newline === -1) {
+        return segments;
+      }
+      start = newline;
+      index = newline - 1;
     } else if (SEGMENT_END.test(char)) {
       segments.push(line.slice(start, index));
       start = index + 1;
+      const closed = closeSubstitution(substitutions, char);
+      if (closed !== undefined) {
+        quote = closed.outer;
+      }
     }
-    previous = char;
   }
   segments.push(line.slice(start));
   return segments;
