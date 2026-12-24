@@ -31,6 +31,6 @@ them, per
 
 This workflow writes only the five state files, new `archive/` entries, and `staging-<stamp>/`. It leaves every other
 file in the folder as it finds it, including files another session appends to. It never deletes the folder. Its only
-removals are the staging directory after a swap, a progress file the split replaced, and a copy of a secret-bearing file
-under the Secret found exit. Removing the folder happens only at task end, under
-[Dev Artifact Clean-Up](../dev-artifact-clean-up.md).
+removals are the staging directory after a swap, a progress file the split replaced, and each staged or archived copy
+that contains a secret hit under the Secret found exit. A clean archive is never removed. Removing the folder happens
+only at task end, under [Dev Artifact Clean-Up](../dev-artifact-clean-up.md).

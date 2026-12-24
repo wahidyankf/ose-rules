@@ -45,7 +45,9 @@ Outside plan-mediated work there is no checklist, so a scratch file is the writt
 [designated scratch directory](../../../conventions/structure/temporary-files.md) before the task's first action, record
 the goal, every active rule decision, and each item with its status, and update it as items resolve. A session that
 breaks off resumes from it. It stays until the whole task has ended, delivery and cleanup in every repository included,
-and is then removed under [Dev Artifact Clean-Up](../../../workflows/maintenance/dev-artifact-clean-up.md).
+and is then removed under [Dev Artifact Clean-Up](../../../workflows/maintenance/dev-artifact-clean-up.md). The one
+exception is compaction, which replaces this file with five state files that stay until the task ends. See
+[Task State Compaction Execution](../../../workflows/maintenance/task-state-compaction-execution.md).
 
 ## What Does Not Satisfy This
 

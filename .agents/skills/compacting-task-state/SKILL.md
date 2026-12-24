@@ -21,14 +21,16 @@ nothing was lost. The workflow holds the full sequence.
 
 - **One writer**: only the session that HANDOFF.md names writes the state files.
 - **Scan, then archive**: scan every original for secrets before any copy. Then copy each original into `archive/` and
-  compare bytes. Never overwrite an archived file; delete one only for a secret found in its file.
+  compare bytes. Never overwrite an archived file. On a secret found, delete only the copies that contain the hit.
 - **Keep losslessly**: the verbatim goal; every owner instruction and approval with its scope and date; superseded
   instructions, marked with the statement that replaced them; exceptions; security limits; open items; blockers;
   in-flight checkouts with their SHAs; the file-touch ledger; every compaction entry; and the facts needed to resume.
 - **Summarise only done items that cite a SHA or PR.** Every other item keeps its full text.
+- **Oversize is logged, not failed.** A file held above the limit only by records the Keep Rules keep verbatim passes
+  verification, and its log entry names it.
 - **Plan progress stays on the plan.** A plan's checklist, its ticks, and its status never go into the state files.
-- **Single progress file**: when the folder holds one progress file, split it into the five files by the workflow's map
-  before anything else.
+- **Single progress file**: when the folder holds one progress file, scan and archive it like any original, then split
+  it into the five files in staging, by the workflow's map (step 5).
 - **Verify before any swap.** When verification fails, the originals stay in place.
 - **Write only the five state files**, new archive entries, and the staging directory. Never change another session's
   files.

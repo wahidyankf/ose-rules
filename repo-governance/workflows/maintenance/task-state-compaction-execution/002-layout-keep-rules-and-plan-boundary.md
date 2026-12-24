@@ -26,6 +26,7 @@ progress file as the written record. Its first compaction splits that file once 
 | items with their status            | `TODO.md`, `T-`                |
 | open questions                     | `DECISIONS.md`, `P-`           |
 | blockers, file touches, facts      | `HANDOFF.md`, `B-`, `F-`, `K-` |
+| in-flight checkouts                | `HANDOFF.md`, `X-`             |
 | writer, resume order, next steps   | `HANDOFF.md`                   |
 | dated notes                        | `PROGRESS.md`                  |
 

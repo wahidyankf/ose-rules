@@ -40,7 +40,8 @@ Each state shows on the page, so every reader derives the same one.
 - **Start:** the first progress write of a step adds an in-progress line under the step's heading,
   `In progress: <checkpoint name>`, in its own write, before that checkpoint is ticked.
 - **Pause:** the line stays and gains `; paused: <reason>`. A paused step keeps its line, so it shows running.
-- **Done:** the write that records the step as done, under the definition above, removes the line.
+- **Done:** once the step meets the definition above, its last tick is one write. Removing the in-progress line is a
+  further write, as update rule 2 requires.
 
 ## Key
 

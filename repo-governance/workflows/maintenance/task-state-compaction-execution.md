@@ -20,7 +20,7 @@ Inputs:
 
 - `folder` (`directory`, required): the task's state folder, `local-tmp/<slug>/`. No default.
 - `limit` (`number`, optional, default `1000`): the line count a state file must exceed to trigger, and the count each
-  staged file must end at or below. An adopter may set another limit.
+  staged file must end at or below, unless step 6 allows otherwise. An adopter may set another limit.
 - `trigger` (`enum`: `size`, `handoff`, `request`; optional): the trigger that holds. When omitted, step 2 finds it.
 
 The session must be the writer. HANDOFF.md names the writer by a session label, never by host, user, or path. When it
@@ -45,10 +45,10 @@ out, and plan progress never enters these files.
 
 No agent is dispatched; the writer session runs every step.
 
-1. **Scan and snapshot** (sequential): before any copy, scan each file the folder holds, the five or the one progress
-   file, for secret-shaped text such as keys, tokens, passwords, connection strings, or environment values, using the
-   repository's secret scanner where one is configured. A hit ends the run under Secret found, with nothing copied.
-   Otherwise record each file's SHA-256 for step 7.
+1. **Scan and snapshot** (sequential): before any copy, scan each file the folder holds for secret-shaped text such as
+   keys, tokens, passwords, connection strings, or environment values, using the repository's secret scanner where one
+   is configured. A hit ends the run under Secret found, with nothing copied. Otherwise record each file's SHA-256 for
+   step 7.
 2. **Measure** (sequential): count the lines of each state file. With no trigger, no handoff, and no request, stop with
    the outcome `not-due`.
 3. **Archive** (sequential): copy each file to `archive/<stamp>--<name>`, where `<stamp>` is the UTC time as
@@ -58,15 +58,15 @@ No agent is dispatched; the writer session runs every step.
 4. **Ledger** (sequential): from the archive copies, write `archive/<stamp>--ledger.tsv` with one row per record: ID,
    kind, status, and any superseding ID, SHA, or PR.
 5. **Rewrite** (sequential): write the five files into `staging-<stamp>/` from the archive copies, keeping each record
-   as the Keep Rules of the module requires.
+   as the module's Keep Rules require.
 6. **Verify** (sequential; every check must pass before any swap):
    - Each kept ledger row, each `C-` entry, and each dated note appears in the staged files with its status, or as a
      collapsed line with its SHA or PR.
    - The open, blocked, authorising, and superseded counts per kind match the ledger.
    - The goal in GOAL.md matches the archived goal byte for byte.
    - No secret-shaped text appears in any staged file, under the rule of step 1.
-   - Each staged file ends at or below `limit` lines. Protected text, the goal and the `O-` and `L-` records, is never
-     cut to meet this. A file of only protected text that stays above the limit does not fail; the Log entry names it.
+   - Each staged file ends at or below `limit` lines, unless it holds only records the Keep Rules keep verbatim. Such a
+     file does not fail, and the Log entry names it.
 7. **Swap** (sequential): recheck the step 1 hashes. A changed hash means another session wrote: discard the staging
    directory and return to step 1 once. Otherwise rename each staged file over its original, remove a progress file the
    split replaced once its archive copy is verified, and remove the staging directory.
@@ -89,8 +89,9 @@ Status (`enum`) is the bracketed name.
 - **Verification failed** [`failed`]: nothing was swapped, so the originals stand. The staging directory stays for
   review, and the failed check is reported.
 - **Swap failed midway** [`failed`]: restore each replaced file from its archive copy before stopping.
-- **Secret found** [`secret-found`]: stop at once and write no further copy. Delete any staged or archived copy of the
-  file with the hit, then report its path and line number, never the value. The owner decides on rotation and removal.
+- **Secret found** [`secret-found`]: stop at once and write no further copy. Delete only the staged or archived copies
+  that a scan shows contain the hit; clean archives stay. Report each hit's path and line number, never the value. The
+  owner decides on rotation and removal.
 
 ## Example Usage
 
