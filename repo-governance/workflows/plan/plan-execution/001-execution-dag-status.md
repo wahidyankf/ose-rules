@@ -37,8 +37,9 @@ in each label carries the state too, so colour never carries it alone.
 
 Each state shows on the page, so every reader derives the same one.
 
-- **Start:** the first progress write of a step adds an in-progress line under the step's heading,
-  `In progress: <checkpoint name>`, in its own write, before that checkpoint is ticked.
+- **Start:** before any work on a step begins, or any agent is dispatched for it, its first progress write adds an
+  in-progress line under the step's heading, `In progress: <checkpoint name>`, in its own write. The diagram then
+  updates in a further write, and no checkpoint is ticked before both.
 - **Pause:** the line stays and gains `; paused: <reason>`. A paused step keeps its line, so it shows running.
 - **Done:** once the step meets the definition above, its last tick is one write. Removing the in-progress line is a
   further write, as update rule 2 requires.
@@ -63,3 +64,9 @@ Every diagram has a one-line key beneath it:
 4. Keep each node label within the 32-grapheme limit, splitting it with `<br/>`.
 
 A local plan has no Delivery page and no diagram, so this module does not apply to it.
+
+Enforcement: covered for the Mermaid rules. `./rhino md mermaid validate` checks the default class, the accessible title
+and description, each fill against the declared palette, colour declared outside a class, and label length. A diagram
+type it does not check passes as `checked 0 diagrams`, which is why update rule 3 requires `checked 1 diagram`. It does
+not reject a theme directive, so review checks for one. Unenforced by decision: that each box matches the Delivery page,
+the key, and the in-progress line. Review verifies those.

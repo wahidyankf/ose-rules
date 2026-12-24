@@ -46,6 +46,11 @@ Take each fill's text colour from the palette's measured pairing rather than jud
 looks readable is often the one below the contrast floor. States such as pass and fail avoid the colours the convention
 forbids, however familiar those colours are elsewhere.
 
+Plan status diagrams are the one scoped exception: their Execution DAG may use a yellow running fill and a dark green
+done fill, as
+[Colour Accessibility](../../../repo-governance/conventions/writing/color-accessibility.md#scoped-exception-plan-status)
+sets out, and no other diagram may use them.
+
 Say in prose near the diagram what each colour means, unless the labels already say it.
 
 ## Write the Alternative for Someone Who Will Never See It

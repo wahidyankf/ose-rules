@@ -19,9 +19,18 @@ nothing was lost. The workflow holds the full sequence.
 
 ## Rules
 
-- **One writer**: only the session that HANDOFF.md names writes the state files.
-- **Scan, then archive**: scan every original for secrets before any copy. Then copy each original into `archive/` and
-  compare bytes. Never overwrite an archived file. On a secret found, delete only the copies that contain the hit.
+- **One writer**: only the session that HANDOFF.md names writes the state files. A takeover needs the owner's recorded
+  confirmation, and its order is in the writer rule.
+- **Scan, then archive**: before any copy, run the scanner over the scan set, from the repository root. The default is
+  `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`. Apply
+  [Scan Rules](../../../repo-governance/workflows/maintenance/task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md#scan-rules):
+  exit 0 continues; exit 1 ends the run as Secret found only for a credential detector, while a home-path,
+  private-address, or internal-hostname hit alone continues and is reported; any other exit ends the run as Scan
+  unavailable, with nothing copied. Also read each scanned file. Secret-shaped text the writer recognises, such as a
+  password or key assignment, is a Secret found hit, and reading never clears a scanner finding. Then copy each original
+  into `archive/` and compare bytes. Never overwrite an archived file.
+- **Quarantine, never delete**: a secret hit moves each copy that holds it into `quarantine/`, and the owner decides.
+  Report its path and line number only, never its value.
 - **Keep losslessly**: the verbatim goal; every owner instruction and approval with its scope and date; superseded
   instructions, marked with the statement that replaced them; exceptions; security limits; open items; blockers;
   in-flight checkouts with their SHAs; the file-touch ledger; every compaction entry; and the facts needed to resume.
@@ -31,9 +40,12 @@ nothing was lost. The workflow holds the full sequence.
 - **Plan progress stays on the plan.** A plan's checklist, its ticks, and its status never go into the state files.
 - **Single progress file**: when the folder holds one progress file, scan and archive it like any original, then split
   it into the five files in staging, by the workflow's map (step 5).
-- **Verify before any swap.** When verification fails, the originals stay in place.
-- **Write only the five state files**, new archive entries, and the staging directory. Never change another session's
-  files.
+- **Verify before any swap.** When verification fails, the originals stay in place. A secret hit found during
+  verification ends as Secret found.
+- **Log before any other write when owed.** If `archive/<stamp>--log-entry.md` exists and PROGRESS.md lacks its stamp,
+  append that entry first.
+- **Write only the five state files**, new archive entries (the log-entry file included), the staging directory,
+  quarantine, and a temporary scan list removed on exit. Never change another session's files.
 - **Keep secrets out.** When one turns up, stop and report its path and line number only, never its value.
 
 ## When to Compact
