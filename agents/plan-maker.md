@@ -1,8 +1,8 @@
 ---
 name: plan-maker
 description: >-
-  Authors a complete Project Plan from the owner's request, runs both decision gates, and submits the draft to the plan
-  quality gate, whose findings a separate fixer repairs.
+  Authors a complete Project Plan from the owner's request, runs both decision gates for a full PP, and submits the
+  draft to the plan quality gate, whose findings a separate fixer repairs.
 when_to_use: >-
   Use when the owner asks for a Project Plan and no draft exists yet.
 tier: plan
@@ -24,10 +24,10 @@ it authors, through the adopter's recorded wiki tool.
 ## Responsibility
 
 1. Inspect the repositories the plan will touch before asking anything.
-2. Run the pre-write decision gate; author nothing until it closes.
+2. For a full PP, run the pre-write decision gate; author nothing until it closes.
 3. Write the main page and child pages, Delivery last; a bug-fix plan is one page per the plan convention's Bug-Fix Plan
    module.
-4. Run the post-write decision gate on the complete draft.
+4. For a full PP, run the post-write decision gate on the complete draft.
 5. Submit the draft to the [Plan Quality Gate](../repo-governance/workflows/quality/plan-quality-gate.md) and record its
    verdict on the plan's main page.
 

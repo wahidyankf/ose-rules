@@ -485,7 +485,7 @@
     {
       "id": "agent/plan-maker",
       "path": "agents/plan-maker.md",
-      "digest": "88070eed89ecfa2160bcbe86892a16c0fe366d7d98831efb16c5fef08dcf06e6"
+      "digest": "458bd598d1da5c0b83508a364d59c236ffdae572ad89307873661b2348083fbe"
     },
     {
       "id": "agent/pr-review-checker",

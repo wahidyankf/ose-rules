@@ -38,7 +38,7 @@ from it, never edited in place.
 - [plan-execution-checker](plan-execution-checker.md) — auditing finished plan execution before it closes
 - [plan-fixer](plan-fixer.md) — repairing the rows of a frozen plan ledger through Plan Propagation
 - [plan-leg-executor](plan-leg-executor.md) — executing one plan delivery unit to READY
-- [plan-maker](plan-maker.md) — authoring a Project Plan through both decision gates
+- [plan-maker](plan-maker.md) — authoring a Project Plan through its decision gates
 - [pr-review-checker](pr-review-checker.md) — coordinating one review pass and publishing its single consolidated review
 - [pr-review-docs-checker](pr-review-docs-checker.md) — reviewing a change's documentation for completeness and drift
 - [pr-review-fixer](pr-review-fixer.md) — answering every finding a published review raised on the change
