@@ -19,9 +19,15 @@ nothing was lost. The workflow holds the full sequence.
 
 ## Rules
 
-- **One writer**: only the session that HANDOFF.md names writes the state files.
-- **Scan, then archive**: scan every original for secrets before any copy. Then copy each original into `archive/` and
-  compare bytes. Never overwrite an archived file. On a secret found, delete only the copies that contain the hit.
+- **One writer**: only the session that HANDOFF.md names writes the state files. A takeover needs the owner's recorded
+  confirmation.
+- **Scan, then archive**: before any copy, run
+  `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>` from the repository root over
+  every original, each file in `archive/`, and the progress file when one exists. Exit 0 continues; exit 1 ends the run
+  as Secret found; any other exit ends it as Scan unavailable, with nothing copied. Then copy each original into
+  `archive/` and compare bytes. Never overwrite an archived file.
+- **Quarantine, never delete**: a secret hit moves each copy that holds it into `quarantine/`, and the owner decides.
+  Report its path and line number only, never its value.
 - **Keep losslessly**: the verbatim goal; every owner instruction and approval with its scope and date; superseded
   instructions, marked with the statement that replaced them; exceptions; security limits; open items; blockers;
   in-flight checkouts with their SHAs; the file-touch ledger; every compaction entry; and the facts needed to resume.
@@ -31,9 +37,10 @@ nothing was lost. The workflow holds the full sequence.
 - **Plan progress stays on the plan.** A plan's checklist, its ticks, and its status never go into the state files.
 - **Single progress file**: when the folder holds one progress file, scan and archive it like any original, then split
   it into the five files in staging, by the workflow's map (step 5).
-- **Verify before any swap.** When verification fails, the originals stay in place.
-- **Write only the five state files**, new archive entries, and the staging directory. Never change another session's
-  files.
+- **Verify before any swap.** When verification fails, the originals stay in place. A secret hit found during
+  verification ends as Secret found.
+- **Write only the five state files**, new archive entries, the staging directory, and quarantine. Never change another
+  session's files.
 - **Keep secrets out.** When one turns up, stop and report its path and line number only, never its value.
 
 ## When to Compact

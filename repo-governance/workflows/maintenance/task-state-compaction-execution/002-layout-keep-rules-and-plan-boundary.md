@@ -12,6 +12,20 @@ when_to_use: >-
 
 [Back to Task State Compaction](../task-state-compaction-execution.md)
 
+## The Five Files
+
+The folder holds five files:
+
+| File           | Holds                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| `GOAL.md`      | the goal verbatim (`G`); owner instructions and rule decisions (`O-`); limits and exceptions (`L-`)   |
+| `TODO.md`      | items (`T-`) with status, dependency, and evidence                                                    |
+| `DECISIONS.md` | pending decisions (`P-`) with their options and the items they block                                  |
+| `PROGRESS.md`  | dated notes, collapsed done items, and compaction entries (`C-`)                                      |
+| `HANDOFF.md`   | writer, resume order, checkouts (`X-`), blockers (`B-`), file ledger (`F-`), facts (`K-`), next steps |
+
+An ID is a prefix and a number, and once assigned, it is never reused.
+
 ## Splitting a Single Progress File
 
 Outside a plan,
@@ -36,8 +50,8 @@ the progress file in step 7, once its archive copy is verified byte for byte.
 
 ## Keep Rules
 
-Step 5 keeps every record of the kinds `G`, `O-`, `L-`, `P-`, `B-`, `X-`, `F-`, and `K-`, each `T-` not done with a SHA
-or PR, and each `C-` entry verbatim.
+Step 5 keeps every record of the kinds `G`, `O-`, `L-`, `P-`, `B-`, `X-`, `F-`, and `K-`, every `C-` entry verbatim, and
+every `T-` item except one that is done and cites a SHA or PR.
 
 - Owner text is quoted verbatim, with its source and date.
 - A superseded `O-` record reads `superseded by O-<id>` and quotes the statement that replaced it.
@@ -46,6 +60,18 @@ or PR, and each `C-` entry verbatim.
   that item.
 - HANDOFF.md's resume order and next steps are rewritten to the current state. The superseded text stays in the archive
   copy.
+
+## Verification Checks
+
+Step 6 of the workflow passes only when every check holds:
+
+- Each kept ledger row, each `C-` entry, and each dated note appears in the staged files with its status, or as a
+  collapsed line with its SHA or PR.
+- The open, blocked, authorising, and superseded counts per kind match the ledger.
+- The goal in GOAL.md matches the archived goal byte for byte.
+- The step 1 scan, run from the repository root under the same exit rules, passes on every staged file.
+- Each staged file ends at or below `limit` lines, unless it holds only records the Keep Rules keep verbatim. Such a
+  file does not fail, and the Log entry names it.
 
 ## Plan Progress Stays on the Plan
 

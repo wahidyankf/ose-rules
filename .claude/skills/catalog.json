@@ -65,7 +65,7 @@
     {
       "id": "skill/compacting-task-state",
       "path": ".agents/skills/compacting-task-state/SKILL.md",
-      "digest": "9351f5fc341fabee234aa089963c527f917bbb28548b52a81809431ed6e33be4"
+      "digest": "40c4472579d0edb8ed11c035da3399b696afd829edb50bea79c13b7aca95d257"
     },
     {
       "id": "skill/converting-pdf-to-markdown",
@@ -75,7 +75,7 @@
     {
       "id": "skill/creating-accessible-diagrams",
       "path": ".agents/skills/creating-accessible-diagrams/SKILL.md",
-      "digest": "0e5e71462e50d776f3ba54bb1927175f6b96d6e1aa080f73023c3b55690ca719"
+      "digest": "9710d8a647637df4a4de4f87d458b771c492ee03dfd1b66a0e6b599a11aab293"
     },
     {
       "id": "skill/creating-by-example-tutorials",
