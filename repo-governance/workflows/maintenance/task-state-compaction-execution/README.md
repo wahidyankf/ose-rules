@@ -1,0 +1,16 @@
+---
+name: task-state-compaction-execution
+description: >-
+  Indexes the modules that explain how a task state compaction handles pending decisions, resumption, and writes.
+when_to_use: >-
+  Use when a task compaction reaches a pending decision, when a resumed session reads a compacted folder, or when a
+  compaction's writes need their reason.
+---
+
+# Task State Compaction Modules
+
+Read with the [Task State Compaction](../task-state-compaction-execution.md) entrypoint.
+
+## Directory Map
+
+- [001 Decisions, Resume, and Writes](001-decisions-resume-and-writes.md)
