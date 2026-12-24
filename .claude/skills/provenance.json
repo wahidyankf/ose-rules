@@ -190,7 +190,7 @@
     {
       "id": "skill/plan-creating-project-plans",
       "path": ".agents/skills/plan-creating-project-plans/SKILL.md",
-      "digest": "5f205c3c59473235692dfe998afee3b1b84c353a9d280336cdfcffc90c3c5937"
+      "digest": "9ff91215a56213f939745e81143315abae427843a5bc9d0d3a10fc417ede66a0"
     },
     {
       "id": "skill/plan-validating-quality",
@@ -480,7 +480,7 @@
     {
       "id": "agent/plan-leg-executor",
       "path": "agents/plan-leg-executor.md",
-      "digest": "3e7576678af9b2f737728fa710bc7c5e83f60bdb184a52bf694f654ee08c0273"
+      "digest": "35e53dc754255b29ad3af437f63ce8009f815ec759d62056224d5ff4934f1e3d"
     },
     {
       "id": "agent/plan-maker",

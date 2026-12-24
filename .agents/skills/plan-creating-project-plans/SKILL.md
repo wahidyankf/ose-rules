@@ -4,8 +4,8 @@ description: >-
   Guides authoring the pages of a Project Plan so each answers its own question and the checkpoints are genuinely
   executable.
 when_to_use: >-
-  Use when writing a Project Plan the owner asked for, after its pre-write decision gate has resolved the material
-  branches.
+  Use when writing a Project Plan the owner asked for, after the pre-write decision gate, where the plan has one, has
+  resolved the material branches.
 compatibility: Requires read access to every repository the plan will touch, and write access to the plan wiki.
 ---
 

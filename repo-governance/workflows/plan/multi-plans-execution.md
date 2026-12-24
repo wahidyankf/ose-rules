@@ -16,8 +16,8 @@ never a stop.
 
 - `plans` (`string`, required): PP ids, or a status selector (`all-in-progress`, `all-ready`, `all`) with the
   collection, exclusions optional.
-- `max-worktrees-per-plan-repo` (default `1`), `max-active-worktrees` (default `1`): caps binding the run; only the
-  caller raises one.
+- `max-worktrees-per-plan-repo` (default `1`), `max-active-worktrees` (default `1`): caps binding the run over any
+  plan's own degree of parallelism; only the caller raises one.
 - `run-issue` (`number`, optional): a per-run Issue mirroring the ledger; without one, open it first and record its
   number as the claim.
 - `mode` (`enum`: `execute`, `schedule-only`; optional, default `execute`).
@@ -37,9 +37,10 @@ never a stop.
 6. **Write the schedule report:** nodes, edges, sets, overlaps, and why; stop here under `schedule-only`.
 7. **Run the ready queue.** A step is ready when its predecessors are complete and no in-flight step shares resources.
    Start worktree steps only within caps and after proving no other run holds them. Every compute node runs through one
-   HIPPO guard; a deferred node queues and retries, never bypassed. Longest chain first. Each step runs under
-   [Execution](plan-execution.md). A machine-bound step waits where the machine lacks its access. Mirror every ledger
-   line to the run Issue: claims, leases, overrides, quarantines, cleanup proofs.
+   HIPPO guard; a deferred node queues and retries, never bypassed. Longest chain first. Each step runs as
+   [Execution](plan-execution.md#sequence) runs a step; status, Execution Check, and close stay per plan. A
+   machine-bound step waits where the machine lacks its access. Mirror every ledger line to the run Issue: claims,
+   leases, overrides, quarantines, cleanup proofs.
 8. **Quarantine a failing plan.** A step failing after pursuit quarantines its plan and dependents; independents
    continue, no gate bypassed.
 9. **Close each plan** as Execution does, capture and cleanup proof included.

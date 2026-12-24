@@ -30,15 +30,15 @@ documentation.
 
 1. **Reproduce** on the pinned version, then on the owner's latest trunk. A defect already fixed there needs a repin,
    not a plan.
-2. **Check for duplicates** in the owning repository — open issues, open pull requests, and the owner project's Project
-   Plans, per Bug Reports.
+2. **Check for duplicates** in the owning repository — open issues, open pull requests, the owner project's Project
+   Plans, and any defect record named under Adopter Decision, per Bug Reports.
 3. **When a match exists, wait for it.** Link it from the current work, add what it lacks, and continue on a workaround.
-   Repin once it lands, releasing it first per step 5 if no release carries it. With no workaround, a match already in
-   repair leaves the current work blocked on that link; a match that is only an open issue becomes a bug-fix plan per
-   step 5.
+   Repin once it lands, releasing it first per step 5 if no release carries it. Where the defect blocks the work in hand
+   with no workaround, a match already in repair keeps that work waiting on the link, and a match that is only an open
+   issue or record becomes a bug-fix plan per step 5.
 4. **When the defect has a workaround or does not block the work in hand, file it and continue.** Open an issue in the
-   owner's tracker, or, where it has none, name it in the report to the owner, with the report, the duplicate check, and
-   the references. Write no Project Plan. Then resume on the workaround.
+   owner's tracker, or, where it has none, add it to the defect record named below and tell the owner. Either holds the
+   report, the duplicate check, and the references. Write no Project Plan. Then resume on the workaround.
 5. **Only when the defect blocks the work in hand and no workaround exists, fix it.** Write a
    [bug-fix plan](../../conventions/structure/plans/019-bug-fix-plan.md) in the owner project's plan section,
    researching cause and solution and citing every source. Read the page back, run the plan quality gate, record its
@@ -63,6 +63,7 @@ workaround rather than absorbing the fix, staying reviewable.
 
 ## Adopter Decision
 
-Record the tools covered, each one's owning repository, and that repository's delivery route. Adopting this standard is
-the standing request under which a defect's issue, a blocking defect's bug-fix plan, and a merged fix's release once its
-tests pass need no further authorization.
+Record the tools covered, each one's owning repository, that repository's delivery route, and, for an owner with no
+issue tracker, where its defect record lives. Adopting this standard is the standing request under which a defect's
+issue or record, a blocking defect's bug-fix plan, and a merged fix's release once its tests pass need no further
+authorization.

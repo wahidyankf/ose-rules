@@ -21,10 +21,11 @@ paths, and scratch folders use its lowercase form, such as `webp-pp-2026-0007`.
 
 ## Number Allocation
 
-Before creating a PP, search the wiki for every title starting `<SCOPE>-PP-<year>-`, archived and draft pages included,
-reading every result page. Take one more than the highest number found, or `0001` when none is found. After the create,
-search the id again; when two PPs carry it, the earlier-created one keeps it, and the other's writer stops and reports
-both to the owner, deleting neither. A number seen in the wiki is never reused, even after its PP is deleted.
+Before creating a PP, search the wiki for every title starting `<SCOPE>-PP-<year>-`, in every page state the wiki keeps,
+such as unpublished, archived, or trashed, reading every result page. Take one more than the highest number found, or
+`0001` when none is found. After the create, search the id again; when two PPs carry it, the earlier-created one keeps
+it, and the other's writer stops and reports both to the owner, deleting neither. A number is never reused, so a PP is
+not permanently deleted: the search keeps finding it.
 
 ## Status
 
@@ -32,7 +33,7 @@ A PP carries exactly one status, as the first line of its main page.
 
 | Status line           | Means                                                  |
 | --------------------- | ------------------------------------------------------ |
-| `Status: Ready`       | complete and waiting; no checkpoint has started        |
+| `Status: Ready`       | complete and waiting; not being executed               |
 | `Status: In progress` | being executed                                         |
 | `Status: Done`        | the Execution Check recorded a verdict that permits it |
 

@@ -22,7 +22,7 @@ asked. An agent does not suggest one. Nothing else authorizes one:
 
 The one standing request is an adopted [Upstream Tool Defects](../../../development/workflow/upstream-tool-defects.md)
 standard: it covers a blocking defect's [Bug-Fix Plan](019-bug-fix-plan.md), including its quality gate, execution, and
-release, and any other defect's issue.
+release, and any other defect's issue or record.
 
 A PP is a commitment someone carries: it is reviewed, executed, and closed, each at the cost of attention. Without a
 request, the work proceeds under the repository's ordinary change rules, through a

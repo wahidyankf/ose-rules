@@ -41,9 +41,9 @@ prove from the lease, branches, and open pull requests that no other run holds t
    declarative-configuration work goes to the fitting `swe-*` agent, per
    [SWE Delegation](../../development/agents/swe-delegation.md).
 5. **Keep writers apart:** never two writers in one repository or on one PP at once. A dispatched agent returns its
-   results, and the run's executor alone writes the plan. Every compute node runs under
-   [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred guard queues,
-   never bypassed.
+   results, and the run's executor alone writes the plan, unless a brief makes that agent the only writer. Every compute
+   node runs under [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred
+   guard queues, never bypassed.
 6. **Record each checkpoint as it passes:** tick it with its result and proof, one checkpoint per write, then read it
    back. For a PP, write the Delivery page; for a local plan, save the file. No batch ticks.
 7. **Route discoveries** to the main page's Learnings, or the local file's Notes, as they arise.

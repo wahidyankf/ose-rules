@@ -41,8 +41,9 @@ compares it with its recorded revision.
 - **Equal:** no one else edited the page. It continues, and passes that revision to the wiki tool where the tool refuses
   a stale write.
 - **Different, or a write refused as stale:** someone else edited the page. A gate ends `BLOCKED` with cause
-  `input-changed`. The executor of a run stops and asks the owner whether to continue. Every other writer stops, reads
-  the page again, and reports the difference; it never forces the write.
+  `input-changed`. The executor of a run stops and asks the owner whether to continue: this rule reserves that decision
+  to the owner, a case [Executor Authority](../../../development/agents/planning-capabilities/004-executor-authority.md)
+  lists. Every other writer stops, reads the page again, and reports the difference; it never forces the write.
 
 ## Revision in the Gate Verdict
 

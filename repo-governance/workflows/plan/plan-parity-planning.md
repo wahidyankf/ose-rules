@@ -22,8 +22,9 @@ An objective must hold across two or more repositories in a parity relationship 
 
 ## Sequence
 
-1. **Record the parity identity before any mutation.** One worktree name and branch name serve every repository; one
-   whose route needs neither records `not applicable` and why.
+1. **Record the parity identity before any mutation.** One worktree name and branch name serve every repository. Reuse
+   an existing worktree or branch only with proof it belongs to this objective; otherwise choose one free common name. A
+   repository whose route needs neither records `not applicable` and why.
 2. **Survey each repository from its files,** never memory. Rerun a survey older than its repository's latest change.
 3. **Build the deviation matrix.** Each difference is one row: the dimension, each repository's current state, and
    candidate resolutions (align, deviate deliberately, or drop). Two rows are always present: where each repository

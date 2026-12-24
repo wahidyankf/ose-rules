@@ -32,14 +32,16 @@ a wrong answer costs settles the tier at `plan`.
 
 1. Read the step text and cited pages; mirror unticked checkpoints as tasks, per
    [Task Tracking](../repo-governance/development/agents/task-tracking.md).
-2. Pass the checkpoints in order, each with its proof and evidence, and return each result to the caller, which alone
-   writes the plan, per [Revisions](../repo-governance/conventions/structure/plans/012-revisions.md). It ticks them
-   itself only when the brief names this leg the plan's only writer. `shell` reads and writes only that plan's pages,
-   through the adopter's recorded wiki tool.
+2. Pass the checkpoints in order, each with its proof and evidence. The plan has one writer, per
+   [Revisions](../repo-governance/conventions/structure/plans/012-revisions.md): return each result to the caller,
+   unless the brief names this leg that writer, and then tick each as it passes. `shell` reads only that plan's pages,
+   and writes them only as that writer, through the adopter's recorded wiki tool.
 3. Send every code or declarative-configuration edit to the fitting `swe-*` agent, per
    [SWE Delegation](../repo-governance/development/agents/swe-delegation.md). Without spawn tools, the harness exception
    applies: small mechanical work directly, deviation recorded.
-4. Run the repository's gates; repair only what the unit's change caused.
+4. Run the repository's gates; repair what the unit's change caused. Return any other failure to the caller, which
+   resolves it per
+   [Preexisting Error Resolution](../repo-governance/development/quality/evidence/preexisting-error-resolution.md).
 5. Perform the stated local steps: path-staged commits, pull-request-surface run, leak scanner, preflight. Then stop at
    READY; push, pull request, ruleset change, merge, and cleanup belong to the caller, per
    [Dev Artifact Clean-Up](../repo-governance/workflows/maintenance/dev-artifact-clean-up.md).

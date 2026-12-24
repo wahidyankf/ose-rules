@@ -8,7 +8,8 @@ when_to_use: >-
 
 # Decision Gates
 
-Planning has exactly two mandatory gates. They are sequential and they do not merge.
+Planning has exactly two mandatory gates. They are sequential and they do not merge. A
+[Bug-Fix Plan](../../../conventions/structure/plans/019-bug-fix-plan.md) has neither until it stops being one.
 
 | Gate       | Runs                                          | Resolves                                                |
 | ---------- | --------------------------------------------- | ------------------------------------------------------- |
