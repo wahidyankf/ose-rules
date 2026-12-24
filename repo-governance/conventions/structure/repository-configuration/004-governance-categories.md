@@ -27,8 +27,8 @@ Declaring one is deliberately a small piece of friction, applied exactly once, a
 Declaring a category does not create a directory, and an empty governed directory fails.
 
 A directory exists because it holds something. An empty one is a promise about future content, and a reader who opens it
-learns only that someone intended to write something. Where the intention is real, an idea brief records it; where it is
-not, the directory is the only evidence the thought ever occurred.
+learns only that someone intended to write something. Where the intention is real, an issue records it; where it is not,
+the directory is the only evidence the thought ever occurred.
 
 The same applies to the shared layers: a repository with no workflows has no `workflows/` directory, and that is a true
 statement about the repository rather than a gap in it.

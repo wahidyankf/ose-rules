@@ -1,15 +1,16 @@
 ---
 description: >-
-  Requires every behaviour-changing delivery item to route to a named verification layer, leaving no unspecified review
-  bucket.
+  Requires every behaviour-changing delivery checkpoint to route to a named verification layer, leaving no unspecified
+  review bucket.
 when_to_use: >-
-  Use when deciding how a delivery item will be verified, or when a plan proposes a review step with no named method.
+  Use when deciding how a delivery checkpoint will be verified, or when a plan proposes a review step with no named
+  method.
 ---
 
 # Verification Routing
 
-Every delivery item that changes behaviour routes to at least one named verification layer. The routing is closed: there
-is no general "review" bucket.
+Every delivery checkpoint that changes behaviour routes to at least one named verification layer. The routing is closed:
+there is no general "review" bucket.
 
 | Layer           | Establishes                                                     | Cannot establish                    |
 | --------------- | --------------------------------------------------------------- | ----------------------------------- |
@@ -18,15 +19,15 @@ is no general "review" bucket.
 | usability       | that a correct result is also usable                            | correctness                         |
 | device-specific | that it holds on real targets, where rendering and input differ | anything about targets not tested   |
 
-An item may route to several. It may not route to none, and it may not route to something unnamed.
+A checkpoint may route to several. It may not route to none, and it may not route to something unnamed.
 
 ## Why the Bucket Is Banned
 
 "Reviewed" is the most common verification claim and the least falsifiable one. It names no method, so nothing can be
 re-run, and it names no criterion, so nothing can disagree with it.
 
-Naming the layer forces the useful question early: what would actually show this is wrong? An item for which no layer
-fits is usually an item whose acceptance criterion is not testable — and that is worth discovering while the plan is
+Naming the layer forces the useful question early: what would actually show this is wrong? A checkpoint for which no
+layer fits is usually one whose acceptance criterion is not testable — and that is worth discovering while the plan is
 being written rather than at the end.
 
 ## Green Automation Is Not Sufficient by Itself
@@ -36,11 +37,12 @@ false while a required layer is unresolved.
 
 What each layer proves, what an assertion must state before it runs, and how interface alternatives are chosen belong to
 the [Manual Verification](../../quality/manual-verification.md) standard. This module owns only the routing rule: every
-behaviour-changing item names its layer.
+behaviour-changing checkpoint names its layer.
 
 ## Evidence Is Recorded, Not Asserted
 
-Each routed item produces evidence: the command, the revision, when it ran, the result, and any findings, sanitized.
+Each routed checkpoint produces evidence: the command, the revision, when it ran, the result, and any findings,
+sanitized.
 
 Evidence is itself accessible. A screenshot with no description records nothing to anyone who cannot see it, including
 every automated check and every future reader working from a terminal.

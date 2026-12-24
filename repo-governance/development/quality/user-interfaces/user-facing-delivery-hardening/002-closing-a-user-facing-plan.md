@@ -1,16 +1,16 @@
 ---
 description: >-
   Sets how a user-facing plan closes: a deployment-configuration sweep with a live smoke test, a checklist kept in step,
-  a sign-off that gates archival, a bounded near-end retest of the running system, and a check on collapsed content.
+  a sign-off that gates closing, a bounded near-end retest of the running system, and a check on collapsed content.
 when_to_use: >-
-  Use when executing a user-facing plan that moves files or nears archival, or when deciding whether it may be archived,
-  or when retesting another plan's reachable behaviour near its end.
+  Use when executing a user-facing plan that moves files or nears closing, or when deciding whether it may be closed, or
+  when retesting another plan's reachable behaviour near its end.
 ---
 
 # Closing a User-Facing Plan
 
 These rules continue the numbering of [Authoring a User-Facing Plan](001-authoring-a-user-facing-plan.md). They bind
-while the plan executes and before it is archived.
+while the plan executes and before it is closed.
 
 ## 8. Deployment Configuration Is Code
 
@@ -23,23 +23,23 @@ whether the configuration moved with the files.
 
 ## 9. The Checklist Stays in Step
 
-Each checklist item is ticked as it lands, as [Plan Execution](../../../../workflows/plan/plan-execution.md) requires.
+Each checkpoint is ticked as it passes, as [Plan Execution](../../../../workflows/plan/plan-execution.md) requires.
 Where an executor also keeps a separate as-built log, the log and the boxes are reconciled in the same change and never
 left divergent. A phase whose work is done but whose boxes are not reads as unfinished, and costs a reconciliation pass
 nobody planned.
 
-## 10. Archival Waits for the Sign-Off
+## 10. Closing Waits for the Sign-Off
 
-The done and archival criteria for a user-facing change include the visual sign-off from rule 1, observed on the
-deployed build, for every declared viewport class and every supported locale. Archival is blocked until it is recorded.
+The done criteria for a user-facing change include the visual sign-off from rule 1, observed on the deployed build, for
+every declared viewport class and every supported locale. Closing is blocked until it is recorded.
 
-A sign-off that covered only the default locale is incomplete. Finding that out after archival makes it a defect in an
-archived plan, handled under
+A sign-off that covered only the default locale is incomplete. Finding that out after closing makes it a defect in a
+closed plan, handled under
 [Phase Boundaries and Delivery Choices](../../../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md).
 
 ## 11. A Near-End Retest of the Running System
 
-After implementation and any sign-off, and before archival, the plan runs one retest round against the running system:
+After implementation and any sign-off, and before closing, the plan runs one retest round against the running system:
 
 | Surface                    | The round looks for                                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -55,13 +55,12 @@ navigation defects, first-use confusion, or drift from the token layer, and thos
 
 Findings are recorded and resolved as follows:
 
-- each defect becomes a new unchecked checklist item in a labelled follow-up section, attributed to the round that found
-  it;
-- every defect item is fixed and ticked before archival, and deferring one needs explicit permission from the plan's
-  owner, given only when a fix is genuinely impossible; and
+- each defect becomes a new unticked checkpoint in a labelled follow-up step, attributed to the round that found it;
+- every defect checkpoint is fixed and ticked before closing, and deferring one needs explicit permission from the
+  plan's owner, given only when a fix is genuinely impossible; and
 - a proposed specification change is a proposal, not a defect: it is triaged, an accepted one becomes a specification
   update under [Specification Maintenance](../../evidence/specification-maintenance.md), and a deferral records its
-  reason under the item.
+  reason under the checkpoint.
 
 The round is bounded as
 [Exploratory and Usability Review](../../../../workflows/quality/exploratory-usability-review.md) and

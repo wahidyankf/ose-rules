@@ -13,10 +13,9 @@ when_to_use: >-
 | Skill                           | Owns                                                        |
 | ------------------------------- | ----------------------------------------------------------- |
 | `grill-me`                      | the shared decision protocol both planning gates use        |
-| `plan-creating-project-plans`   | how to author the six documents well                        |
-| `plan-grooming-idea-briefs`     | how to judge whether a brief is worth promoting             |
+| `plan-creating-project-plans`   | how to author the plan's pages well                         |
 | `plan-writing-gherkin-criteria` | how to write acceptance criteria that are actually testable |
-| `plan-validating-quality`       | how to judge a draft beyond what structure can be checked   |
+| `plan-validating-quality`       | how to judge a draft beyond the presence of its parts       |
 | `plan-verifying-execution`      | how to judge finished execution against the repository      |
 
 ## Agents
@@ -26,7 +25,7 @@ when_to_use: >-
 | `plan-maker`             | authoring a plan end to end                                              |
 | `plan-checker`           | auditing a draft against the specification                               |
 | `plan-fixer`             | executing `plan-propagation`: repairing only the rows of a frozen ledger |
-| `plan-execution-checker` | auditing finished execution before archival                              |
+| `plan-execution-checker` | auditing finished execution before the plan closes                       |
 
 The maker authors and the fixer repairs. When the [Quality Gate](../../../workflows/quality/plan-quality-gate.md) hands
 over blocking findings, `plan-fixer` runs `plan-propagation` under

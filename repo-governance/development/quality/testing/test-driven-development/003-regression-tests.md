@@ -46,8 +46,8 @@ statement.
 
 ## Planned Fixes
 
-A plan that fixes a defect carries an explicit delivery item that adds the reproducing test, naming the test path and
-the defect it pins. The test is then scheduled rather than remembered, and it is written and verified when the plan
+A plan that fixes a defect carries an explicit delivery checkpoint that adds the reproducing test, naming the test path
+and the defect it pins. The test is then scheduled rather than remembered, and it is written and verified when the plan
 runs.
 
 ## Before Calling a Fix Complete

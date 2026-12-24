@@ -50,9 +50,9 @@ and exit under `## Family Rules`.
 
 ### Entry
 
-The condition is observable: a plan in a named lifecycle root, a verdict recorded, a directory holding at least one
-brief. "When ready" is not a condition, since nobody can check it; uncheckable text beside the condition, such as who
-needs the result, is context, not condition.
+The condition is observable: a plan at a named status, a verdict recorded, a directory holding at least one report.
+"When ready" is not a condition, since nobody can check it; uncheckable text beside the condition, such as who needs the
+result, is context, not condition.
 
 Each input names its type, purpose, whether it is required, and its default when it is not. The type is one of `string`,
 `number`, `boolean`, `file`, `file-list`, `directory`, or `enum`, and an `enum` lists its values. A default may instead

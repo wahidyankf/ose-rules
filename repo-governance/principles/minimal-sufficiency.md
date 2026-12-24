@@ -31,7 +31,6 @@ The question is therefore never "is this reasonable?". It is "what is this the o
 | [Gate Entries](../conventions/structure/repository-configuration/002-gate-entries.md)            | exactly four fields: no description, no flag, no timeout, no continue-on-error |
 | [Schemas by Path](../conventions/structure/artifact-metadata/001-schemas-by-path.md)             | the list of excluded fields is longer than the list of fields                  |
 | [Portable Capabilities](../conventions/structure/artifact-metadata/004-portable-capabilities.md) | declare what is needed, not what might one day be convenient                   |
-| [Exclusions](../conventions/structure/plan-validator-contract/004-exclusions.md)                 | a judgement call encoded as a rule is enforced in cases nobody considered      |
 | [Adopt Artifact](../workflows/adoption/adopt-artifact.md)                                        | change the requested scope; note what else you noticed and leave it            |
 
 ## Record the Omission

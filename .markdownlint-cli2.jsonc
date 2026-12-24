@@ -7,8 +7,8 @@
   // invocation lints the repository. Without it the tool matches zero files and
   // reports a clean run, which would give the gate a false pass.
   "globs": ["**/*.md"],
-  // `specs/fixtures/**` is deliberately excluded: the corpus encodes malformed plans on
-  // purpose, and its bytes are verified by digest in more than one repository.
+  // `specs/fixtures/**` is test data, not authored documentation: its fixture corpora are
+  // excluded so their bytes stay exactly as written.
   "ignores": [
     "node_modules/**",
     "**/node_modules/**",

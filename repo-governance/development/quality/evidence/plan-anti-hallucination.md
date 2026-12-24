@@ -11,8 +11,8 @@ when_to_use: >-
 # Plan Anti-Hallucination
 
 A plan is read as a statement of fact about the repository it will change. A path, command, flag, test name, or number
-that sounds right but was never checked becomes a delivery item nobody can execute, or one that quietly does something
-else.
+that sounds right but was never checked becomes a delivery checkpoint nobody can pass, or one that quietly does
+something else.
 
 This standard implements [Evidence Over Assertion](../../../principles/evidence-over-assertion.md),
 [Explicit Over Implicit](../../../principles/explicit-over-implicit.md), and

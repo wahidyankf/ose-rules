@@ -1,5 +1,5 @@
 ---
-description: Guides authoring the six documents of a formal plan so each answers its own question and the checklist is genuinely executable.
+description: Guides authoring the pages of a Project Plan so each answers its own question and the checkpoints are genuinely executable.
 name: plan-creating-project-plans
 ---
 

@@ -33,7 +33,7 @@ made by execution effort rather than by the criteria.
 
 ## The Selection Is Reasoned
 
-The decision record compares the alternatives against:
+The recorded selection compares the alternatives against:
 
 - **product goals** — what the interface is for;
 - **accessibility** — who can use each one, and who cannot; and

@@ -2,7 +2,7 @@
 name: ux-review-fix-planning
 description: >-
   Runs exploratory, usability, and design-fidelity passes in turn on a live surface, attributing findings per pass, and
-  turns them into a gated fix plan without editing source.
+  turns them into one fix plan without editing source.
 when_to_use: >-
   Use when a running user-facing surface needs correctness, first-use, and design-fidelity findings in one fix plan, or
   an earlier findings plan needs refreshing.
@@ -21,8 +21,9 @@ The working tree is clean, and the user-facing surface is running and reachable.
 - `locales` (`string`, optional, default every supported locale, not the default alone).
 - `design-source` (`string`, optional, default none): an approved external design for the third pass.
 - `plan-mode` (`enum`: `new`, `merge`, optional, default `new`): author a plan or extend one.
-- `plan-identifier` (`string`, optional, default derived from `goal`): the new plan's folder name.
-- `merge-target` (`directory`, required under `merge`): the findings plan to extend.
+- `plan-identifier` (`string`, optional, default derived from `goal`): the new local plan's slug, or the PP's outcome
+  title.
+- `merge-target` (`string`, required under `merge`): the findings plan to extend, a local plan file or a PP id.
 
 ## Sequence
 
@@ -46,19 +47,20 @@ The working tree is clean, and the user-facing surface is running and reachable.
    gaps and no new task, per
    [its standard](../../development/quality/manual-verification/003-exploratory-and-usability.md) and
    [Bounded Convergence](../../development/workflow/bounded-convergence.md); record each open gap's reason.
-9. **Author the plan.** Run [Planning](../plan/plan-planning.md) on `plan-path`, briefed with the report and module
-   002's content. Its [Quality Gate](plan-quality-gate.md) verdict is never re-run; residual findings go to the person
-   before hand-back.
-10. **Hand back.** Record only the plan's paths through the repository's delivery mode, and report `plan-path`, counts
-    per pass, and `final-status`. A material surface change before execution calls for a fresh `merge` run.
+9. **Author the plan,** briefed with the report and module 002's content: a local plan file
+   `local-tmp/plan-<plan-identifier>.md`, or, only when the owner asked for a Project Plan, a PP through
+   [Planning](../plan/plan-planning.md). A PP's [Quality Gate](plan-quality-gate.md) verdict is never re-run; residual
+   findings go to the person before hand-back.
+10. **Hand back.** Report `plan`, counts per pass, and `final-status`. A material surface change before execution calls
+    for a fresh `merge` run.
 
 ## Exit
 
-`final-status` (`enum`: `pass`, `partial`, `fail`, `rejected`) is `pass` when all three passes ran and the gate returned
-`PASS` or `PASS_WITH_FINDINGS`; `partial` when a pass could not run or the gate returned `FAIL`; `fail` at pre-flight;
-and `rejected` at the checkpoint, the last two leaving no plan.
+`final-status` (`enum`: `pass`, `partial`, `fail`, `rejected`) is `pass` when all three passes ran and, for a PP, the
+gate returned `PASS` or `PASS_WITH_FINDINGS`; `partial` when a pass could not run or the gate returned `FAIL`; `fail` at
+pre-flight; and `rejected` at the checkpoint, the last two leaving no plan.
 
-Otherwise the run leaves `plan-path` (`directory`, at `plans/backlog/<plan-identifier>/` or `merge-target`), the report
+Otherwise the run leaves `plan` (`string`, the local plan file's path or the PP id, or `merge-target`), the report
 (`file`, at `<reports-dir>/ux-review-fix-planning-<yyyy-mm-dd-hh-mm>-<uuid>-report.md`), and `exploratory-count`,
 `usability-count`, and `design-count` (`number`).
 
@@ -75,7 +77,7 @@ Run ux-review-fix-planning with origin <preview-address>, routes "/checkout", go
 
 ## The Plan Is the Deliverable
 
-The run writes only its report and the plan, never source or the live surface, so a person reviews one attributed
+The run writes only its report and its plan, never source or the live surface, so a person reviews one attributed
 proposal first. A near-end retest under
 [User-Facing Delivery Hardening](../../development/quality/user-interfaces/user-facing-delivery-hardening.md) is a
 separate round.

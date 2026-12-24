@@ -78,8 +78,9 @@ recorded journey only to reach one `When`, nor join unrelated behaviours into on
 
 ## Stable Identifiers
 
-Each scenario carries an identifier that does not change when the text is edited or the list is reordered. Delivery
-items cite it, reviews record against it, and other implementations match on it.
+Each acceptance criterion on a plan's PRD is one H4, `#### AC-NN: <title>`, with no tags. The identifier does not change
+when the text is edited or the list is reordered. Delivery checkpoints cite it, reviews record against it, and other
+implementations match on it.
 
 Renumbering scenarios silently breaks every reference to them, and nothing reports the break — the citations still
 parse, they just point somewhere else now.

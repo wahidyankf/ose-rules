@@ -1,44 +1,42 @@
 ---
 description: >-
-  Requires delivery to state its dependency graph and parallelization model, and gives every conditional recovery item a
-  trigger, owner, procedure, proof, and terminal disposition.
+  Fixes what makes one unit of plan work depend on another, within a plan and between plans, orders cleanup last, and
+  gives every conditional recovery checkpoint a trigger, owner, procedure, proof, and terminal disposition.
 when_to_use: >-
-  Use when ordering phases and items in delivery.md, deciding what may run concurrently, or closing a rollback item.
+  Use when writing the Depends on lines of a Delivery page, declaring a dependency between plans, or closing a rollback
+  checkpoint.
 ---
 
 # Dependency Graph and Recovery
 
+[Back to Project Plan Convention](../plans.md)
+
 ## Sequence Is Not Dependency
 
-Checklist order is only partly load-bearing. `delivery.md` therefore expresses its phases and items as a dependency
-graph: nodes are phases and items, edges are `blocked by` relations, independent nodes may run concurrently, and
-dependent nodes run in sequence.
+Order on the page is only partly load-bearing. The Delivery page therefore states each step's `Depends on` line: steps
+with no edge between them may run concurrently, and dependent ones run in sequence. The one diagram that draws those
+edges, and the degree of parallelism, are fixed by
+[Execution Graph and Worktrees](015-execution-graph-and-worktrees.md).
 
-Implicit dependencies are inferred from list position. The executor then serializes work that never needed to wait, or
-runs concurrently work that did.
+Without the lines, dependencies are inferred from position. The executor then serializes work that never needed to wait,
+or runs concurrently work that did.
 
-## The Parallelization Model
-
-Every plan with more than one phase, or with any node that runs concurrently with another, carries a
-`## Parallelization Model` section before its first phase, stating:
-
-- which nodes are concurrent and which are serial, with the reason for each serial edge — a node reads what another
-  writes, not merely that it is listed later;
-- the concurrency limit the repository permits, and why the plan departs from it where it does; and
-- cleanup as the terminal node after every delivery node, so it cannot remove a working copy, branch, or artifact an
-  in-flight unit needs. Keep the worktree and local and remote task branches until every unit that uses them has landed,
-  including archival. Before the archival move, execution review verifies substantive requirements and cleanup due
-  before that move. Record later cleanup as `pending`, never `met`, in `delivery.md`; it does not block archive
-  readiness. After final delivery lands, remove the checkout, branches, and other eligible outputs. Record observed
-  cleanup and proof outside `plans/done/` in the final delivery record (archival PR body for a PR route). The task is
-  not complete until this proof is recorded.
-
-Two nodes are independent only when neither reads what the other writes. A shared output file, a shared branch, or a
+Two steps are independent only when neither reads what the other writes. A shared output file, a shared branch, or a
 shared ordering constraint makes them dependent, however separable they look.
 
 Where a plan coordinates several repositories, the graph carries sequencing and dependency order only;
 [Delivery Seams and Ownership](../../../development/agents/planning-capabilities/005-delivery-seams-and-ownership.md)
 fixes what never crosses that boundary.
+
+## Cleanup Is Terminal
+
+Cleanup comes after every delivery step, so it cannot remove a worktree, branch, or artifact an in-flight unit needs.
+Keep the worktree and the local and remote task branches until every unit that uses them has landed.
+
+Before the plan is set to `Done`, execution review verifies the substantive requirements and the cleanup due by then.
+Record later cleanup on the Delivery page as `pending`, never `met`; it does not block closing. After final delivery
+lands, remove the checkout, branches, and other eligible outputs, and record the observed cleanup and its proof. The
+task is not complete until that proof is recorded.
 
 ## A Reference Belongs to the Unit That Makes It Resolvable
 
@@ -50,9 +48,23 @@ literally and finds its target absent.
 Name the target in prose now, and add the reference in the unit that creates the target. Never add an exemption to let
 an early reference pass.
 
+## Between Plans
+
+A plan declares its dependencies on its main page as `Depends-on: <PP id>, ...`, naming open plans only. A dependency is
+satisfied only when that PP is `Status: Done`, or runs earlier in the same scheduled pass. Execution starts only once
+every declared dependency is satisfied; otherwise it stops and names the unmet one. A missing line reads as no
+dependencies. No separate plan-order index is kept: these lines are the order.
+
+A temporary production-disabled feature flag is a parallelism tool: behaviour incomplete for users lands as
+complete-and-inert code, so producers and consumers proceed concurrently instead of serializing on the finished surface.
+Both paths are tested, and rollout, rollback, and removal are recorded; the flag is removed once the behaviour is
+complete. A flag never substitutes for a declared dependency. A join plan declares several dependencies and owns turning
+their flags off, as a delivery unit of its own. Flags keep parallel landings deploy-ready on a trunk; see
+[Integration Path](../../../development/workflow/integration-path.md).
+
 ## Conditional Recovery
 
-A recovery or rollback item runs only if something goes wrong, so it cannot be resolved like an ordinary item. Each one
+A recovery or rollback checkpoint runs only if something goes wrong, so it cannot be resolved like an ordinary one. Each
 names:
 
 | Element        | Holds                                           |
@@ -62,22 +74,21 @@ names:
 | procedure      | the exact steps, written before they are needed |
 | proof          | what shows the recovery restored a known state  |
 
-Naming a decision owner does not change the executor label, which still follows
+The agent still passes the checkpoint, per
 [Executor Authority](../../../development/agents/planning-capabilities/004-executor-authority.md).
 
-The item stays dormant until its trigger fires. At reconciliation it closes with one terminal disposition: executed,
-with its proof; or `Not triggered`, with the evidence that the trigger stayed false.
+It stays dormant until its trigger fires. At reconciliation it closes with one terminal disposition: executed, with its
+proof; or `Not triggered`, with the evidence that the trigger stayed false.
 
 ```markdown
-- [ ] [AI] Roll back the importer release — trigger: error rate above the declared ceiling for ten minutes; owner:
-      release owner; procedure: `<rollback-procedure-path>`; proof: the previous version serving traffic.
-  > Not triggered — YYYY-MM-DD: the error rate stayed below the ceiling for the whole observation window;
+- [ ] Roll back the importer release. Trigger: error rate above the declared ceiling for ten minutes. Owner: release
+      owner. Procedure: `<rollback-procedure-path>`. Proof: the previous version serving traffic.
+  > Not triggered, YYYY-MM-DD: the error rate stayed below the ceiling for the whole observation window;
   > `<metrics-evidence-path>`.
 ```
 
-The disposition closes the item, not the checkbox. An item with no disposition is ambiguous: skipped, forgotten, and
+The disposition closes the checkpoint, not the checkbox. One with no disposition is ambiguous: skipped, forgotten, and
 never needed look identical. A bare tick is worse, because it claims a recovery ran when it did not.
 
-An adopter can check mechanically that a plan meeting that trigger has the parallelization section and that every
-recovery item carries a disposition at archival, in its own plan gate. Whether a reference resolves depends on the main
-line when its unit lands, so no plan-time check can decide it.
+An adopter can check, in its own plan gate, that every recovery checkpoint carries a disposition when the plan closes.
+Whether a reference resolves depends on the main line when its unit lands, so no plan-time check can decide it.

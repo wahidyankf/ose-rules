@@ -18,7 +18,7 @@ Before a plan names anything inside the repository, whether a file, directory, c
 agent, or skill, verify that it exists at the current revision. When verification fails, take one of three paths:
 
 1. find the correct reference and use it;
-2. mark the reference as new, with a delivery item that creates it; or
+2. mark the reference as new, with a delivery checkpoint that creates it; or
 3. refuse the claim, as described below.
 
 A reference that ought to exist is not a reference.
@@ -52,7 +52,7 @@ When a claim cannot be verified, take the first option that works:
 1. omit it;
 2. move it to the plan's open questions, phrased as a question rather than a fact;
 3. restate it as a decision, with its reasoning in the prose; or
-4. replace it with a placeholder and a delivery item that establishes the fact.
+4. replace it with a placeholder and a delivery checkpoint that establishes the fact.
 
 An unverified claim stated as fact is never an option. A plan that says less and is right is worth more than one that
 says more and is partly invented.

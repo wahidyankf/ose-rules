@@ -31,26 +31,26 @@ saw it, and the later fixes collide with the first.
 ## Merge Mode
 
 Under `merge`, prior findings keep their identifiers, and each gains this run's re-verification result: still present,
-or fixed. New findings continue their pass's numbering. Nothing is renumbered, because delivery items, commits, and
-evidence already cite the old identifiers.
+or fixed. New findings continue their pass's numbering. Nothing is renumbered, because delivery checkpoints, commits,
+and evidence already cite the old identifiers.
 
 ## What the Plan Carries
 
-[Planning](../../plan/plan-planning.md) authors the plan from the report. Its pre-write gate resolves at least which
-findings are in scope and which are deferred, any disputed severity, the fix approach wherever more than one is valid,
-and which proposed scenarios are accepted. The plan then carries:
+The plan is authored from the report. Before writing, a decision gate resolves at least which findings are in scope and
+which are deferred, any disputed severity, the fix approach wherever more than one is valid, and which proposed
+scenarios are accepted. A local plan file carries these under its Goal, Checkpoints, and Notes; a PP carries:
 
-- in its technical shape, the findings by pass, and for each finding or cluster its root cause and the chosen fix,
-  naming the components and design-system primitives affected;
-- in `delivery.md`, a test-first item per fix, per [Red, Green, Refactor](../red-green-refactor.md), with each accepted
-  scenario landing before its fix per
+- on its TRD, the findings by pass, and for each finding or cluster its root cause and the chosen fix, naming the
+  components and design-system primitives affected;
+- on its Delivery page, a test-first step per fix, per [Red, Green, Refactor](../red-green-refactor.md), with each
+  accepted scenario landing before its fix per
   [Specification Maintenance](../../../development/quality/evidence/specification-maintenance.md);
-- in `README.md`, each top risk labelled with the pass that found it;
+- on its main page, each top risk labelled with the pass that found it;
 - the design exploration [Plan UI Design](../../../conventions/structure/plan-ui-design.md) requires, whenever a fix
   adds or changes a screen or component; and
 - the near-end retest
   [Closing a User-Facing Plan](../../../development/quality/user-interfaces/user-facing-delivery-hardening/002-closing-a-user-facing-plan.md)
   requires, for a plan that changes a user-facing surface.
 
-A deferred finding stays in the technical shape with its reason, so a later run's carry-forward lists still see its
-class.
+A deferred finding stays on the TRD, or in the local plan's Notes, with its reason, so a later run's carry-forward lists
+still see its class.

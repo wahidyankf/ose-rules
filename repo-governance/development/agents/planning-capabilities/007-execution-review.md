@@ -1,26 +1,25 @@
 ---
 description: >-
-  Fixes the six-step order of the execution review and makes its archive-readiness verdict the precondition for
-  archival.
+  Fixes the six-step order of the execution review and makes its verdict the precondition for setting a plan to Done.
 when_to_use: >-
-  Use once every substantive delivery item is terminal and archival is the next step.
+  Use once every substantive delivery checkpoint is terminal and closing the plan is the next step.
 ---
 
 # Execution Review
 
-Execution review runs once, after every substantive delivery item is terminal and before archival begins. It is
-performed by [`plan-execution-check`](../../../workflows/plan/plan-execution-check.md).
+Execution review runs once, after every substantive delivery checkpoint is terminal and before the plan is set to Done.
+It is performed by [`plan-execution-check`](../../../workflows/plan/plan-execution-check.md).
 
 ## The Fixed Order
 
-| #   | Step               | Asks                                                                                    |
-| --- | ------------------ | --------------------------------------------------------------------------------------- |
-| 1   | scope              | did the executed work match the stated scope, with nothing quietly added or dropped?    |
-| 2   | requirements       | is every acceptance criterion terminal, and does its evidence establish it?             |
-| 3   | checklist evidence | does every completed item carry a result that matches the repository's state?           |
-| 4   | gates              | did every declared gate run and return a terminal result?                               |
-| 5   | cleanup            | is pre-archive cleanup proven, with the checkout and branches marked pending afterward? |
-| 6   | knowledge capture  | is every learning promoted to a durable owner or discarded with a reason?               |
+| #   | Step               | Asks                                                                                 |
+| --- | ------------------ | ------------------------------------------------------------------------------------ |
+| 1   | scope              | did the executed work match the stated scope, with nothing quietly added or dropped? |
+| 2   | requirements       | is every acceptance criterion terminal, and does its evidence establish it?          |
+| 3   | checklist evidence | does every completed checkpoint carry a result that matches the repository's state?  |
+| 4   | gates              | did every declared gate run and return a terminal result?                            |
+| 5   | cleanup            | is cleanup due before closing proven, with later cleanup marked pending?             |
+| 6   | knowledge capture  | is every learning promoted to a durable owner or discarded with a reason?            |
 
 The order is fixed because each step assumes the previous one held. Checking evidence before checking scope produces
 findings about work that should not have been done — technically correct, and useless. Checking cleanup before checking
@@ -30,19 +29,19 @@ Reordering does not merely change the sequence of findings; it changes which fin
 
 ## Terminal Verdict
 
-The review records one terminal verdict. Archival proceeds only on a verdict that permits it.
+The review records one terminal verdict on the plan's main page. Setting `Status: Done` proceeds only on a verdict that
+permits it.
 
-An unresolved acceptance criterion, unproven pre-archive cleanup, or unrouted learning blocks archival. Required
-post-delivery cleanup is marked `pending`, not `met`, and does not block archive readiness; it remains open until actual
-cleanup is verified in the final delivery record. The review follows the precise cleanup and completion rules in
+An unresolved acceptance criterion, unproven cleanup due before closing, or unrouted learning blocks `Done`. Required
+post-delivery cleanup is marked `pending`, not `met`, and does not block closing; it remains open until actual cleanup
+is verified in the final delivery record. The review follows the precise cleanup and completion rules in
 [Execution Check](../../../workflows/plan/plan-execution-check.md).
 
-## Why Review and Archival Are Separate Steps
+## Why Review and Closing Are Separate Steps
 
-Archival is mechanical: move the folder, update the references, run the checks,
-[land](../../../conventions/structure/plans/009-portability.md#what-landed-means) the move. It is the kind of step that
-gets done quickly and without much thought, which is exactly why the thinking has to happen before it and be recorded as
-a verdict.
+Closing is mechanical: set the status line to `Status: Done`, correct every live statement that still describes the plan
+as active, and read it back. Nothing moves. It is the kind of step that gets done quickly and without much thought,
+which is exactly why the thinking has to happen before it and be recorded as a verdict.
 
-Merging the two would make the judgement a side effect of the move. In practice that means the judgement is skipped, and
-the plan is filed because filing was the task.
+Merging the two would make the judgement a side effect of the status change. In practice that means the judgement is
+skipped, and the plan is closed because closing was the task.

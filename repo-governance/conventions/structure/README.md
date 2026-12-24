@@ -16,11 +16,10 @@ before opening it and a validator can check that prediction mechanically.
 | [Artifact Metadata](artifact-metadata.md)                   | frontmatter every governed artifact family carries                                       |
 | [File Naming](file-naming.md)                               | naming files and directories, and splitting a document                                   |
 | [Repository Configuration](repository-configuration.md)     | what a repository is and what must pass before a change lands                            |
-| [Plans](plans.md)                                           | the plan system: lifecycle, documents, delivery, archival                                |
+| [Project Plan](plans.md)                                    | the plan system: planning tiers, pages, delivery, and closing                            |
 | [Plan Specification Changes](plan-specification-changes.md) | a plan's specification and architecture delta                                            |
 | [Plan Migrations](plan-migrations.md)                       | preserving data and structure through a planned transition                               |
 | [Plan UI Design](plan-ui-design.md)                         | a plan's interface exploration, assets, and device proof                                 |
-| [Plan Content Corpora](plan-content-corpora.md)             | who may change a plan-authored content corpus, and where it ends up                      |
 | [Capability Naming](capability-naming.md)                   | the scope-first grammar for agent and workflow names                                     |
 | [CI Workflow File Naming](ci-workflow-file-naming.md)       | deriving a CI workflow's filename from its declared name                                 |
 | [Command-Line Interface](command-line-interface.md)         | exit vocabulary, streams, and output a tool owes callers                                 |
@@ -53,17 +52,12 @@ before opening it and a validator can check that prediction mechanically.
 - [Repository Configuration](repository-configuration.md)
 - [Repository Configuration Modules](repository-configuration/README.md) — top-level schema, gate entries, surfaces and
   mutation, governance categories
-- [Plans Convention](plans.md)
-- [Plans Convention Modules](plans/README.md) — the modules, from lifecycle and required documents to the bug-fix plan
-- [Plan Validator Contract](plan-validator-contract.md) — frozen inputs, rule identifiers, messages, and exit classes of
-  plan-structure validation
-- [Plan Validator Contract Modules](plan-validator-contract/README.md) — inputs and exits, rule identifiers, fixture
-  corpus, exclusions
+- [Project Plan Convention](plans.md)
+- [Project Plan Convention Modules](plans/README.md) — the modules, from planning tiers and pages to the bug-fix plan
 - [Plan Specification Changes](plan-specification-changes.md)
 - [Plan Migrations](plan-migrations.md)
 - [Plan Migrations Modules](plan-migrations/README.md) — source inventory and contracts, transition, and recovery
 - [Plan UI Design](plan-ui-design.md)
-- [Plan Content Corpora](plan-content-corpora.md)
 - [Capability Naming](capability-naming.md)
 - [CI Workflow File Naming](ci-workflow-file-naming.md)
 - [Command-Line Interface](command-line-interface.md)

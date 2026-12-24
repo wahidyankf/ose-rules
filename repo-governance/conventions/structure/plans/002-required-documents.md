@@ -1,70 +1,70 @@
 ---
 description: >-
-  Requires six documents in every formal plan, states that no five-document rule may remain live anywhere in a
-  repository, and bars time estimates from plan documents.
+  Requires every formal plan to be one main page with BRD, PRD, TRD, and Delivery child pages, one H4 per acceptance
+  criterion, no decision log, and no time estimate.
 when_to_use: >-
-  Use when creating a plan root, reviewing one for completeness, removing an inherited five-document rule, or deciding
-  whether a document may state a time estimate.
+  Use when creating a PP, reviewing one for completeness, writing acceptance criteria, or deciding whether a page may
+  state a time estimate.
 ---
 
 # Required Documents
 
-Every formal plan — one in `plans/backlog/` or `plans/in-progress/` — contains six documents. Not five, and not five
-plus an optional sixth. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single document carries the
-six roles as sections.
+[Back to Project Plan Convention](../plans.md)
 
-| Document            | Answers                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `README.md`         | status, context, scope, approach, dependencies, and how to navigate the plan                 |
-| `brd.md`            | the business goal, the roles it serves, the outcomes, the non-goals, the business risks      |
-| `prd.md`            | personas, user stories, testable acceptance criteria, product scope, product risks           |
-| one technical shape | how it will actually be built — see [Technical Shape](003-technical-shape-and-companions.md) |
-| `delivery.md`       | the ordered, granular, execution-grade checklist and its proof                               |
-| `learnings.md`      | what was discovered while executing, held until it is routed somewhere durable               |
+Every formal plan is one main wiki page with four child pages, in this order: `BRD - Business Requirement Document`,
+`PRD - Product Requirement Document`, `TRD - Technical Requirement Document`, and `Delivery`. The main page is the PP
+itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single page carries these roles as sections.
 
-The technical shape is one of the six, not an addition to them. A plan root therefore holds six documents when the
-technical shape is a single file, and five files plus one directory when it is a directory.
+| Page      | Answers                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| main page | an overview only, as below                                                                  |
+| BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks     |
+| PRD       | personas, user stories, acceptance criteria, product scope, product risks                   |
+| TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)          |
+| Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
 
-Those counts are of plan documents. Beside them, a plan root may also hold two artifact folders: `evidence/`, governed
-by [Evidence Files](016-evidence-files.md), and `assets/`, governed by [Plan UI Design](../plan-ui-design.md). Neither
-is a plan document, and neither is a technical shape: the only directory that is a technical shape is `tech-docs/`.
+The main page holds the `Status:` line first, a one-line takeaway, a short overview (why, scope, done-when, and how),
+one line pointing to any open question on the TRD, links to the four child pages, the gate verdicts, and the Learnings
+section. It holds nothing that a child page owns.
 
-## Why Six
+The overview names prerequisites on one line, `Depends-on: <PP id>[, <PP id> ...]`. Each named PP must exist, and
+execution starts only once each is satisfied, per [Between Plans](014-dependency-graph-and-recovery.md#between-plans).
 
-The first three separate concerns that are genuinely different and are routinely conflated: why the work is worth doing,
-what the result must do, and how it will be built. Collapsing them produces a document that argues for itself, which is
-exactly the document nobody can review.
+## Acceptance Criteria
 
-`delivery.md` exists because a plan that cannot be executed step by step has not finished being a plan.
+Each acceptance criterion is its own H4 heading on the PRD, `#### AC-NN: <scenario title>`, with its own Given, When,
+Then block, grouped under H3 topic headings so other pages can link to it. The `AC-NN` in the heading is the identifier;
+no tag line is required. The identifier never changes when the text is edited or reordered.
 
-`learnings.md` is the sixth and the one most often dropped. Execution always discovers things — a wrong assumption, a
-tool that does not behave as documented, a rule that turned out to be load-bearing. Without a place to put them, those
-discoveries are lost at exactly the moment they are most valuable, and the next plan rediscovers them. It is transient
-by design: see [Knowledge Capture and Archival](008-knowledge-capture-and-archival.md).
+## No Question or Decision Log
 
-## No Five-Document Rule
+A plan keeps no decision log and no answered-questions section. A resolved question or decision is written where it
+applies, as a requirement, a design choice with the reason it was chosen, or a step, and nowhere else. An open question
+sits on the TRD, with its options and one recommendation, only while it is open.
 
-`learnings.md` is not optional, and no artifact in a repository may say otherwise. This applies to every place a plan's
-contents can be described: governance prose, skills, agent definitions, workflows, templates, validators, and repository
-instructions.
+## Why Four Child Pages
 
-A repository adopting this convention must search its live corpus for descriptions of plan contents and correct every
-one that enumerates five documents. Leaving one behind is not a cosmetic inconsistency — it is a live rule contradicting
-another live rule, and an executor following it will produce a plan that fails validation for a reason the text told it
-was correct.
+The BRD and PRD separate concerns that are routinely conflated: why the work is worth doing, and what the result must
+do. The TRD says how it will be built. Collapsing them produces a document that argues for itself, which nobody can
+review. Delivery exists because a plan that cannot be executed step by step has not finished being a plan.
 
-Any five-document description that remains is a defect regardless of where it lives or how old it is.
+Learnings sits on the main page, and it is the part most often dropped. Execution always discovers something, such as a
+wrong assumption or a tool that does not behave as documented. It is transient by design: see
+[Knowledge Capture and Archival](008-knowledge-capture-and-archival.md).
+
+## No Old-Shape Description
+
+No artifact may describe a formal plan as a folder of files in a repository, or name a lifecycle folder for plans. Such
+a description contradicts this module. A repository adopting this convention searches its live corpus, including
+governance prose, skills, agent definitions, workflows, templates, gates, and root instructions, and corrects each one.
 
 ## No Time Estimates
 
-`README.md`, `brd.md`, `prd.md`, the technical shape, `delivery.md`, and an idea brief state no time estimate, and no
-duration or date as an effort commitment, at any lifecycle stage. They schedule by dependency, order, and resource
-instead. An estimate there reads as a commitment the plan system does not make, and nobody maintains it as the plan
-changes.
+A PP page and a local plan file state no time estimate, and no duration or date as an effort commitment, at any status.
+They schedule by dependency, order, and resource instead. An estimate there reads as a commitment the plan system does
+not make, and nobody maintains it as the plan changes.
 
-Everywhere else an estimate is permitted and labelled as an estimate: `learnings.md`, `evidence/`, execution status,
-conversation, tutorials, and other documentation. A duration that is a fact about a system, such as a timeout or a
-rollback trigger's window, is not an estimate. Archives under `plans/done/` stay as written.
-
-This is judged in review rather than mechanically, because telling an effort estimate from a system duration needs
-judgement.
+Everywhere else an estimate is permitted and labelled as an estimate: Learnings, evidence, execution status,
+conversation, and other documentation. A duration that is a fact about a system, such as a timeout or a rollback
+trigger's window, is not an estimate. This is judged in review, because telling an effort estimate from a system
+duration needs judgement.

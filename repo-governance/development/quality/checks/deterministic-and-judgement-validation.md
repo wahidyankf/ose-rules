@@ -27,8 +27,6 @@ This standard implements [Automation Over Manual](../../../principles/automation
 
 Never give one rule to both layers. Two owners report the same finding twice, leave it unclear which report counts, and
 spend judgement on what a script already settled.
-[Exclusions](../../../conventions/structure/plan-validator-contract/004-exclusions.md) draws the same boundary for plan
-validation.
 
 ## Deterministic Contract
 

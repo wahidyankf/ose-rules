@@ -68,9 +68,10 @@ The same boundary governs plan items; see [Executor Authority](planning-capabili
 ## What This Does Not Waive
 
 Exhausting the repository never substitutes for an authorization a rule reserves to the user — to commit, publish,
-deploy, destroy, or create a durable artifact, or to act on an item a plan assigns to a person under
-[Executor Authority](planning-capabilities/004-executor-authority.md). Complete every independent prerequisite first,
-then obtain that authorization explicitly. Silence is not authorization, and neither is the inconvenience of asking.
+deploy, destroy, or create a durable artifact, or to take a step a run has stopped on under
+[Executor Authority](planning-capabilities/004-executor-authority.md#when-a-run-stops-for-the-owner). Complete every
+independent prerequisite first, then obtain that authorization explicitly. Silence is not authorization, and neither is
+the inconvenience of asking.
 
 Security boundaries, destructive scope, and product preference are never settled by assumption, however bounded. An
 approval limited to a specific instance does not authorize a different instance. A recurring decision never removes an

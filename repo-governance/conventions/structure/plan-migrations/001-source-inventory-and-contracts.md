@@ -21,7 +21,7 @@ The inventory is written before the first migration step, with one entry per aff
 | owner               | the component or rule responsible for it                              |
 | destination         | where it ends up, exactly, or a stated retirement                     |
 | compatibility       | what a consumer still on the old shape sees during the change         |
-| disposition proof   | which `delivery.md` item demonstrates the entry was handled           |
+| disposition proof   | which Delivery checkpoint demonstrates the entry was handled          |
 
 Every later step is checked against this list, which is why it comes first. Steps planned from recollection of who uses
 a source leave out the consumer nobody recalled, and that consumer is the last to fail.
@@ -49,7 +49,7 @@ rollback, and tests. Anything critical is stated in prose a search can find, not
 
 ## Migration Numbers Are Hints
 
-A plan, brief, or other document that names a migration number must call that number a hint. A number in a document
+A plan, issue, or other document that names a migration number must call that number a hint. A number in a document
 reserves no number and authorizes no migration to take it, because the plan cannot know which number will be free when
 the work merges. Followed: the document calls the number a hint, or names none. Violated: the document says a number is
 reserved, claimed, or fixed, or a migration takes a number because a document named it. The migration takes the next

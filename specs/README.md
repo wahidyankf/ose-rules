@@ -8,4 +8,3 @@ stated in those workflows: [Adopt Artifact](../repo-governance/workflows/adoptio
 ## Directory Map
 
 - [CLI conformance fixtures](fixtures/cli-conformance/README.md)
-- [Plan-structure fixtures](fixtures/plan-structure/README.md)

@@ -1,12 +1,14 @@
 ---
 description: >-
-  Adds the keep test and the sanitization and relevance gates every learnings.md entry passes before promotion, the
+  Adds the keep test and the sanitization and relevance gates every Learnings entry passes before promotion, the
   explicit record that closes an empty log, and the guardrails that keep triage from becoming theater.
 when_to_use: >-
-  Use when triaging learnings.md before archival, or when a finished plan has nothing recorded in its learnings.
+  Use when triaging Learnings before closing a plan, or when a finished plan has nothing recorded in its learnings.
 ---
 
 # Learning Triage
+
+[Back to Project Plan Convention](../plans.md)
 
 [Knowledge Capture and Archival](008-knowledge-capture-and-archival.md) sends each entry to one durable owner or to a
 reasoned discard. This module adds what an entry must pass on the way, and what a plan writes when nothing needs
@@ -31,15 +33,15 @@ rule, is a rule nobody here can keep true.
 
 ## An Empty Log Says So
 
-A plan whose run produced nothing worth routing writes one line in `learnings.md`:
+A plan whose run produced nothing worth routing writes one line in Learnings:
 
 ```markdown
 No generalizable learnings — <reason>.
 ```
 
 The reason is concrete: the change was a mechanical rename, or every surprise is already covered by a named rule. An
-empty file is a finding, not this record, because silence looks identical to a triage nobody performed. A small plan may
-use the record as readily as a large one; the triage stays, and only its output shrinks.
+empty section is a finding, not this record, because silence looks identical to a triage nobody performed. A small plan
+may use the record as readily as a large one; the triage stays, and only its output shrinks.
 
 ## Against Capture Theater
 
@@ -48,22 +50,22 @@ Capture fails in two directions, and both look diligent from outside.
 | Failure       | Looks like                                                        | Guardrail                                                                                                                          |
 | ------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | under-capture | a clean log after a run full of failed gates and course changes   | triage is mandatory, a plan with nothing to route records that with its reason, and a plan check reports a log left silently empty |
-| over-capture  | every tick restated as a lesson, owners picked to look productive | the keep test discards an entry that would change nothing durable; results already in `delivery.md` stay there                     |
+| over-capture  | every tick restated as a lesson, owners picked to look productive | the keep test discards an entry that would change nothing durable; results already on the Delivery page stay there                 |
 
 Three placement rules keep the triage honest:
 
 - **The executor triages its own log.** Whoever ran the work holds context a later reader lacks, and a reader who did
   not run it discards whatever it cannot understand.
-- **The log lives in the plan folder.** A tracker comment, a chat thread, or a review note is not archived with the plan
-  and is checked by nothing.
+- **The log lives on the plan itself.** A tracker comment, a chat thread, or a review note is not kept with the plan and
+  is checked by nothing.
 - **Triage happens once, at a fixed point.** Entries are still written as discoveries happen; resolving them is the last
-  substantive step, after every substantive delivery item is terminal and before the
+  substantive step, after every substantive checkpoint is terminal and before the
   [Execution Check](../../../workflows/plan/plan-execution-check.md) runs. Its knowledge-capture step then confirms that
-  every entry is resolved, and archival follows its verdict. Resolution spread across the run becomes commentary that
+  every entry is resolved, and closing follows its verdict. Resolution spread across the run becomes commentary that
   nobody closes.
 
 An adopter checks for the empty-log record in its own plan gate, and its execution check expects to find no unresolved
-entry, blocking archival when it finds one.
+entry, blocking closing when it finds one.
 
 ## Principles
 

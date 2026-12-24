@@ -14,8 +14,8 @@ Reason: keep local feedback short without weakening test-first proof or delivery
 [Deliberate Problem-Solving](../../../../../principles/deliberate-problem-solving.md).
 
 - During a TDD cycle, run only the check covering the current item to demonstrate Red and Green. Do not run the block to
-  prove a single item. An item is one mini test-driven cycle or one delivery checklist item. A block is the whole
-  automated suite except end-to-end.
+  prove a single item. An item is one mini test-driven cycle or one delivery checkpoint . A block is the whole automated
+  suite except end-to-end.
 - After each refactor, run the named regression selection covering the changed behaviour and its affected shared
   boundary, rather than a full-suite run for every item.
 - At the end of each plan phase, and before PR ready-for-review or session end as a safety net, run the whole automated

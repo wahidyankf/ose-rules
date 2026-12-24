@@ -50,8 +50,6 @@ does not establish, so nobody mistakes a green run for a finished review.
 
 | Applied in                                                                                   | As                                                                   |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Structural Validation](../conventions/structure/plans/006-structural-validation.md)         | everything mechanically checkable is checked mechanically            |
-| [Exclusions](../conventions/structure/plan-validator-contract/004-exclusions.md)             | what needs judgement is deliberately kept out of the validator       |
 | [Harness Adapters](../development/agents/harness-adapters.md)                                | adapters are generated and verified by regeneration, never hand-kept |
 | [Shared Value Rules](../conventions/structure/artifact-metadata/002-shared-value-rules.md)   | automation normalizes syntax and never authors a description         |
 | [Public Outbound Safety](../conventions/security/public-outbound-safety.md)                  | the screen runs first on every surface, not when someone remembers   |

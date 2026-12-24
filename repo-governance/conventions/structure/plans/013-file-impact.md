@@ -8,8 +8,10 @@ when_to_use: >-
 
 # File Impact
 
-Every formal plan's technical shape carries a `## File Impact` section. In the directory shape, `tech-docs/README.md`
-either holds it or lists the companion that does.
+[Back to Project Plan Convention](../plans.md)
+
+Every PP's TRD carries a `## File Impact` section, or lists the supporting page that holds it. A local plan file names
+its paths under Goal or Checkpoints.
 
 Its primary view is one annotated tree, rooted at the repository root, in a fenced `text` block. A reviewer reads the
 scope from the tree without assembling it from prose.
@@ -51,10 +53,10 @@ execution blocks on it. A vague entry hides the gap and hands the decision to wh
 
 ## Patterns: an Adopter Decision
 
-| Option                   | Requires                                                                                                                               | Trade-off                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| exact paths only         | every entry is one file; an unknown name is a blocking prerequisite                                                                    | fully reviewable before execution; costs discovery up front for sweeping changes |
-| bounded pattern families | a `*` entry names a bounded family and the rule that discovers its members, and `delivery.md` records the members before any is edited | practical for mechanical sweeps; the exact scope is visible only after discovery |
+| Option                   | Requires                                                                                                                                   | Trade-off                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| exact paths only         | every entry is one file; an unknown name is a blocking prerequisite                                                                        | fully reviewable before execution; costs discovery up front for sweeping changes |
+| bounded pattern families | a `*` entry names a bounded family and the rule that discovers its members, and the Delivery page records the members before any is edited | practical for mechanical sweeps; the exact scope is visible only after discovery |
 
 An unbounded pattern — a whole directory, or every file of a type — is never an entry under either option.
 
@@ -65,6 +67,6 @@ specification sections, not in annotations stretched across the screen.
 
 Where the tree cannot carry non-obvious context — ordering, discovery criteria, cross-cutting mechanics — a
 `### More Detail` subsection follows it. That subsection maps back to entries in the tree, never replaces or repeats it,
-and holds no checklist items, because actions stay in `delivery.md`.
+and holds no checkpoints, because actions stay on the Delivery page.
 
 An adopter that wants the section and its label vocabulary checked mechanically enforces them in its own plan gate.
