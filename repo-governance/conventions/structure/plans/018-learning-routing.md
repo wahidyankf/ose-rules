@@ -3,7 +3,7 @@ description: >-
   Keeps a learning that changes what code does out of the plan that found it, and leaves how quickly routed learnings
   land as an adopter decision with each option's trade-off.
 when_to_use: >-
-  Use when a learning calls for a code change, or when a repository fixes how soon promoted learnings and briefs land.
+  Use when a learning calls for a code change, or when a repository fixes how soon promoted learnings land.
 ---
 
 # Learning Routing

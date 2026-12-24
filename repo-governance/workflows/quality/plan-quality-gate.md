@@ -27,11 +27,11 @@ starts it alone, and execution does not require it. A local plan file has no qua
 
 ## Inputs
 
-| Input        | Type    | Values                              | Default  |
-| ------------ | ------- | ----------------------------------- | -------- |
-| `subject`    | string  | One PP id, with both decision gates | required |
-| `mode`       | enum    | `lax`, `normal`, `strict`, `all`    | `normal` |
-| `max-cycles` | integer | 1, 2, or 3                          | 3        |
+| Input        | Type    | Values                                                      | Default  |
+| ------------ | ------- | ----------------------------------------------------------- | -------- |
+| `subject`    | string  | One PP id: a Bug-Fix Plan, or a PP with both decision gates | required |
+| `mode`       | enum    | `lax`, `normal`, `strict`, `all`                            | `normal` |
+| `max-cycles` | integer | 1, 2, or 3                                                  | 3        |
 
 Any other `max-cycles` value, or a missing subject, refuses to start.
 

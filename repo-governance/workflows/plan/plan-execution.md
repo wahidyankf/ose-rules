@@ -16,8 +16,10 @@ Input: `plan` (`string`, required), a PP id or a local plan file `local-tmp/plan
 optional, default the PP's, else `3`). No plan file is written in any tracked path.
 
 A PP is `Status: Ready`, moved to `In progress` by one status-line update before the first step, or already
-`In progress`. Every PP on its `Depends-on` line is `Done`, or the run stops at the unmet one. Its gate verdict is
-advisory: execution never runs the gate. A local plan has no status; it runs once its file is complete.
+`In progress`. Every PP on its `Depends-on` line is `Done`, or runs earlier in the same scheduled pass, per
+[Between Plans](../../conventions/structure/plans/014-dependency-graph-and-recovery.md#between-plans); otherwise the run
+stops at the unmet one. Its gate verdict is advisory: execution never runs the gate. A local plan has no status; it runs
+once its file is complete.
 
 Page revisions are checked per [Revisions](../../conventions/structure/plans/012-revisions.md). Before worktree work,
 prove from the lease, branches, and open pull requests that no other run holds the plan.

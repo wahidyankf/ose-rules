@@ -28,7 +28,7 @@ one line pointing to any open question on the TRD, links to the four child pages
 section. It holds nothing that a child page owns.
 
 The overview names prerequisites on one line, `Depends-on: <PP id>[, <PP id> ...]`. Each named PP must exist, and
-execution starts only when each is at `Status: Done`.
+execution starts only once each is satisfied, per [Between Plans](014-dependency-graph-and-recovery.md#between-plans).
 
 ## Acceptance Criteria
 
