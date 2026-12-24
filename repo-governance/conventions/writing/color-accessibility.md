@@ -62,8 +62,9 @@ relative-luminance formula. Each state's fill or outline reaches 3:1 against eac
 - Done: the grey outline is 3.95:1 on `#FFFFFF` and 4.79:1 on `#0D1117`. The fill alone is 2.40:1 on `#0D1117`.
 
 The state word in each label keeps the state readable in greyscale and to a screen reader. Simulated colour-vision
-checks remain review, as in [Enforcement](#enforcement). The diagram validator accepts the two fills through the
-`fill-colors` list in `repo-config.yml`.
+checks remain review, as in [Enforcement](#enforcement). The diagram validator accepts the two fills and the grey
+outline in every tracked diagram, through the `fill-colors` and `edge-colors` lists in `repo-config.yml`. Only review
+holds the scope.
 
 ## Contrast Floor
 

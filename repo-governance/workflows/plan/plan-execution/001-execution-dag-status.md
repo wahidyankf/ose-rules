@@ -1,8 +1,8 @@
 ---
 name: 001-execution-dag-status
 description: >-
-  The Execution DAG's state styles, key, and update rule, applied after every progress write to a Project Plan's
-  Delivery page.
+  The Execution DAG's state styles, the in-progress line that records a running step, and the update rule, applied after
+  every progress write to a Project Plan's Delivery page.
 when_to_use: >-
   Use during Plan Execution when a progress write may change a step's state on a Project Plan's Delivery page.
 ---
@@ -14,37 +14,51 @@ when_to_use: >-
 Step 7 of the parent workflow keeps a Project Plan's Execution DAG current. The diagram draws one box per step, so a
 reader sees which steps are not started, running, or done.
 [Execution Graph and Worktrees](../../../conventions/structure/plans/015-execution-graph-and-worktrees.md) requires the
-one diagram; this module sets its state styles.
+one diagram; this module sets its state styles and how each state is recorded on the page.
 
 ## State Styles
 
-- **Not started:** no checkpoint of the step has begun. Unchanged: the diagram's default style.
-- **Running:** a checkpoint of the step is being executed now. Fill `#F0E442`, black text, black outline, and the label
-  ends `(running)`.
-- **Done:** every exit criterion of the step is ticked. Fill `#1B5E20`, white text, `#808080` outline, and the label
-  ends `(done)`.
+A step's state is derived from the Delivery page alone, checked in this order:
+
+- **Done:** the step meets the
+  [Delivery Contract](../../../conventions/structure/plans/004-delivery-contract.md#criteria) definition: its
+  checkpoints are ticked with proof, its invariants hold, and its exit criteria pass. Fill `#1B5E20`, white text,
+  `#808080` outline, and the label ends `(done)`.
+- **Running:** the step is not done, and it has a ticked checkpoint or an in-progress line. Fill `#F0E442`, black text,
+  black outline, and the label ends `(running)`. A paused step is running.
+- **Not started:** neither of the above. Unchanged: the diagram's default style.
 
 Each box takes one of two named classes, `running` or `done`, and the diagram declares its default class for the not
 started style, which the palette requires. The colours are the scoped exception in
 [Colour Accessibility](../../../conventions/writing/color-accessibility.md#scoped-exception-plan-status). The state word
 in each label carries the state too, so colour never carries it alone.
 
+## Recording a Running Step
+
+Each state shows on the page, so every reader derives the same one.
+
+- **Start:** the first progress write of a step adds an in-progress line under the step's heading,
+  `In progress: <checkpoint name>`, in its own write, before that checkpoint is ticked.
+- **Pause:** the line stays and gains `; paused: <reason>`. A paused step keeps its line, so it shows running.
+- **Done:** the write that records the step as done, under the definition above, removes the line.
+
 ## Key
 
 Every diagram has a one-line key beneath it:
 
-> Key: not started uses the default style; running (yellow fill, black outline) is being executed; done (dark green
-> fill, grey outline) has all exit criteria ticked.
+> Key: not started uses the default style; running (yellow fill, black outline) has a ticked checkpoint or an
+> in-progress line and is not done; done (dark green fill, grey outline) meets the Delivery Contract's definition.
 
 ## Update Rule
 
-1. After each progress write, recompute every step's state from the Delivery page: its checkpoint ticks and its exit
-   criteria.
-2. Update the diagram in its own write, after the checkpoint's tick, never inside the tick's write. Step 6 orders the
-   writes, and the diagram write is read back like any other.
-3. Give the diagram an accessible title and description, as the [Diagrams](../../../conventions/writing/diagrams.md)
-   convention requires. Validate the draft before the write: pipe it to `./rhino md mermaid validate --file -`, and read
-   the page back after the write.
+1. After each progress write, recompute every step's state from the Delivery page: its checkpoint ticks, its in-progress
+   line, and its exit criteria.
+2. Make each progress write (a start line, a tick, or a removal) its own write, and update the diagram in a further
+   write, never inside the progress write. Step 6 orders the writes, and the diagram write is read back like any other.
+3. Give the diagram an accessible title and description (`accTitle` and `accDescr`), as the
+   [Diagrams](../../../conventions/writing/diagrams.md) convention requires. Before the write, wrap the draft in a
+   `mermaid` code fence, pipe the fenced fragment to `./rhino md mermaid validate --file -`, and write only when the
+   output reports `checked 1 diagram` and exits 0. Read the page back after the write.
 4. Keep each node label within the 32-grapheme limit, splitting it with `<br/>`.
 
 A local plan has no Delivery page and no diagram, so this module does not apply to it.
