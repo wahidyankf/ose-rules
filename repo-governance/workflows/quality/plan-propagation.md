@@ -17,7 +17,8 @@ This is the `plan` family's sole writer, under
 ## Scope
 
 The pages and attachments of the one PP the gate froze, per [Project Plans](../../conventions/structure/plans.md).
-Nothing outside it: not the code the plan describes, nor another plan.
+Nothing outside it: not the code the plan describes, nor another plan. A local Bug-Fix Plan file is its own scope, read
+as the [gate](plan-quality-gate.md#inputs) maps it.
 
 ## Executor
 
@@ -36,7 +37,7 @@ with evidence.
 
 The [Plan Quality Gate](plan-quality-gate.md) hands over a frozen ledger, or an explicit request names its rows.
 
-- `plan` (`string`, required): the PP id the ledger was frozen against.
+- `plan` (`string`, required): the PP id, or local Bug-Fix Plan file path, the ledger was frozen against.
 - `findings` (`file`, required): the frozen ledger.
 
 ### Sequence
@@ -59,7 +60,7 @@ and evidence. Here `landed` means written and read back. A rerun on unchanged in
 ## Example Usage
 
 ```text
-Run plan-propagation on WEBP-PP-2026-0007 with the ledger the plan quality gate froze.
+Run plan-propagation on WEBP-APP-SHP-PP-2026-0007 with the ledger the plan quality gate froze.
 ```
 
 ## Related Workflows

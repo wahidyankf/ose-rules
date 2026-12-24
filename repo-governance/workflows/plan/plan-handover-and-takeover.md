@@ -60,7 +60,7 @@ neither cleaned nor handed off until resolved.
 ## Example Usage
 
 ```text
-Run plan-handover-and-takeover with mode handover and plan "WEBP-PP-2026-0007".
+Run plan-handover-and-takeover with mode handover and plan "WEBP-APP-SHP-PP-2026-0007".
 ```
 
 ## Why a Handover Is Only a Lead

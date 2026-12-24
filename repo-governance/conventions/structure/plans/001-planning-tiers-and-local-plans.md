@@ -31,10 +31,12 @@ A local plan file holds six sections, in this order:
 - **Exit criteria**: the pass or fail checks that say the work is done.
 - **Notes**: progress, surprises, and learnings, written as they happen.
 
-It has no id, no status line, no quality gate, and no execution check. The file is the progress record of the run, so a
-resumed run reads it and continues. Its checkpoints follow the discipline of the
-[Delivery Contract](004-delivery-contract.md): an agent does every checkpoint, the file names its safety steps, and the
-stop cases of [Plan Execution](../../../workflows/plan/plan-execution.md) apply.
+It has no id, no status line, no quality gate, and no execution check. A
+[Bug-Fix Plan](019-bug-fix-plan.md#local-plan-file-form) held in a local file adds four sections and is the one local
+file that passes the quality gate before execution. The file is the progress record of the run, so a resumed run reads
+it and continues. Its checkpoints follow the discipline of the [Delivery Contract](004-delivery-contract.md): an agent
+does every checkpoint, the file names its safety steps, and the stop cases of
+[Plan Execution](../../../workflows/plan/plan-execution.md) apply.
 
 Both a PP and a local plan file run through that one execution workflow.
 

@@ -80,3 +80,7 @@ retriggers the checks, the following run counts.
 
 The repository records its choice. Either way the preconditions are the same and only the actor differs; the commits and
 pushes that built the branch remain under [Commit Authorization](commit-authorization.md).
+
+This repository records **preconditions**, as a standing request of its owner: the agent answers and resolves each
+review conversation with a fix or a reason, then merges once every precondition holds, without asking. The owner's hold
+on a named pull request stops it. An adopter records its own choice.

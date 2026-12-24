@@ -1,7 +1,7 @@
 ---
 description: >-
   Defines the one bounded, advisory contract every quality gate follows: a read-only checker, a frozen ledger, one
-  separate writer, at most three cycles, explicit termination, and four verdicts that never block a caller.
+  separate writer, at most three cycles, explicit termination, and four advisory verdicts.
 when_to_use: >-
   Use when writing, adopting, running, or reviewing a workflow named `<family>-quality-gate`, or when deciding what a
   gate may report, how it ends, and who may start it.
@@ -59,12 +59,12 @@ never starts because another workflow implies it, and a caller joins that list o
 names the gate. The catalog's listed callers are below; each adopting repository lists in a gate's `## Entry` only the
 callers it has, chosen from this set:
 
-| Gate                 | Listed callers                                                    |
-| -------------------- | ----------------------------------------------------------------- |
-| `plan-quality-gate`  | `plan-planning`, `plan-parity-planning`, `ux-review-fix-planning` |
-| `docs-quality-gate`  | `release-cut`                                                     |
-| `rules-quality-gate` | `rules-grooming`, where the adopter chose that call               |
-| every other gate     | none; explicit request only                                       |
+| Gate                 | Listed callers                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `plan-quality-gate`  | `plan-planning`, `plan-parity-planning`, `ux-review-fix-planning`, `upstream-tool-defects` |
+| `docs-quality-gate`  | `release-cut`                                                                              |
+| `rules-quality-gate` | `rules-grooming`, where the adopter chose that call                                        |
+| every other gate     | none; explicit request only                                                                |
 
 ## Adoption
 

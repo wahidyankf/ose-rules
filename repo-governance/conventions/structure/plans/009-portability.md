@@ -28,15 +28,15 @@ The plan system must not require:
 
 A rule that cannot be stated without one of those is not portable, and it belongs to the repository that needs it.
 
-Examples and placeholders are semantic: `<slug>`, `<SCOPE>-PP-<year>-<number>`, `YYYY-MM-DD`. They stand for a shape,
+Examples and placeholders are semantic: `<slug>`, `<scope>-PP-<year>-<number>`, `YYYY-MM-DD`. They stand for a shape,
 and a reader substitutes their own.
 
 ## Adopter Records
 
-An adopter records once: the wiki and the tool agents read and write it with, the collections and their scope codes,
-whether a PP may carry host names or private addresses, and the delivery-grammar choices of
-[Phase Boundaries and Delivery Choices](011-phase-boundaries-and-delivery-choices.md). An adopter with no wiki uses the
-first two [planning tiers](001-planning-tiers-and-local-plans.md) only, and records that.
+An adopter records once: the wiki and the tool agents read and write it with, its collection, category, and project
+codes and their registry page, whether a PP may carry host names or private addresses, and the delivery-grammar choices
+of [Phase Boundaries and Delivery Choices](011-phase-boundaries-and-delivery-choices.md). An adopter with no wiki uses
+the first two [planning tiers](001-planning-tiers-and-local-plans.md) only, and records that.
 
 ## Delivery Mode Is the Adopter's
 

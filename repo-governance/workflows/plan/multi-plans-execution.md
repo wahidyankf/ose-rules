@@ -67,7 +67,7 @@ buildable schedule: a declared cycle or a missing PP.
 ## Example Usage
 
 ```text
-Run multi-plans-execution with plans "WEBP-PP-2026-0007 WEBP-PP-2026-0008", max-active-worktrees 2.
+Run multi-plans-execution with plans "WEBP-APP-SHP-PP-2026-0007 WEBP-APP-SHP-PP-2026-0008", max-active-worktrees 2.
 ```
 
 ## Adopter Decision: The Worktree Ceiling
