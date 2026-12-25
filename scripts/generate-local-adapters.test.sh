@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Behaviour of the adapter generation hooks: the script never fails its caller, holds one HIPPO boundary, and every
-# alive is a predicate the tests call in conditions by design, and ran prints a count that each assertion compares.
+# alive sets a verdict that the tests read, and ran prints a count that each assertion compares.
 # Every failure path is an explicit fail call. The listing below is read without an exit-status check, as GIT_LISTING above.
-# shellcheck disable=SC2310
 # declared Git, install, and session-start binding reaches it. Each case runs in a fixture it creates and removes, with
 # stub `hippo` and `rhino` programs, so nothing is fetched or generated and the checkout is never written.
 set -euo pipefail
@@ -111,15 +110,22 @@ printf '%s\n%s\n' "$$" "$!" >"$STUB_PIDS"
 trap 'printf "released\n" >>"$STUB_LOG"; kill "$!" 2>/dev/null; exit 143' TERM
 wait
 STUB
-alive() {
+# check_alive: sets stubs_alive to 1 when a process named in STUB_PIDS still runs, and to 0 otherwise.
+check_alive() {
 	local pid
+	stubs_alive=0
+	[[ -s "${STUB_PIDS}" ]] || return 0
 	while IFS= read -r pid; do
-		! kill -0 "${pid}" 2>/dev/null || return 0
+		if kill -0 "${pid}" 2>/dev/null; then
+			stubs_alive=1
+			return 0
+		fi
 	done <"${STUB_PIDS}"
-	return 1
+	return 0
 }
 gone() {
-	if [[ ! -s "${STUB_PIDS}" ]] || alive; then
+	check_alive
+	if [[ ! -s "${STUB_PIDS}" ]] || [[ ${stubs_alive} == 1 ]]; then
 		fail "$1: a process was left behind"
 	fi
 }
@@ -144,20 +150,29 @@ gone 'admission never granted'
 
 # Inside a boundary there is no HIPPO to stop the work, so the signal must reach every process of the run.
 # The stubs expand their own variables.
-# shellcheck disable=SC2016
-printf '#!/usr/bin/env bash\nsleep 40 &\nprintf "%%s\\n%%s\\n" "$$" "$!" >"$STUB_PIDS"\nwait\n' >"${root}/rhino"
+cat >"${root}/rhino" <<'STUB'
+#!/usr/bin/env bash
+sleep 40 &
+printf "%s\n%s\n" "$$" "$!" >"$STUB_PIDS"
+wait
+STUB
 timed 'stuck run inside a boundary' 10 HIPPO_SESSION=outer
 one_warning 'stuck run inside a boundary'
 sleep 1
 gone 'stuck run inside a boundary'
 
 # A run that does not stop is never killed outright, which could strand its lease; the caller is released anyway.
-# shellcheck disable=SC2016
-printf '#!/usr/bin/env bash\ntrap "" TERM\nsleep 40 &\nprintf "%%s\\n%%s\\n" "$$" "$!" >"$STUB_PIDS"\nwait\n' \
-	>"${root}/hippo"
+cat >"${root}/hippo" <<'STUB'
+#!/usr/bin/env bash
+trap "" TERM
+sleep 40 &
+printf "%s\n%s\n" "$$" "$!" >"$STUB_PIDS"
+wait
+STUB
 timed 'a run ignoring TERM' 15
 one_warning 'a run ignoring TERM'
-alive || fail 'a run ignoring TERM: it was killed outright'
+check_alive
+[[ ${stubs_alive} == 1 ]] || fail 'a run ignoring TERM: it was killed outright'
 while IFS= read -r pid; do
 	kill -KILL "${pid}" 2>/dev/null || true
 done <"${STUB_PIDS}"
@@ -189,8 +204,10 @@ mkdir -p "${bound}/scripts" "${bound}/.husky" "${bound}/.claude" "${bound}/.code
 	"${bound}/.pi/extensions" "${bound}/.opencode/plugins"
 git init -q "${bound}"
 # The recorder expands STUB_LOG when it runs, not here.
-# shellcheck disable=SC2016
-printf '#!/usr/bin/env bash\nprintf "ran\\n" >>"$STUB_LOG"\n' >"${bound}/scripts/generate-local-adapters.sh"
+cat >"${bound}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+printf "ran\n" >>"$STUB_LOG"
+STUB
 ran() {
 	grep -c '^ran$' "${STUB_LOG}" || true
 }
@@ -204,11 +221,14 @@ hook() {
 }
 if [[ -f "${repo}/.husky/post-merge" && -f "${repo}/.husky/post-checkout" ]]; then
 	hook post-merge 0
-	[[ $(ran || true) == 1 ]] || fail 'post-merge does not generate'
+	ran_count=$(ran)
+	[[ "${ran_count}" == 1 ]] || fail 'post-merge does not generate'
 	hook post-checkout old new 1
-	[[ $(ran || true) == 1 ]] || fail 'a branch checkout does not generate'
+	ran_count=$(ran)
+	[[ "${ran_count}" == 1 ]] || fail 'a branch checkout does not generate'
 	hook post-checkout old new 0
-	[[ $(ran || true) == 0 ]] || fail 'a file checkout generates'
+	ran_count=$(ran)
+	[[ "${ran_count}" == 0 ]] || fail 'a file checkout generates'
 else
 	fail 'post-merge and post-checkout hooks are missing'
 fi
@@ -232,7 +252,8 @@ for settings in .claude/settings.json .codex/hooks.json .commandcode/settings.js
 	: >"${STUB_LOG}"
 	(cd "${bound}" && CLAUDE_PROJECT_DIR="${bound}" bash -c "${registered}") </dev/null >/dev/null 2>&1 ||
 		fail "${settings}: the SessionStart command failed"
-	[[ $(ran || true) == 1 ]] || fail "${settings}: the SessionStart command does not generate"
+	ran_count=$(ran)
+	[[ "${ran_count}" == 1 ]] || fail "${settings}: the SessionStart command does not generate"
 done
 
 extension="${repo}/.pi/extensions/generate-adapters.js"
@@ -246,7 +267,8 @@ const handlers = new Map();
 register({ on: (event, handler) => handlers.set(event, handler) });
 await handlers.get("session_start")({ type: "session_start" }, { cwd: process.argv[2] });
 ' "${bound}/.pi/extensions/generate-adapters.js" "${bound}") >/dev/null 2>&1 || fail 'Pi session start failed'
-	[[ $(ran || true) == 1 ]] || fail 'Pi session start does not generate'
+	ran_count=$(ran)
+	[[ "${ran_count}" == 1 ]] || fail 'Pi session start does not generate'
 else
 	fail 'Pi session-start extension is missing'
 fi
@@ -265,8 +287,8 @@ else
 	# Loading generates once, since OpenCode may create the first session before it loads the plugin; each later
 	# session-created event generates again. The stream below delivers one event after the load's run has ended.
 	# The program is JavaScript; its template placeholders are not shell expansions.
-	# shellcheck disable=SC2016
-	(cd "${work}/elsewhere" && node --input-type=module -e '
+	opencode_program=$(
+		cat <<'PROGRAM'
 const { default: plugin } = await import(process.argv[1]);
 const { readFileSync } = await import("node:fs");
 const runs = () => readFileSync(process.env.STUB_LOG, "utf8").split("\n").filter((line) => line === "ran").length;
@@ -291,7 +313,9 @@ await until(1);
 created();
 await until(2);
 if (JSON.stringify(filter) !== JSON.stringify({ types: ["session.created"] })) throw new Error("wrong event filter");
-' "${bound}/.opencode/plugins/generate-adapters.ts") >"${work}/opencode.log" 2>&1 ||
+PROGRAM
+	)
+	(cd "${work}/elsewhere" && node --input-type=module -e "${opencode_program}" "${bound}/.opencode/plugins/generate-adapters.ts") >"${work}/opencode.log" 2>&1 ||
 		fail "OpenCode load and session creation do not generate: $(grep -m1 Error "${work}/opencode.log" || true)"
 fi
 
@@ -303,8 +327,10 @@ git init -q "${primary}"
 git -C "${primary}" config core.hooksPath .husky/_
 for name in post-checkout post-merge; do
 	# Husky's wrapper runs the hook file beside its own directory. The stand-in expands its own variables.
-	# shellcheck disable=SC2016
-	printf '#!/usr/bin/env sh\nexec sh -e "$(dirname "$(dirname "$0")")/%s" "$@"\n' "${name}" >"${primary}/.husky/_/${name}"
+	cat >"${primary}/.husky/_/${name}" <<STUB
+#!/usr/bin/env sh
+exec sh -e "\$(dirname "\$(dirname "\$0")")/${name}" "\$@"
+STUB
 	chmod +x "${primary}/.husky/_/${name}"
 	cp "${repo}/.husky/${name}" "${primary}/.husky/${name}"
 done

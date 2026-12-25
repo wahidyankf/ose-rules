@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Regression: the router reads the multi-file directory with ?? semantics, as origin/main does. A null or numeric
-# fixture_git is a subshell helper that sets its own errexit, so a failed git call stops it even where the
-# caller's errexit is off. Each call site also ends in an explicit || exit 1 or an explicit status test.
-# shellcheck disable=SC2310
+# fixture_try is a subshell helper that sets its own errexit and reports the status of one Git call. fixture_git stops
+# the suite when such a call fails, and each other call site tests the status it reads.
 # targetDirectory is refused, and must not fall back to the session directory.
 set -u
 shopt -s inherit_errexit
@@ -93,7 +92,7 @@ probe 'null target_directory without targetDirectory is accepted' '{"tool_name":
 # The cases below clear PATH, so they need Node's own executable rather than a shim that finds Node through PATH.
 node_bin="$(node -p process.execPath)"
 # Fixture checkouts take no global or system Git configuration.
-fixture_git() (
+fixture_try() (
 	set -e
 	local name target fixture_root git_dir top last
 	# A temporary function assignment can reveal an outer value after the first unset.
@@ -147,6 +146,13 @@ JS
 	fi
 	"$@"
 )
+
+# fixture_git ARGS: one fixture Git call that must succeed. A failed call stops the suite.
+fixture_git() {
+	fixture_try "$@"
+	fixture_status=$?
+	[[ "${fixture_status}" -eq 0 ]] || exit 1
+}
 
 # Fixture verification reads ignore the caller's Git selectors, just like fixture writes.
 fixture_git_read() (
@@ -204,7 +210,7 @@ fi
 # taken from the directory that holds .git, and the call is routed to that checkout rather than refused.
 git_fixture="${run_fixture}/git"
 mkdir "${git_fixture}" || exit 1
-fixture_git git init -q --template= "${git_fixture}/checkout" || exit 1
+fixture_git git init -q --template= "${git_fixture}/checkout"
 gitdir_root="$(
 	ROUTER_PATH="${ROUTER}" "${node_bin}" --input-type=module - "${git_fixture}/checkout/.git/objects" <<'JS' 2>&1
 import { pathToFileURL } from "node:url";
@@ -243,46 +249,60 @@ fi
 odd_fixture="${run_fixture}/odd"
 mkdir "${odd_fixture}" || exit 1
 # An inherited Git directory must never redirect a fixture mutation to another repository.
-fixture_git git init -q --template= "${odd_fixture}/guard-target" || exit 1
-fixture_git git init -q --template= "${odd_fixture}/guard-other" || exit 1
+fixture_git git init -q --template= "${odd_fixture}/guard-target"
+fixture_git git init -q --template= "${odd_fixture}/guard-other"
 cp "${odd_fixture}/guard-other/.git/config" "${odd_fixture}/guard-other-config"
 outside_fixture="${run_fixture}/outside"
 mkdir "${outside_fixture}" || exit 1
-if (fixture_git git init -q --template= "${outside_fixture}/escape"); then
+fixture_try git init -q --template= "${outside_fixture}/escape"
+escape_status=$?
+if [[ "${escape_status}" -eq 0 ]]; then
 	echo "FAIL: fixture mutation outside its root was accepted"
 	failures=$((failures + 1))
 elif [[ -e "${outside_fixture}/escape/.git" ]]; then
 	echo "FAIL: refused fixture mutation wrote outside its root"
 	failures=$((failures + 1))
 fi
-GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git init -q --template= "${odd_fixture}/guard-new" || exit 1
+GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git init -q --template= "${odd_fixture}/guard-new"
 GIT_DIR="${odd_fixture}/guard-other/.git" GIT_WORK_TREE="${odd_fixture}/guard-other" \
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fixture.injected GIT_CONFIG_VALUE_0=unexpected \
-	fixture_git git -C "${odd_fixture}/guard-target" config fixture.guard expected || exit 1
+	fixture_git git -C "${odd_fixture}/guard-target" config fixture.guard expected
 GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git -C "${odd_fixture}/guard-target" \
-	-c user.name=fixture -c user.email=fixture@example.invalid commit -q --allow-empty -m init || exit 1
+	-c user.name=fixture -c user.email=fixture@example.invalid commit -q --allow-empty -m init
 GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git -C "${odd_fixture}/guard-target" \
-	worktree add -q --detach "${odd_fixture}/guard-linked" 2>/dev/null || exit 1
+	worktree add -q --detach "${odd_fixture}/guard-linked" 2>/dev/null
+guard_read_out="$(GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git_read -C "${odd_fixture}/guard-target" config fixture.guard)"
+guard_read_status=$?
+GIT_DIR="${odd_fixture}/guard-target/.git" fixture_git_read -C "${odd_fixture}/guard-other" config fixture.guard >/dev/null
+other_config_status=$?
+GIT_DIR="${odd_fixture}/guard-target/.git" fixture_git_read -C "${odd_fixture}/guard-other" rev-parse --verify HEAD >/dev/null 2>&1
+other_head_status=$?
 if [[ ! -d "${odd_fixture}/guard-new/.git" ]] || [[ ! -f "${odd_fixture}/guard-linked/.git" ]] ||
-	! observed="$(GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git_read -C "${odd_fixture}/guard-target" config fixture.guard)" ||
-	[[ "${observed}" != expected ]] ||
+	[[ "${guard_read_status}" -ne 0 ]] || [[ "${guard_read_out}" != expected ]] ||
 	! cmp -s "${odd_fixture}/guard-other/.git/config" "${odd_fixture}/guard-other-config" ||
 	[[ -e "${odd_fixture}/guard-other/.git/worktrees" ]] ||
-	GIT_DIR="${odd_fixture}/guard-target/.git" fixture_git_read -C "${odd_fixture}/guard-other" config fixture.guard >/dev/null ||
-	GIT_DIR="${odd_fixture}/guard-target/.git" fixture_git_read -C "${odd_fixture}/guard-other" rev-parse --verify HEAD >/dev/null 2>&1; then
+	[[ "${other_config_status}" -eq 0 ]] || [[ "${other_head_status}" -eq 0 ]]; then
 	echo "FAIL: inherited GIT_DIR redirected fixture mutation"
 	failures=$((failures + 1))
 else
 	echo "ok: inherited GIT_DIR cannot redirect fixture mutation"
 fi
 # Both an exported selector and a temporary function assignment must be cleared independently.
-if fixture_git git init -q --template= "${odd_fixture}/guard-outer" &&
-	cp "${odd_fixture}/guard-outer/.git/config" "${odd_fixture}/guard-outer-config" && (
-	export "GIT_DIR=${odd_fixture}/guard-outer/.git" || exit 1
-	GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git -C "${odd_fixture}/guard-target" config fixture.layered expected || exit 1
-	observed="$(GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git_read -C "${odd_fixture}/guard-target" config fixture.layered)" || exit 1
-	[[ "${observed}" = expected ]]
-) && cmp -s "${odd_fixture}/guard-outer/.git/config" "${odd_fixture}/guard-outer-config" &&
+fixture_try git init -q --template= "${odd_fixture}/guard-outer"
+outer_status=$?
+nested_status=1
+if [[ "${outer_status}" -eq 0 ]] && cp "${odd_fixture}/guard-outer/.git/config" "${odd_fixture}/guard-outer-config"; then
+	(
+		export "GIT_DIR=${odd_fixture}/guard-outer/.git" || exit 1
+		GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git git -C "${odd_fixture}/guard-target" config fixture.layered expected
+		observed="$(GIT_DIR="${odd_fixture}/guard-other/.git" fixture_git_read -C "${odd_fixture}/guard-target" config fixture.layered)"
+		read_status=$?
+		[[ "${read_status}" -eq 0 ]] || exit 1
+		[[ "${observed}" = expected ]]
+	)
+	nested_status=$?
+fi
+if [[ "${nested_status}" -eq 0 ]] && cmp -s "${odd_fixture}/guard-outer/.git/config" "${odd_fixture}/guard-outer-config" &&
 	cmp -s "${odd_fixture}/guard-other/.git/config" "${odd_fixture}/guard-other-config" &&
 	[[ ! -e "${odd_fixture}/guard-outer/.git/refs/heads/main" ]]; then
 	echo "ok: nested Git selectors cannot redirect fixture reads or writes"
@@ -300,7 +320,7 @@ if [[ "${stale_code}" -ne 0 ]] || [[ -n "${stale_out}" ]]; then
 else
 	echo "ok: router CLI beside a stale .git file stays silent"
 fi
-fixture_git git init -q --bare --template= "${odd_fixture}/home/.git" || exit 1
+fixture_git git init -q --bare --template= "${odd_fixture}/home/.git"
 mkdir -p "${odd_fixture}/home/work"
 bare_out="$(cd "${odd_fixture}/home/work" && "${node_bin}" "${ROUTER}" --scope external --harness claude <<<"${cli_payload}" 2>&1)"
 bare_code=$?
@@ -312,7 +332,7 @@ else
 fi
 # A git that runs but refuses the repository has not shown the call to be outside a checkout, so it is refused: git
 # distrusting the repository's owner, or a repository format it does not support.
-fixture_git git init -q --template= "${odd_fixture}/distrusted" || exit 1
+fixture_git git init -q --template= "${odd_fixture}/distrusted"
 dubious_out="$(cd "${odd_fixture}/distrusted" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
 	GIT_TEST_ASSUME_DIFFERENT_OWNER=1 "${node_bin}" "${ROUTER}" --scope external --harness claude <<<"${cli_payload}" 2>&1)"
 if ! printf '%s' "${dubious_out}" | grep -q 'could not identify the repository root'; then
@@ -321,8 +341,8 @@ if ! printf '%s' "${dubious_out}" | grep -q 'could not identify the repository r
 else
 	echo "ok: router CLI in a repository of dubious ownership refuses the call"
 fi
-fixture_git git init -q --template= "${odd_fixture}/future" || exit 1
-fixture_git git -C "${odd_fixture}/future" config core.repositoryformatversion 2 || exit 1
+fixture_git git init -q --template= "${odd_fixture}/future"
+fixture_git git -C "${odd_fixture}/future" config core.repositoryformatversion 2
 future_out="$(cd "${odd_fixture}/future" && "${node_bin}" "${ROUTER}" --scope external --harness claude <<<"${cli_payload}" 2>&1)"
 if ! printf '%s' "${future_out}" | grep -q 'could not identify the repository root'; then
 	echo "FAIL: router CLI in a repository of an unsupported format: expected a refusal, got: ${future_out}"
@@ -331,10 +351,10 @@ else
 	echo "ok: router CLI in a repository of an unsupported format refuses the call"
 fi
 # A linked worktree's .git is a file; git names the worktree, so the call is routed to that worktree's policy.
-fixture_git git init -q --template= "${odd_fixture}/main" || exit 1
+fixture_git git init -q --template= "${odd_fixture}/main"
 fixture_git git -C "${odd_fixture}/main" -c user.name=fixture -c user.email=fixture@example.invalid \
-	commit -q --allow-empty -m init || exit 1
-fixture_git git -C "${odd_fixture}/main" worktree add -q --detach "${odd_fixture}/linked" 2>/dev/null || exit 1
+	commit -q --allow-empty -m init
+fixture_git git -C "${odd_fixture}/main" worktree add -q --detach "${odd_fixture}/linked" 2>/dev/null
 mkdir -p "${odd_fixture}/linked/.agents"
 printf '{"protected_paths":[],"allowed_paths":[]}\n' >"${odd_fixture}/linked/.agents/agent-policy.json"
 linked_out="$(cd "${odd_fixture}/linked" && "${node_bin}" "${ROUTER}" --scope external --harness claude <<<"${cli_payload}" 2>&1)"
@@ -369,7 +389,7 @@ expect_silent() {
 		echo "ok: ${name}"
 	fi
 }
-fixture_git git init -q --template= "${odd_fixture}/enclosing" || exit 1
+fixture_git git init -q --template= "${odd_fixture}/enclosing"
 mkdir -p "${odd_fixture}/enclosing/.agents" "${odd_fixture}/enclosing/worktrees/pruned/src"
 printf '{"protected_paths":[],"allowed_paths":[]}\n' >"${odd_fixture}/enclosing/.agents/agent-policy.json"
 printf 'gitdir: %s\n' "${odd_fixture}/enclosing/.git/worktrees/pruned" >"${odd_fixture}/enclosing/worktrees/pruned/.git"
@@ -381,7 +401,7 @@ printf 'not a gitfile\n' >"${odd_fixture}/enclosing/worktrees/pruned/.git"
 expect_routed 'router CLI beside an invalid gitfile in a checkout applies the enclosing checkout policy' \
 	"${odd_fixture}/enclosing/worktrees/pruned"
 mkdir -p "${odd_fixture}/enclosing/vendor"
-fixture_git git init -q --bare --template= "${odd_fixture}/enclosing/vendor/.git" || exit 1
+fixture_git git init -q --bare --template= "${odd_fixture}/enclosing/vendor/.git"
 mkdir -p "${odd_fixture}/enclosing/vendor/work"
 expect_routed 'router CLI below a bare .git ancestor in a checkout applies the enclosing checkout policy' \
 	"${odd_fixture}/enclosing/vendor/work"
@@ -404,7 +424,7 @@ fi
 # A bare repository not named .git, below a checkout, is not a work tree either, and the checkout around it holds the
 # call. The directory holding the nearest .git entry is asked too, because that entry may belong to this checkout.
 mkdir -p "${odd_fixture}/enclosing/libs"
-fixture_git git init -q --bare --template= "${odd_fixture}/enclosing/libs/lib.git" || exit 1
+fixture_git git init -q --bare --template= "${odd_fixture}/enclosing/libs/lib.git"
 expect_routed 'router CLI inside a bare repository named otherwise in a checkout applies the checkout policy' \
 	"${odd_fixture}/enclosing/libs/lib.git"
 # git prints the repository path in some refusals, so a path that spells another message must not pass for that message.
@@ -422,7 +442,7 @@ expect_refused() {
 }
 for injected in 'fatal: not a git repository' $'inject\nfatal: not a git repository' \
 	'fatal: this operation must be run in a work tree'; do
-	fixture_git git init -q --template= "${odd_fixture}/injected/${injected}" || exit 1
+	fixture_git git init -q --template= "${odd_fixture}/injected/${injected}"
 	expect_refused 'router CLI in a distrusted checkout whose path spells a no-work-tree message refuses the call' \
 		"${odd_fixture}/injected/${injected}"
 done

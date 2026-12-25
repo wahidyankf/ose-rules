@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 : "${CASE_TMP:?set by the runner before it sources this case}"
 : "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
 # The gate's inputs come from git: `git ls-files` lists the tracked tree, `git diff --cached` the staged
 # additions, and `git log` the head message. A producer that exits non-zero leaves the scan with fewer inputs,
 # and a pass over fewer inputs is a pass over less than the outbound material. Each failure must end the scan as
@@ -64,6 +65,31 @@ EOF
 	rc=$?
 	assert_exit 2 "${rc}" "exit code when git log fails on main" || return 1
 	assert_contains "blocked scan-error" "${out}" "git log failure" || return 1
+
+	# An unreadable term-screening program would screen nothing and report clean. The producer is shadowed through
+	# PATH for its no-argument form only, so the other cat calls the scanner makes still run. The planted term must
+	# never reach the output.
+	local real_cat shadow planted terms preflight
+	real_cat=$(command -v cat) || return 1
+	shadow="${CASE_TMP}/shadow"
+	mkdir -p "${shadow}" || return 1
+	cat >"${shadow}/cat" <<'EOF'
+#!/usr/bin/env bash
+[[ $# -eq 0 ]] && exit 1
+exec "${REAL_CAT}" "$@"
+EOF
+	chmod +x "${shadow}/cat" || return 1
+	preflight="${PUBLIC_SAFETY_ROOT}/scripts/public-safety/outbound-preflight.sh"
+	planted="${CASE_TMP}/planted.md"
+	terms="${CASE_TMP}/terms.tsv"
+	printf 'notes kept at %s\n' "${SYNTHETIC_TERM}" >"${planted}" || return 1
+	write_synthetic_terms "${terms}" || return 1
+	out=$(REAL_CAT="${real_cat}" PATH="${shadow}:${PATH}" bash "${preflight}" \
+		--surface commit --file "${planted}" --terms "${terms}" 2>&1)
+	rc=$?
+	assert_exit 2 "${rc}" "exit code when the term-screening program cannot be read" || return 1
+	assert_contains "blocked scan-error" "${out}" "unreadable term-screening program" || return 1
+	assert_absent "${SYNTHETIC_TERM}" "${out}" "scan error output" || return 1
 }
 
 # fixture <dir> <line>: a committed repository holding the gate's scripts and one document.

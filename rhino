@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Predicates such as cached_is_valid are tested in conditions by design. A digest that cannot be computed is
-# empty, which never equals the recorded digest, so the cache is refused rather than trusted.
-# shellcheck disable=SC2310
+# cached_is_valid sets a verdict that its caller reads. A digest that cannot be computed is empty, which never equals
+# the recorded digest, so the cache is refused rather than trusted.
 # The pinned RHINO this repository's gates run.
 #
 # Every gate surface dispatches through here rather than through whatever
@@ -86,18 +85,21 @@ fi
 install_dir="${cache_root}/${version}/${target}"
 binary="${install_dir}/rhino"
 
+# A digest that cannot be read prints nothing, so the comparison that uses it refuses rather than this helper aborting.
 digest_of() {
 	if command -v sha256sum >/dev/null 2>&1; then
-		sha256sum "$1" | awk '{ print $1 }'
+		sha256sum "$1" | awk '{ print $1 }' || true
 	else
-		shasum -a 256 "$1" | awk '{ print $1 }'
+		shasum -a 256 "$1" | awk '{ print $1 }' || true
 	fi
 }
 
+# Sets identity_ok to 1 only when the executable reports exactly the pinned identity.
 identity_matches() {
 	local reported
-	reported=$("$1" version --json 2>/dev/null) || return 1
-	[[ "${reported}" == "${expected_identity}" ]]
+	identity_ok=0
+	reported=$("$1" version --json 2>/dev/null) || return 0
+	if [[ "${reported}" == "${expected_identity}" ]]; then identity_ok=1; fi
 }
 
 # The archive digest is what the release publishes, so it is what the pin
@@ -106,16 +108,23 @@ identity_matches() {
 # one, so a later run can re-verify a cached copy without the archive.
 stamp="${install_dir}/.rhino.sha256"
 
+# Sets cached_verdict to valid only when the cached executable matches its recorded digest and reports the pinned
+# identity.
 cached_is_valid() {
-	[[ -x "${binary}" && -r "${stamp}" ]] || return 1
-	local recorded
-	recorded=$(cat "${stamp}")
-	[[ "${recorded}" =~ ^[0-9a-f]{64}$ ]] || return 1
-	[[ "$(digest_of "${binary}" || true)" == "${recorded}" ]] || return 1
+	local recorded current_digest
+	cached_verdict=invalid
+	[[ -x "${binary}" && -r "${stamp}" ]] || return 0
+	recorded=$(cat "${stamp}" || true)
+	[[ "${recorded}" =~ ^[0-9a-f]{64}$ ]] || return 0
+	current_digest=$(digest_of "${binary}")
+	[[ "${current_digest}" == "${recorded}" ]] || return 0
 	identity_matches "${binary}"
+	[[ "${identity_ok}" == 1 ]] || return 0
+	cached_verdict=valid
 }
 
-if ! cached_is_valid; then
+cached_is_valid
+if [[ "${cached_verdict}" != valid ]]; then
 	# A hook may run with no network. Say so plainly rather than failing with a
 	# transport error that reads like an outage.
 	command -v curl >/dev/null 2>&1 || refuse "curl is required to install the pinned RHINO"
@@ -140,7 +149,8 @@ if ! cached_is_valid; then
 		refuse "the pinned archive does not carry an executable named rhino"
 	chmod 0755 "${staging}/rhino"
 
-	identity_matches "${staging}/rhino" ||
+	identity_matches "${staging}/rhino"
+	[[ "${identity_ok}" == 1 ]] ||
 		refuse "the pinned archive reports an identity the pin does not name"
 
 	# Publish atomically, so a concurrent gate either sees no install or sees a
@@ -149,11 +159,13 @@ if ! cached_is_valid; then
 	published=$(mktemp "${install_dir}/.rhino.XXXXXX")
 	cp "${staging}/rhino" "${published}"
 	chmod 0755 "${published}"
-	printf '%s\n' "$(digest_of "${published}" || true)" >"${stamp}.$$"
+	published_digest=$(digest_of "${published}")
+	printf '%s\n' "${published_digest}" >"${stamp}.$$"
 	mv -f "${stamp}.$$" "${stamp}"
 	mv -f "${published}" "${binary}"
 
-	cached_is_valid ||
+	cached_is_valid
+	[[ "${cached_verdict}" == valid ]] ||
 		refuse "the installed RHINO did not verify immediately after installation"
 fi
 

@@ -25,6 +25,7 @@ run() {
 	}
 	mkdir -p "${suite}/cases" || return 1
 	cp "${PUBLIC_SAFETY_ROOT}/scripts/public-safety/tests/run.sh" "${suite}/run.sh" || return 1
+	cp "${PUBLIC_SAFETY_ROOT}/scripts/public-safety/tests/lib.sh" "${suite}/lib.sh" || return 1
 
 	# A probe shaped like every case that builds a fixture repository.
 	cat >"${suite}/cases/010-fixture-repository.sh" <<-'PROBE'

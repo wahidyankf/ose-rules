@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Predicates such as cached_is_valid are tested in conditions by design. A digest or version read that fails is
-# empty, which never equals the pinned value, so the binary is refused rather than trusted.
-# shellcheck disable=SC2310
+# cached_is_valid sets a verdict that its caller reads. A digest or version read that fails is empty, which never
+# equals the pinned value, so the binary is refused rather than trusted.
 # The pinned FERRET this repository records its harness telemetry with.
 #
 # Every invocation dispatches through here rather than through whatever
@@ -70,24 +69,31 @@ fi
 install_dir="${cache_root}/${version}"
 binary="${install_dir}/ferret"
 
+# A digest that cannot be read prints nothing, so the comparison that uses it refuses rather than this helper aborting.
 digest_of() {
 	if command -v sha256sum >/dev/null 2>&1; then
-		sha256sum "$1" | awk '{ print $1 }'
+		sha256sum "$1" | awk '{ print $1 }' || true
 	else
-		shasum -a 256 "$1" | awk '{ print $1 }'
+		shasum -a 256 "$1" | awk '{ print $1 }' || true
 	fi
 }
 
 # The zipapp is what the release publishes and what the pin records, so the
 # same digest verifies the download and every later cached run. There is no
 # second executable inside it to record separately.
+# Sets cached_verdict to valid only when the installed zipapp matches the pinned digest and reports the pinned version.
 cached_is_valid() {
-	[[ -x "${binary}" ]] || return 1
-	[[ "$(digest_of "${binary}" || true)" == "${digest}" ]] || return 1
-	[[ "$("${binary}" version 2>/dev/null || true)" == "ferret ${version#v}" ]]
+	local current_digest
+	cached_verdict=invalid
+	[[ -x "${binary}" ]] || return 0
+	current_digest=$(digest_of "${binary}")
+	[[ "${current_digest}" == "${digest}" ]] || return 0
+	[[ "$("${binary}" version 2>/dev/null || true)" == "ferret ${version#v}" ]] || return 0
+	cached_verdict=valid
 }
 
-if ! cached_is_valid; then
+cached_is_valid
+if [[ "${cached_verdict}" != valid ]]; then
 	# A hook may run with no network. Say so plainly rather than failing with a
 	# transport error that reads like an outage.
 	command -v curl >/dev/null 2>&1 || refuse "curl is required to install the pinned FERRET"
@@ -124,7 +130,8 @@ if ! cached_is_valid; then
 	chmod 0755 "${staged}"
 	mv -f "${staged}" "${binary}"
 
-	cached_is_valid ||
+	cached_is_valid
+	[[ "${cached_verdict}" == valid ]] ||
 		refuse "the installed FERRET did not verify immediately after installation"
 fi
 

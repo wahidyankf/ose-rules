@@ -1,8 +1,8 @@
 #!/bin/sh
-# The lock, process, file, and digest helpers report through their exit status and are tested in conditions by
-# design. Each caller reads an unavailable identity or digest as empty and takes its refusal, stale, or skip path,
-# never a pass. A helper that exits the guard itself, such as lock_value, handles its own failure.
-# shellcheck disable=SC2310
+# The lock, process, file, and digest helpers either print their value, printing nothing when it is unavailable, or
+# set a verdict variable that their caller reads; none reports through its exit status. Each caller reads an unavailable
+# identity or digest as empty and takes its refusal, stale, or skip path, never a pass. A helper that exits the guard
+# itself, such as lock_value, handles its own failure.
 set -eu
 
 tool_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -116,46 +116,68 @@ hash_stream() {
 	fi
 }
 
-valid_sha256() {
+# Sets sha256_ok to 1 when its argument is a 64-character lowercase hexadecimal digest, and to 0 otherwise.
+check_sha256() {
+	sha256_ok=0
 	case "$1" in
-	*[!0-9a-f]* | '') return 1 ;;
+	*[!0-9a-f]* | '') return 0 ;;
 	*) ;;
 	esac
-	[ "${#1}" -eq 64 ]
+	if [ "${#1}" -eq 64 ]; then
+		sha256_ok=1
+	fi
+	return 0
 }
 
-binary_identity_is_valid() {
-	identity=$("$1" version --json 2>/dev/null) || return 1
-	[ "${identity}" = "${expected_identity}" ]
+# Sets identity_ok to 1 when the executable reports exactly the pinned identity, and to 0 otherwise.
+check_binary_identity() {
+	identity_ok=0
+	identity=$("$1" version --json 2>/dev/null) || return 0
+	if [ "${identity}" = "${expected_identity}" ]; then
+		identity_ok=1
+	fi
+	return 0
 }
 
-cached_binary_is_valid() {
-	[ -x "${binary}" ] && [ -f "${binary_digest}" ] || return 1
+# Sets cached_ok to 1 when the installed executable matches its recorded digest and reports the pinned identity.
+check_cached_binary() {
+	cached_ok=0
+	[ -x "${binary}" ] && [ -f "${binary_digest}" ] || return 0
 	cached_digest=$(sed -n '1p' "${binary_digest}" 2>/dev/null || true)
-	valid_sha256 "${cached_digest}" || return 1
-	[ "$(hash_file "${binary}" || true)" = "${cached_digest}" ] || return 1
-	binary_identity_is_valid "${binary}"
+	check_sha256 "${cached_digest}"
+	[ "${sha256_ok}" = 1 ] || return 0
+	current_digest=$(hash_file "${binary}")
+	[ "${current_digest}" = "${cached_digest}" ] || return 0
+	check_binary_identity "${binary}"
+	[ "${identity_ok}" = 1 ] || return 0
+	cached_ok=1
+	return 0
 }
 
+# Prints the digest of the process start time, or nothing when the process cannot be read.
 process_identity() {
 	process_start=$(LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | awk '{$1=$1; print; exit}')
-	[ -n "${process_start}" ] || return 1
+	if [ -z "${process_start}" ]; then
+		return 0
+	fi
 	printf '%s\n' "${process_start}" | hash_stream
 }
 
+# Prints the device and inode of a file, or nothing when it cannot be read.
 file_identity() {
 	if [ "${goos}" = darwin ]; then
-		stat -f '%d:%i' "$1" 2>/dev/null
+		stat -f '%d:%i' "$1" 2>/dev/null || true
 	else
-		stat -c '%d:%i' "$1" 2>/dev/null
+		stat -c '%d:%i' "$1" 2>/dev/null || true
 	fi
 }
 
+# Prints the modification time of a file as an epoch, or nothing when it cannot be read.
 file_modified_epoch() {
 	if [ "${goos}" = darwin ]; then
-		stat -f '%m' "$1" 2>/dev/null
+		stat -f '%m' "$1" 2>/dev/null || true
 	else
-		stat -c '%Y' "$1" 2>/dev/null
+		stat -c '%Y' "$1" 2>/dev/null || true
 	fi
 }
 
@@ -175,7 +197,7 @@ install_guard_open=
 # the release is actually running.
 publish_release_claim() {
 	claim_pid=$$
-	claim_identity=$(process_identity "${claim_pid}" || true)
+	claim_identity=$(process_identity "${claim_pid}")
 	if [ -z "${claim_identity}" ]; then
 		echo "hippo bootstrap cannot establish its release claim identity" >&2
 		exit 125
@@ -188,6 +210,8 @@ publish_release_claim() {
 # A claim is readable entirely from its file name, which mktemp publishes in
 # one atomic step. A peer that is mid-publication is therefore already visible
 # as live, and a claim whose owner died is reclaimed here under the guard.
+# Sets release_claimed to 1 when a live consumer holds a claim on the release directory. It removes the claims whose
+# owner is gone.
 release_is_claimed() {
 	claim_found=
 	for claim_record in "$1"/.release-claim.*; do
@@ -202,16 +226,21 @@ release_is_claimed() {
 		'' | *[!0-9]*) continue ;;
 		*) ;;
 		esac
-		valid_sha256 "${claim_identity}" || continue
+		check_sha256 "${claim_identity}"
+		[ "${sha256_ok}" = 1 ] || continue
 		lock_pid=${claim_pid}
 		lock_identity=${claim_identity}
-		if lock_owner_is_stale; then
-			rm -f -- "${claim_record}"
+		check_lock_owner
+		if [ "${lock_stale}" = 1 ]; then
+			rm -f -- "${claim_record}" || true
 			continue
 		fi
 		claim_found=1
 	done
-	[ -n "${claim_found}" ]
+	release_claimed=0
+	if [ -n "${claim_found}" ]; then
+		release_claimed=1
+	fi
 }
 
 acquire_install_guard() {
@@ -253,8 +282,8 @@ release_install_guard() {
 
 release_install_lock() {
 	if [ -n "${install_owner_published}" ] && [ -f "${install_lock}" ] && [ ! -L "${install_lock}" ]; then
-		published_identity=$(file_identity "${install_lock}" || true)
-		published_digest=$(hash_file "${install_lock}" 2>/dev/null || true)
+		published_identity=$(file_identity "${install_lock}")
+		published_digest=$(hash_file "${install_lock}" 2>/dev/null)
 		if [ "${published_identity}" = "${install_owner_file_identity}" ] &&
 			[ "${published_digest}" = "${install_owner_record_digest}" ]; then
 			rm -f -- "${install_lock}"
@@ -266,17 +295,24 @@ release_install_lock() {
 	install_owner_published=
 }
 
-lock_owner_is_stale() {
+# Sets lock_stale to 1 when the recorded owner of the lock is gone, or runs under a different process-start digest.
+check_lock_owner() {
+	lock_stale=0
 	case "${lock_pid}" in
-	'' | *[!0-9]*) return 1 ;;
+	'' | *[!0-9]*) return 0 ;;
 	*) ;;
 	esac
 	if ! kill -0 "${lock_pid}" 2>/dev/null; then
+		lock_stale=1
 		return 0
 	fi
-	valid_sha256 "${lock_identity}" || return 1
-	live_identity=$(process_identity "${lock_pid}" || true)
-	[ -n "${live_identity}" ] && [ "${lock_identity}" != "${live_identity}" ]
+	check_sha256 "${lock_identity}"
+	[ "${sha256_ok}" = 1 ] || return 0
+	live_identity=$(process_identity "${lock_pid}")
+	if [ -n "${live_identity}" ] && [ "${lock_identity}" != "${live_identity}" ]; then
+		lock_stale=1
+	fi
+	return 0
 }
 
 reclaim_orphan_install_records() {
@@ -300,13 +336,14 @@ reclaim_orphan_install_records() {
 		'' | *[!0-9]*) continue ;;
 		*) ;;
 		esac
-		valid_sha256 "${orphan_identity}" || continue
+		check_sha256 "${orphan_identity}"
+		[ "${sha256_ok}" = 1 ] || continue
 		case "${orphan_nonce}" in
 		'' | *[!A-Za-z0-9]*) continue ;;
 		*) ;;
 		esac
 
-		observed_modified=$(file_modified_epoch "${orphan_record}" || true)
+		observed_modified=$(file_modified_epoch "${orphan_record}")
 		case "${observed_modified}" in
 		'' | *[!0-9]*) continue ;;
 		*) ;;
@@ -319,13 +356,14 @@ reclaim_orphan_install_records() {
 		# The PID must be dead or its live process-start digest must differ.
 		lock_pid=${orphan_pid}
 		lock_identity=${orphan_identity}
-		lock_owner_is_stale || continue
+		check_lock_owner
+		[ "${lock_stale}" = 1 ] || continue
 
-		observed_file_identity=$(file_identity "${orphan_record}" || true)
-		observed_record_digest=$(hash_file "${orphan_record}" 2>/dev/null || true)
-		confirmed_file_identity=$(file_identity "${orphan_record}" || true)
-		confirmed_record_digest=$(hash_file "${orphan_record}" 2>/dev/null || true)
-		confirmed_modified=$(file_modified_epoch "${orphan_record}" || true)
+		observed_file_identity=$(file_identity "${orphan_record}")
+		observed_record_digest=$(hash_file "${orphan_record}" 2>/dev/null)
+		confirmed_file_identity=$(file_identity "${orphan_record}")
+		confirmed_record_digest=$(hash_file "${orphan_record}" 2>/dev/null)
+		confirmed_modified=$(file_modified_epoch "${orphan_record}")
 		if [ -n "${observed_file_identity}" ] && [ "${confirmed_file_identity}" = "${observed_file_identity}" ] &&
 			[ -n "${observed_record_digest}" ] && [ "${confirmed_record_digest}" = "${observed_record_digest}" ] &&
 			[ "${confirmed_modified}" = "${observed_modified}" ]; then
@@ -334,8 +372,10 @@ reclaim_orphan_install_records() {
 	done
 }
 
+# Sets reclaim_done to 1 when it removes a legacy directory lock whose owner is gone, and to 0 otherwise.
 reclaim_legacy_install_lock() {
-	observed_file_identity=$(file_identity "${install_lock}" || true)
+	reclaim_done=0
+	observed_file_identity=$(file_identity "${install_lock}")
 	lock_pid=$(sed -n '1p' "${install_lock}/pid" 2>/dev/null || true)
 	lock_identity=$(sed -n '1p' "${install_lock}/identity" 2>/dev/null || true)
 
@@ -343,57 +383,63 @@ reclaim_legacy_install_lock() {
 	# safe even if an older bootstrap is between mkdir and its first write: that
 	# writer then fails closed under set -e instead of running concurrently.
 	if [ ! -e "${install_lock}/pid" ] && [ ! -e "${install_lock}/identity" ]; then
-		confirmed_file_identity=$(file_identity "${install_lock}" || true)
+		confirmed_file_identity=$(file_identity "${install_lock}")
 		if [ -n "${observed_file_identity}" ] && [ "${confirmed_file_identity}" = "${observed_file_identity}" ]; then
 			if rmdir "${install_lock}" 2>/dev/null; then
-				return 0
+				reclaim_done=1
 			fi
 		fi
-		return 1
+		return 0
 	fi
 
-	lock_owner_is_stale || return 1
-	confirmed_file_identity=$(file_identity "${install_lock}" || true)
+	check_lock_owner
+	if [ "${lock_stale}" != 1 ]; then
+		return 0
+	fi
+	confirmed_file_identity=$(file_identity "${install_lock}")
 	confirmed_pid=$(sed -n '1p' "${install_lock}/pid" 2>/dev/null || true)
 	confirmed_identity=$(sed -n '1p' "${install_lock}/identity" 2>/dev/null || true)
 	if [ -n "${observed_file_identity}" ] && [ "${confirmed_file_identity}" = "${observed_file_identity}" ] &&
 		[ "${confirmed_pid}" = "${lock_pid}" ] && [ "${confirmed_identity}" = "${lock_identity}" ]; then
-		rm -f -- "${install_lock}/identity" "${install_lock}/pid"
+		rm -f -- "${install_lock}/identity" "${install_lock}/pid" || true
 		if rmdir "${install_lock}" 2>/dev/null; then
-			return 0
+			reclaim_done=1
 		fi
 	fi
-	return 1
+	return 0
 }
 
+# Sets reclaim_done to 1 when it removes an atomic lock record whose owner is gone, and to 0 otherwise.
 reclaim_atomic_install_lock() {
-	[ -f "${install_lock}" ] && [ ! -L "${install_lock}" ] || return 1
-	observed_file_identity=$(file_identity "${install_lock}" || true)
-	observed_record_digest=$(hash_file "${install_lock}" 2>/dev/null || true)
+	reclaim_done=0
+	[ -f "${install_lock}" ] && [ ! -L "${install_lock}" ] || return 0
+	observed_file_identity=$(file_identity "${install_lock}")
+	observed_record_digest=$(hash_file "${install_lock}" 2>/dev/null)
 	lock_pid=$(sed -n '1p' "${install_lock}" 2>/dev/null || true)
 	lock_identity=$(sed -n '2p' "${install_lock}" 2>/dev/null || true)
 	expected_record_digest=$(printf '%s\n%s\n' "${lock_pid}" "${lock_identity}" | hash_stream)
-	[ "${observed_record_digest}" = "${expected_record_digest}" ] || return 1
-	lock_owner_is_stale || return 1
+	[ "${observed_record_digest}" = "${expected_record_digest}" ] || return 0
+	check_lock_owner
+	[ "${lock_stale}" = 1 ] || return 0
 
 	# Every current wrapper holds the per-release kernel install guard across
 	# reclamation and publication. The identity reread additionally protects
 	# compatibility with an older wrapper that does not know that guard.
-	confirmed_file_identity=$(file_identity "${install_lock}" || true)
-	confirmed_record_digest=$(hash_file "${install_lock}" 2>/dev/null || true)
+	confirmed_file_identity=$(file_identity "${install_lock}")
+	confirmed_record_digest=$(hash_file "${install_lock}" 2>/dev/null)
 	if [ -n "${observed_file_identity}" ] && [ "${confirmed_file_identity}" = "${observed_file_identity}" ] &&
 		[ -n "${observed_record_digest}" ] && [ "${confirmed_record_digest}" = "${observed_record_digest}" ]; then
 		if rm -f -- "${install_lock}"; then
-			return 0
+			reclaim_done=1
 		fi
 	fi
-	return 1
+	return 0
 }
 
 acquire_install_lock() {
 	attempts=0
 	install_owner_pid=$$
-	install_owner_identity=$(process_identity "${install_owner_pid}" || true)
+	install_owner_identity=$(process_identity "${install_owner_pid}")
 	if [ -z "${install_owner_identity}" ]; then
 		echo "hippo bootstrap cannot establish its install-lock identity" >&2
 		exit 125
@@ -412,16 +458,18 @@ acquire_install_lock() {
 		if [ -L "${install_lock}" ]; then
 			:
 		elif [ -d "${install_lock}" ]; then
-			if reclaim_legacy_install_lock; then
+			reclaim_legacy_install_lock
+			if [ "${reclaim_done}" = 1 ]; then
 				continue
 			fi
 		elif [ -e "${install_lock}" ]; then
-			if reclaim_atomic_install_lock; then
+			reclaim_atomic_install_lock
+			if [ "${reclaim_done}" = 1 ]; then
 				continue
 			fi
 		elif ln "${install_owner_record}" "${install_lock}" 2>/dev/null; then
-			published_identity=$(file_identity "${install_lock}" || true)
-			published_digest=$(hash_file "${install_lock}" 2>/dev/null || true)
+			published_identity=$(file_identity "${install_lock}")
+			published_digest=$(hash_file "${install_lock}" 2>/dev/null)
 			if [ "${published_identity}" != "${install_owner_file_identity}" ] ||
 				[ "${published_digest}" != "${install_owner_record_digest}" ]; then
 				echo "hippo bootstrap could not publish its install-lock identity" >&2
@@ -463,7 +511,8 @@ prune_cache() {
 		esac
 		# A release another live consumer has claimed is never a candidate,
 		# whatever the retention budget would otherwise allow.
-		if release_is_claimed "${candidate_path}"; then
+		release_is_claimed "${candidate_path}"
+		if [ "${release_claimed}" = 1 ]; then
 			continue
 		fi
 		modified=$(file_modified_epoch "${candidate_path}")
@@ -502,13 +551,15 @@ acquire_install_guard
 reclaim_orphan_install_records
 # Claims outlive their owner by design, so every guarded run also clears the
 # ones whose owner is gone from its own release directory.
-release_is_claimed "${cache_root}/${version}" || true
+release_is_claimed "${cache_root}/${version}"
 installed_release=
 
-if ! cached_binary_is_valid; then
+check_cached_binary
+if [ "${cached_ok}" != 1 ]; then
 	acquire_install_lock
 	trap 'release_install_lock' EXIT HUP INT TERM
-	if ! cached_binary_is_valid; then
+	check_cached_binary
+	if [ "${cached_ok}" != 1 ]; then
 		# Download into the same cache filesystem, verify the pinned archive and
 		# embedded identity, then publish the executable with two atomic renames.
 		temporary_dir=$(mktemp -d "${cache_root}/.install.XXXXXX")
@@ -517,7 +568,8 @@ if ! cached_binary_is_valid; then
 		base_url=${HIPPO_DOWNLOAD_BASE_URL:-"https://github.com/wahidyankf/hippo/releases/download/${version}"}
 		archive="${temporary_dir}/${asset}"
 		curl --fail --location --silent --show-error --retry 3 --output "${archive}" "${base_url}/${asset}"
-		if [ "$(hash_file "${archive}" || true)" != "${checksum}" ]; then
+		archive_digest=$(hash_file "${archive}")
+		if [ "${archive_digest}" != "${checksum}" ]; then
 			echo "hippo release checksum mismatch" >&2
 			exit 125
 		fi
@@ -527,7 +579,8 @@ if ! cached_binary_is_valid; then
 		fi
 		tar -xzf "${archive}" -C "${temporary_dir}" hippo
 		chmod 700 "${temporary_dir}/hippo"
-		if ! binary_identity_is_valid "${temporary_dir}/hippo"; then
+		check_binary_identity "${temporary_dir}/hippo"
+		if [ "${identity_ok}" != 1 ]; then
 			echo "hippo release identity does not match its lock" >&2
 			exit 125
 		fi

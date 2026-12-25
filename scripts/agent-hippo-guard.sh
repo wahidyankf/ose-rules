@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The classifiers report their verdict through their exit status and are tested in conditions by design. Each
+# The classifiers set a verdict variable that their caller reads, and print nothing for an unknown verb. Each
 # false path reaches an explicit deny, return, or continue; a failed command substitution is an empty verb that admits nothing.
-# shellcheck disable=SC2310
 # PreToolUse guard: refuses compute verbs run outside one HIPPO boundary, in a repository that ships a pinned ./hippo.
 set -euo pipefail
 
@@ -63,24 +62,27 @@ wrapper_hint="Run the program itself inside the boundary, without the wrapper or
 # File arguments are never inspected.
 unadmitted_tool() {
 	# $1 is the no-install flag, $2 is `yes` when `--` may follow it, and the rest are the words after the launcher.
+	# Sets tool_admitted to 1 when the words name an admitted tool in that spelling, and to 0 otherwise.
 	local flag="$1" separator="$2" seen=0
+	tool_admitted=0
 	shift 2
 	while [[ "${1:-}" = "${flag}" ]]; do
 		shift
 		seen=1
 	done
-	[[ "${seen}" -eq 1 ]] || return 1
+	[[ "${seen}" -eq 1 ]] || return 0
 	if [[ "${separator}" = yes ]] && [[ "${1:-}" = "--" ]]; then shift; fi
 	case "${1:-}" in
-	oxfmt | markdownlint-cli2) return 0 ;;
+	oxfmt | markdownlint-cli2) tool_admitted=1 ;;
 	*) ;;
 	esac
-	return 1
+	return 0
 }
 
 # pnpm takes global flags before its verb. A flag that takes a value consumes the next word, so that
 # `pnpm -C apps install` and `pnpm --filter ./apps add x` are judged by the verb they really run.
 pnpm_verb_index() {
+	# Prints the index of the verb, or nothing when the words name no verb.
 	local index=1 word
 	local -a all=("$@")
 	while [[ "${index}" -lt "${#all[@]}" ]]; do
@@ -99,15 +101,17 @@ pnpm_verb_index() {
 			;;
 		esac
 	done
-	return 1
+	return 0
 }
 # `pnpm exec` takes the same two admitted tools, by name, with no other program before them.
 pnpm_exec_admitted() {
+	# Sets pnpm_admitted to 1 when the first word is one of the two admitted tools, and to 0 otherwise.
+	pnpm_admitted=0
 	case "${1:-}" in
-	oxfmt | markdownlint-cli2) return 0 ;;
+	oxfmt | markdownlint-cli2) pnpm_admitted=1 ;;
 	*) ;;
 	esac
-	return 1
+	return 0
 }
 
 # npm resolves a verb as its own deref does: camelCase becomes kebab-case, an exact command or alias wins, and
@@ -167,20 +171,39 @@ npm_command() {
 # or from find, so only the fixed words before them may decide. Harmless: `echo`, or one of the two tools in an
 # allowed spelling. Anything else, including no program at all, is refused.
 launched_safe() {
+	# Sets launch_safe to 1 when the launched program is one the guard admits, and to 0 otherwise.
+	launch_safe=0
 	case "${1:-}" in
-	echo | oxfmt | markdownlint-cli2) return 0 ;;
-	npx) unadmitted_tool --no-install no "${@:2}" ;;
-	npm) [[ "$(npm_command "${2:-}" || true)" = exec ]] && unadmitted_tool --no yes "${@:3}" ;;
-	pnpm) [[ "${2:-}" = exec ]] && pnpm_exec_admitted "${@:3}" ;;
-	*) return 1 ;;
+	echo | oxfmt | markdownlint-cli2) launch_safe=1 ;;
+	npx)
+		unadmitted_tool --no-install no "${@:2}"
+		launch_safe=${tool_admitted}
+		;;
+	npm)
+		npm_verb=$(npm_command "${2:-}")
+		if [[ "${npm_verb}" = exec ]]; then
+			unadmitted_tool --no yes "${@:3}"
+			launch_safe=${tool_admitted}
+		fi
+		;;
+	pnpm)
+		if [[ "${2:-}" = exec ]]; then
+			pnpm_exec_admitted "${@:3}"
+			launch_safe=${pnpm_admitted}
+		fi
+		;;
+	*) ;;
 	esac
+	return 0
 }
 
 # xargs runs the words after its options, and appends the words it reads from stdin. `-I` and `-i` can take the
 # program itself from stdin, and an option this list does not know may hide it, so both are refused.
 xargs_safe() {
+	# Sets xargs_ok to 1 when the program xargs runs is admitted, and to 0 otherwise.
 	local -a argv=("$@")
 	local i=0 word letters extra letter position
+	xargs_ok=0
 	while [[ "${i}" -lt "${#argv[@]}" ]]; do
 		word="${argv[${i}]}"
 		case "${word}" in
@@ -188,14 +211,14 @@ xargs_safe() {
 			i=$((i + 1))
 			break
 			;;
-		--replace*) return 1 ;;
+		--replace*) return 0 ;;
 		--null | --no-run-if-empty | --verbose | --interactive | --exit | --show-limits | --help | --version | --open-tty)
 			i=$((i + 1))
 			;;
 		--eof | --eof=* | --max-lines | --max-lines=*) i=$((i + 1)) ;;
 		--arg-file | --delimiter | --max-args | --max-procs | --max-chars | --process-slot-var) i=$((i + 2)) ;;
 		--arg-file=* | --delimiter=* | --max-args=* | --max-procs=* | --max-chars=* | --process-slot-var=*) i=$((i + 1)) ;;
-		--*) return 1 ;;
+		--*) return 0 ;;
 		-?*)
 			letters="${word#-}"
 			extra=0
@@ -208,7 +231,7 @@ xargs_safe() {
 					if [[ "${position}" -eq $((${#letters} - 1)) ]]; then extra=1; fi
 					break
 					;;
-				*) return 1 ;;
+				*) return 0 ;;
 				esac
 			done
 			i=$((i + 1 + extra))
@@ -217,19 +240,30 @@ xargs_safe() {
 		esac
 	done
 	# No program at all means xargs runs echo.
-	if [[ "${i}" -ge "${#argv[@]}" ]]; then return 0; fi
+	if [[ "${i}" -ge "${#argv[@]}" ]]; then
+		xargs_ok=1
+		return 0
+	fi
 	launched_safe "${argv[@]:${i}}"
+	xargs_ok=${launch_safe}
+	return 0
 }
 
 # find runs one command for each -exec, -execdir, -ok or -okdir, up to a `;` or a `+`. Quotes and backslashes are
 # removed before the comparison, so a quoted "-exec" is still seen as -exec.
 find_exec_safe() {
+	# Sets find_ok to 1 when every program that find runs with -exec, -execdir, -ok, or -okdir is admitted.
 	local -a exec_words=()
 	local word bare collecting=0
+	find_ok=1
 	for word in "$@"; do
 		bare="${word//[\"\'\\]/}"
 		if [[ "${collecting}" -eq 1 ]] && { [[ "${bare}" = ";" ]] || [[ "${bare}" = "+" ]]; }; then
-			launched_safe "${exec_words[@]}" || return 1
+			launched_safe "${exec_words[@]}"
+			if [[ "${launch_safe}" != 1 ]]; then
+				find_ok=0
+				return 0
+			fi
 			collecting=0
 		elif [[ "${collecting}" -eq 1 ]]; then
 			exec_words+=("${word}")
@@ -243,7 +277,12 @@ find_exec_safe() {
 			esac
 		fi
 	done
-	if [[ "${collecting}" -eq 1 ]]; then launched_safe "${exec_words[@]}" || return 1; fi
+	if [[ "${collecting}" -eq 1 ]]; then
+		launched_safe "${exec_words[@]}"
+		if [[ "${launch_safe}" != 1 ]]; then
+			find_ok=0
+		fi
+	fi
 	return 0
 }
 
@@ -505,9 +544,11 @@ while IFS= read -r seg; do
 	# Launchers are judged before the trivial-invocation carve-out below. A metadata-looking tail can still be the
 	# argument list that a launcher hands to a program it runs.
 	if [[ "${first}" = xargs ]]; then
-		xargs_safe "${words[@]:1}" || deny "'xargs' (its program cannot be classified)" "${launcher_hint}"
+		xargs_safe "${words[@]:1}"
+		[[ "${xargs_ok}" == 1 ]] || deny "'xargs' (its program cannot be classified)" "${launcher_hint}"
 	fi
-	find_exec_safe "${words[@]}" || deny "'find -exec' (its program cannot be classified)" "${launcher_hint}"
+	find_exec_safe "${words[@]}"
+	[[ "${find_ok}" == 1 ]] || deny "'find -exec' (its program cannot be classified)" "${launcher_hint}"
 
 	# Trivial-invocation carve-out, per segment. A metadata query spawns no build graph, no
 	# server and no test host. `-v` is excluded deliberately: it means verbosity, not version,
@@ -542,7 +583,8 @@ while IFS= read -r seg; do
 		case "$(npm_command "${second}")" in
 		exec)
 			# `npm exec --no -- <tool>` is the admitted spelling; every other exec takes the boundary.
-			unadmitted_tool --no yes "${words[@]:2}" || deny "'npm ${second}'"
+			unadmitted_tool --no yes "${words[@]:2}"
+			[[ "${tool_admitted}" == 1 ]] || deny "'npm ${second}'"
 			;;
 		install | install-test | ci | install-ci-test) deny "'npm ${second}'" ;;
 		*) ;;
@@ -574,7 +616,8 @@ while IFS= read -r seg; do
 		;;
 	npx)
 		# npm exec under another name; takes the boundary identically, except the no-install spelling above.
-		unadmitted_tool --no-install no "${words[@]:1}" || deny "'npx'"
+		unadmitted_tool --no-install no "${words[@]:1}"
+		[[ "${tool_admitted}" == 1 ]] || deny "'npx'"
 		;;
 	pn | pnpm)
 		# pn is pnpm's short bin name and takes the same judgement, and each refusal names the spelling that was typed.
@@ -583,18 +626,22 @@ while IFS= read -r seg; do
 		# it too, as `npm install` does. A word that is no pnpm command runs the package script of that name if one exists,
 		# else a binary from node_modules/.bin, so it is judged as an exec and denied unless it names an admitted tool.
 		# The built-in script runners, such as `run` and `test`, run package.json entries that carry their own boundary.
-		verb_index="$(pnpm_verb_index "${words[@]}")" || verb_index=""
+		verb_index="$(pnpm_verb_index "${words[@]}")"
 		verb=""
 		if [[ -n "${verb_index}" ]]; then verb="${words[${verb_index}]}"; fi
 		case "${verb}" in
 		"") ;;
-		exec) pnpm_exec_admitted "${words[@]:$((verb_index + 1))}" || deny "'${first} exec'" ;;
+		exec)
+			pnpm_exec_admitted "${words[@]:$((verb_index + 1))}"
+			[[ "${pnpm_admitted}" == 1 ]] || deny "'${first} exec'"
+			;;
 		install | i | install-test | it | add | dlx | x | create | update | up | upgrade | fetch | rebuild | rb | remove | rm | uninstall | un | uni | ci | clean-install | ic | install-clean | pipeline | recursive | multi | m | deploy | with | store | approve-builds | approve | permissions | dedupe | link | ln | unlink | dislink | patch | patch-commit | patch-remove | edit | pack | pack-app | publish | stage | version | prune | doctor | init | shim | setup | env | runtime | rt | self-update)
 			deny "'${first} ${verb}'"
 			;;
 		access | adduser | audit | bin | bugs | c | cache | cat-file | cat-index | catalog | change | clean | completion | config | deprecate | dist-tag | dist-tags | docs | find | find-hash | fund | get | help | home | ignored-builds | import | info | issues | la | lane | licences | licenses | list | ll | login | logout | ls | outdated | owner | owners | peers | ping | pkg | prefix | profile | purge | repo | restart | root | run | run-script | s | sbom | se | search | set | set-script | show | ss | star | stars | start | stop | t | tasks | team | test | token | tst | undeprecate | unpublish | unstar | v | view | whoami | why) ;;
 		*)
-			pnpm_exec_admitted "${words[@]:${verb_index}}" || deny "'${first} ${verb}', a binary rather than a pnpm command" \
+			pnpm_exec_admitted "${words[@]:${verb_index}}"
+			[[ "${pnpm_admitted}" == 1 ]] || deny "'${first} ${verb}', a binary rather than a pnpm command" \
 				"Use '${first} run ${verb}' for a package script, or '${first} exec ${verb}' for an admitted tool."
 			;;
 		esac

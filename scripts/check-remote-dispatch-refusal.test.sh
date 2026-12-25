@@ -39,8 +39,7 @@ run_check
 
 # One short phrase per obligation: where targets come from, each refusal, self, pressure, and placement.
 # The backticks are literal Markdown.
-# shellcheck disable=SC2016
-for phrase in 'context list' '`machines`' 'context: none' 'machines: none' 'invalid' 'command is unavailable' 'must not happen' 'recorded' \
+for phrase in 'context list' "\`machines\`" 'context: none' 'machines: none' 'invalid' 'command is unavailable' 'must not happen' 'recorded' \
 	'refusal' 'Never dispatch to' 'non-normal' 'read normal' 'HIPPO boundary' 'placed on the target host' \
 	'before remote work' 'delete it last' 'max-worktree' 'never suffices' 'no-secrets-in-tracked-files.md' 'no-machine-specific-values.md' \
 	'public-outbound-safety.md'; do

@@ -99,8 +99,7 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/public-safety.XXXXXX") || scan_error "cannot c
 # A scanner being extracted lives in a staging directory inside the scanner cache,
 # not under WORK, so its path is recorded here for the cleanup below.
 STAGE_DIR=""
-# Invoked by the trap below, which ShellCheck does not read as a call.
-# shellcheck disable=SC2329
+# Run by the EXIT trap below.
 cleanup() {
 	rm -rf "${WORK}"
 	if [[ -n "${STAGE_DIR}" ]]; then
@@ -111,7 +110,6 @@ cleanup() {
 # returns, and then resumes the script unless the trap exits. An interrupted scan
 # must end here, stated as a scan error, rather than resume on whatever the
 # cleanup left behind.
-# shellcheck disable=SC2329
 interrupted() { scan_error "interrupted before the scan completed"; }
 trap cleanup EXIT
 trap interrupted INT TERM
@@ -294,15 +292,25 @@ screen_all_terms() {
 	# are read again for line numbers. Screening input by input would start one
 	# grep per input per term, which on a large tracked tree is hundreds of
 	# thousands of processes.
-	local list="${WORK}/screen.list" matched="${WORK}/screen.matched" cls kind value mode file path hits n
+	local list="${WORK}/screen.list" matched="${WORK}/screen.matched" screen_program screen_expected
+	local cls kind value mode file path hits n
 	printf '%s\0' "${input_files[@]}" >"${list}"
+	# The inner sh reads its own positional parameters, so its program is a quoted heredoc.
+	screen_program=$(
+		cat <<'PROGRAM'
+m=$1 v=$2; shift 2; grep -l"$m" --null -- "$v" "$@"; [ $? -le 1 ]
+PROGRAM
+	) || scan_error "cannot read the term-screening program"
+	# An empty program makes `sh -c` exit 0 with no match, which would screen nothing. Only the exact program runs.
+	screen_expected="m=\$1 v=\$2; shift 2; grep -l\"\$m\" --null -- \"\$v\" \"\$@\"; [ \$? -le 1 ]"
+	[[ "${screen_program}" == "${screen_expected}" ]] ||
+		scan_error "the term-screening program is not the expected program"
 	while IFS=$'\t' read -r cls kind value; do
 		mode=F
 		[[ "${kind}" == regex ]] && mode=E
 		# grep exits 1 when a batch has no match, which is not a failure; anything
 		# above that means a batch was never screened, and that blocks.
-		# shellcheck disable=SC2016 # the inner sh reads its own positional parameters, so the single quotes are deliberate.
-		xargs -0 sh -c 'm=$1 v=$2; shift 2; grep -l"$m" --null -- "$v" "$@"; [ $? -le 1 ]' sh "${mode}" "${value}" \
+		xargs -0 sh -c "${screen_program}" sh "${mode}" "${value}" \
 			<"${list}" >"${matched}" 2>/dev/null ||
 			scan_error "term screening did not run"
 		while IFS= read -r -d '' file; do
@@ -579,4 +587,3 @@ if [[ "${findings}" -gt 0 ]]; then
 fi
 
 printf '[public-safety] %s: clean\n' "${surface}"
-exit 0
