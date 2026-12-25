@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Payload builders run inside command substitutions and feed the hook under test. A failed build hands the hook
+# an empty payload; the expectations read the hook's verdict, not the builder's status.
+# shellcheck disable=SC2312
 # Tests for agent-hippo-guard.sh. The guard always exits 0; what varies is whether a `deny`
 # payload is emitted. Both directions are asserted — a guard verified only on its denying cases
 # would pass while denying everything, which in a PreToolUse hook means the session cannot run any
@@ -11,8 +14,8 @@
 set -uo pipefail
 git_local_env_vars=$(git rev-parse --local-env-vars) || exit 1
 while IFS= read -r git_local_env_var; do
-	unset "$git_local_env_var"
-done <<<"$git_local_env_vars"
+	unset "${git_local_env_var}"
+done <<<"${git_local_env_vars}"
 
 # Absolute, because the consumer cases below run from another directory: a relative path would
 # miss the hook there, and the resulting silence would pass as a correct allow.
@@ -23,46 +26,46 @@ fail=0
 # The guard acts only inside a consuming repository, so every case below runs from one: a git checkout holding a
 # ./hippo and a hippo.lock. Run from a checkout without them, each deny case would fail for the wrong reason.
 scratch="$(mktemp -d)"
-scratch=$(cd "$scratch" && pwd -P) || exit 1
+scratch=$(cd "${scratch}" && pwd -P) || exit 1
 trap 'rm -rf "$scratch"' EXIT
-mkdir "$scratch/git-template" || exit 1
+mkdir "${scratch}/git-template" || exit 1
 # Fixture repositories take no global or system Git configuration and no template hooks.
 init_repo() {
 	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 \
-		GIT_CEILING_DIRECTORIES="$scratch" GIT_TEMPLATE_DIR="$scratch/git-template" \
+		GIT_CEILING_DIRECTORIES="${scratch}" GIT_TEMPLATE_DIR="${scratch}/git-template" \
 		git init -q "$1" 2>/dev/null || exit 1
 }
-consumer="$scratch/consumer"
-init_repo "$consumer"
-printf '#!/bin/sh\n' >"$consumer/hippo"
-chmod +x "$consumer/hippo"
-: >"$consumer/hippo.lock"
-cd "$consumer" || exit 1
+consumer="${scratch}/consumer"
+init_repo "${consumer}"
+printf '#!/bin/sh\n' >"${consumer}/hippo"
+chmod +x "${consumer}/hippo"
+: >"${consumer}/hippo.lock"
+cd "${consumer}" || exit 1
 
 bash_payload() { jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}'; }
 
 expect() {
 	local label="$1" payload="$2" want="$3" out code
-	out="$(printf '%s' "$payload" | "$HOOK" 2>/dev/null)"
+	out="$(printf '%s' "${payload}" | "${HOOK}" 2>/dev/null)"
 	code=$?
-	if [ "$code" -ne 0 ]; then
-		echo "FAIL: $label — exited $code, guard must always exit 0"
+	if [[ "${code}" -ne 0 ]]; then
+		echo "FAIL: ${label} — exited ${code}, guard must always exit 0"
 		fail=$((fail + 1))
 		return
 	fi
-	if [ "$want" = "denies" ]; then
-		if ! printf '%s' "$out" | jq -e '
+	if [[ "${want}" = "denies" ]]; then
+		if ! printf '%s' "${out}" | jq -e '
 			.hookSpecificOutput.hookEventName == "PreToolUse"
 			and .hookSpecificOutput.permissionDecision == "deny"
 			and (.hookSpecificOutput.permissionDecisionReason | type == "string" and length > 80)
 		' >/dev/null 2>&1; then
-			echo "FAIL: $label — expected a deny payload, got: ${out:-<empty>}"
+			echo "FAIL: ${label} — expected a deny payload, got: ${out:-<empty>}"
 			fail=$((fail + 1))
 			return
 		fi
 	fi
-	if [ "$want" = "allows" ] && [ -n "$out" ]; then
-		echo "FAIL: $label — expected silence, got: $out"
+	if [[ "${want}" = "allows" ]] && [[ -n "${out}" ]]; then
+		echo "FAIL: ${label} — expected silence, got: ${out}"
 		fail=$((fail + 1))
 		return
 	fi
@@ -544,34 +547,34 @@ cmd_denies "unguarded command in a semicolon chain" "cd apps/ose-id-web; npx nex
 # the pattern simply missed.
 consumer_case() {
 	local label="$1" dir="$2" out
-	out="$(cd "$dir" && printf '%s' "$(bash_payload "rtk npm install")" | "$HOOK" 2>/dev/null)"
-	if [ -n "$out" ]; then
-		echo "FAIL: $label — expected silence outside a consuming repo, got a deny"
+	out="$(cd "${dir}" && printf '%s' "$(bash_payload "rtk npm install")" | "${HOOK}" 2>/dev/null)"
+	if [[ -n "${out}" ]]; then
+		echo "FAIL: ${label} — expected silence outside a consuming repo, got a deny"
 		fail=$((fail + 1))
 		return
 	fi
 	pass=$((pass + 1))
 }
 
-consumer_case "outside any git repository" "$scratch"
+consumer_case "outside any git repository" "${scratch}"
 
-[[ -d $scratch && ! -e $scratch/.git ]] || exit 1
-init_repo "$scratch/plain"
-fixture_root=$(GIT_CEILING_DIRECTORIES="$scratch" git -C "$scratch/plain" rev-parse --show-toplevel) || exit 1
-[[ $fixture_root == "$scratch/plain" ]] || exit 1
-consumer_case "git repository with no ./hippo consumer" "$scratch/plain"
+[[ -d ${scratch} && ! -e ${scratch}/.git ]] || exit 1
+init_repo "${scratch}/plain"
+fixture_root=$(GIT_CEILING_DIRECTORIES="${scratch}" git -C "${scratch}/plain" rev-parse --show-toplevel) || exit 1
+[[ ${fixture_root} == "${scratch}/plain" ]] || exit 1
+consumer_case "git repository with no ./hippo consumer" "${scratch}/plain"
 
 # HIPPO's own source checkout: an executable `./hippo` bootstrap with no `hippo.lock`. HIPPO cannot
 # guard HIPPO, so its documented direct setup must pass.
-init_repo "$scratch/source"
-printf '#!/bin/sh\n' >"$scratch/source/hippo"
-chmod +x "$scratch/source/hippo"
-consumer_case "HIPPO source checkout with no hippo.lock" "$scratch/source"
+init_repo "${scratch}/source"
+printf '#!/bin/sh\n' >"${scratch}/source/hippo"
+chmod +x "${scratch}/source/hippo"
+consumer_case "HIPPO source checkout with no hippo.lock" "${scratch}/source"
 
 # The same tree with the lock is a consumer again, which proves the lock is the deciding difference.
-: >"$scratch/source/hippo.lock"
-out="$(cd "$scratch/source" && printf '%s' "$(bash_payload "rtk npm install")" | "$HOOK" 2>/dev/null)"
-if printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
+: >"${scratch}/source/hippo.lock"
+out="$(cd "${scratch}/source" && printf '%s' "$(bash_payload "rtk npm install")" | "${HOOK}" 2>/dev/null)"
+if printf '%s' "${out}" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
 	echo "FAIL: locked ./hippo consumer — expected a deny, got: ${out:-<empty>}"
@@ -664,23 +667,23 @@ cmd_denies "backslash-escaped program" '\npm ci'
 cmd_denies "quoted cargo program" '"cargo" test'
 
 # --- The deny text tells the agent what to do, and no longer repeats the retired claim -----------------
-stale_out="$(printf '%s' "$(bash_payload "npm ci")" | "$HOOK" 2>/dev/null)"
-if printf '%s' "$stale_out" | jq -e '.hookSpecificOutput.permissionDecisionReason | (contains("already carry their own guard") | not) and contains("in a second boundary") and contains("\u0027pnpm run <script>\u0027") and (contains("\u0027npm run <script>\u0027") | not)' >/dev/null 2>&1; then
+stale_out="$(printf '%s' "$(bash_payload "npm ci")" | "${HOOK}" 2>/dev/null)"
+if printf '%s' "${stale_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | (contains("already carry their own guard") | not) and contains("in a second boundary") and contains("\u0027pnpm run <script>\u0027") and (contains("\u0027npm run <script>\u0027") | not)' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
 	echo "FAIL: deny text still carries the retired claim or lacks the pnpm second-boundary correction: ${stale_out:-<empty>}"
 	fail=$((fail + 1))
 fi
-launcher_out="$(printf '%s' "$(bash_payload "git ls-files | xargs npm ci")" | "$HOOK" 2>/dev/null)"
-if printf '%s' "$launcher_out" | jq -e '.hookSpecificOutput.permissionDecisionReason | contains("xargs") and contains("Run the program itself inside the boundary")' >/dev/null 2>&1; then
+launcher_out="$(printf '%s' "$(bash_payload "git ls-files | xargs npm ci")" | "${HOOK}" 2>/dev/null)"
+if printf '%s' "${launcher_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | contains("xargs") and contains("Run the program itself inside the boundary")' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
 	echo "FAIL: launcher deny text does not tell the agent to run the program itself: ${launcher_out:-<empty>}"
 	fail=$((fail + 1))
 fi
 
-pn_out="$(printf '%s' "$(bash_payload "pn install")" | "$HOOK" 2>/dev/null)"
-if printf '%s' "$pn_out" | jq -e '.hookSpecificOutput.permissionDecisionReason | startswith("Repo policy (resource-aware-development): '"'"'pn install'"'"' must run")' >/dev/null 2>&1; then
+pn_out="$(printf '%s' "$(bash_payload "pn install")" | "${HOOK}" 2>/dev/null)"
+if printf '%s' "${pn_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | startswith("Repo policy (resource-aware-development): '"'"'pn install'"'"' must run")' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
 	echo "FAIL: a pn refusal does not name the typed spelling 'pn install': ${pn_out:-<empty>}"
@@ -689,24 +692,24 @@ fi
 
 # Hooks may run the guard under the system bash, which can be an older release with other range semantics, so a few
 # verdicts are repeated under /bin/bash where it exists.
-if [ -x /bin/bash ]; then
+if [[ -x /bin/bash ]]; then
 	for system_case in "npm ci" "npm installTest" "mise -V x -- pnpm install" "corepack pnpm install"; do
-		system_out="$(printf '%s' "$(bash_payload "$system_case")" | /bin/bash "$HOOK" 2>/dev/null)"
-		if printf '%s' "$system_out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
+		system_out="$(printf '%s' "$(bash_payload "${system_case}")" | /bin/bash "${HOOK}" 2>/dev/null)"
+		if printf '%s' "${system_out}" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
 			pass=$((pass + 1))
 		else
-			echo "FAIL: /bin/bash $system_case — expected a deny payload, got: ${system_out:-<empty>}"
+			echo "FAIL: /bin/bash ${system_case} — expected a deny payload, got: ${system_out:-<empty>}"
 			fail=$((fail + 1))
 		fi
 	done
-	system_out="$(printf '%s' "$(bash_payload "npm run lint")" | /bin/bash "$HOOK" 2>/dev/null)"
-	if [ -z "$system_out" ]; then
+	system_out="$(printf '%s' "$(bash_payload "npm run lint")" | /bin/bash "${HOOK}" 2>/dev/null)"
+	if [[ -z "${system_out}" ]]; then
 		pass=$((pass + 1))
 	else
-		echo "FAIL: /bin/bash npm run lint — expected silence, got: $system_out"
+		echo "FAIL: /bin/bash npm run lint — expected silence, got: ${system_out}"
 		fail=$((fail + 1))
 	fi
 fi
 
-echo "passed=$pass failed=$fail"
-[ "$fail" -eq 0 ]
+echo "passed=${pass} failed=${fail}"
+[[ "${fail}" -eq 0 ]]

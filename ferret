@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Predicates such as cached_is_valid are tested in conditions by design. A digest or version read that fails is
+# empty, which never equals the pinned value, so the binary is refused rather than trusted.
+# shellcheck disable=SC2310,SC2312
 # The pinned FERRET this repository records its harness telemetry with.
 #
 # Every invocation dispatches through here rather than through whatever
@@ -19,33 +22,33 @@ set -euo pipefail
 unset CDPATH
 
 tool_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-lock_file="$tool_dir/ferret.lock"
+lock_file="${tool_dir}/ferret.lock"
 
 refuse() {
 	printf '[ferret] %s\n' "$1" >&2
 	exit 125
 }
 
-[[ -r "$lock_file" ]] || refuse "there is no pin at ferret.lock, and an unpinned recorder is not a record"
+[[ -r "${lock_file}" ]] || refuse "there is no pin at ferret.lock, and an unpinned recorder is not a record"
 
 # Every key must resolve exactly once. A duplicate is ambiguous, and ambiguity
 # in a pin is a configuration error rather than something to resolve by
 # preferring the first or the last.
 lock_value() {
 	local key=$1 value
-	value=$(awk -F= -v key="$key" '$0 !~ /^#/ && $1 == key { print substr($0, index($0, "=") + 1) }' "$lock_file")
-	[[ -n "$value" ]] || refuse "the pin declares no $key"
-	[[ "$value" != *$'\n'* ]] || refuse "the pin declares $key more than once"
-	printf '%s' "$value"
+	value=$(awk -F= -v key="${key}" '$0 !~ /^#/ && $1 == key { print substr($0, index($0, "=") + 1) }' "${lock_file}")
+	[[ -n "${value}" ]] || refuse "the pin declares no ${key}"
+	[[ "${value}" != *$'\n'* ]] || refuse "the pin declares ${key} more than once"
+	printf '%s' "${value}"
 }
 
 version=$(lock_value version)
 commit=$(lock_value commit)
 digest=$(lock_value artifact)
 
-[[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || refuse "the pin declares an invalid stable version"
-[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || refuse "the pin declares an invalid commit"
-[[ "$digest" =~ ^[0-9a-f]{64}$ ]] || refuse "the pin declares an invalid artifact digest"
+[[ "${version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || refuse "the pin declares an invalid stable version"
+[[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || refuse "the pin declares an invalid commit"
+[[ "${digest}" =~ ^[0-9a-f]{64}$ ]] || refuse "the pin declares an invalid artifact digest"
 
 # One artifact, no platform matrix. The release is a zipapp that runs wherever
 # a supported interpreter does, and it carries its own interpreter search, so
@@ -58,14 +61,14 @@ artifact="ferret-cli_${version}.pyz"
 # is shared by every checkout. Tests may redirect it without weakening any
 # verification.
 if [[ -n "${FERRET_INSTALL_CACHE:-}" ]]; then
-	cache_root=$FERRET_INSTALL_CACHE
+	cache_root=${FERRET_INSTALL_CACHE}
 elif [[ "$(uname -s)" == Darwin ]]; then
-	cache_root=${XDG_CACHE_HOME:-"$HOME/Library/Caches"}/ose-ferret
+	cache_root=${XDG_CACHE_HOME:-"${HOME}/Library/Caches"}/ose-ferret
 else
-	cache_root=${XDG_CACHE_HOME:-"$HOME/.cache"}/ose-ferret
+	cache_root=${XDG_CACHE_HOME:-"${HOME}/.cache"}/ose-ferret
 fi
-install_dir="$cache_root/$version"
-binary="$install_dir/ferret"
+install_dir="${cache_root}/${version}"
+binary="${install_dir}/ferret"
 
 digest_of() {
 	if command -v sha256sum >/dev/null 2>&1; then
@@ -79,9 +82,9 @@ digest_of() {
 # same digest verifies the download and every later cached run. There is no
 # second executable inside it to record separately.
 cached_is_valid() {
-	[[ -x "$binary" ]] || return 1
-	[[ "$(digest_of "$binary")" == "$digest" ]] || return 1
-	[[ "$("$binary" version 2>/dev/null)" == "ferret ${version#v}" ]]
+	[[ -x "${binary}" ]] || return 1
+	[[ "$(digest_of "${binary}")" == "${digest}" ]] || return 1
+	[[ "$("${binary}" version 2>/dev/null)" == "ferret ${version#v}" ]]
 }
 
 if ! cached_is_valid; then
@@ -92,37 +95,37 @@ if ! cached_is_valid; then
 	staging=$(mktemp -d "${TMPDIR:-/tmp}/ferret-install.XXXXXX")
 	trap 'rm -rf -- "$staging"' EXIT
 
-	base="https://github.com/wahidyankf/ose-public/releases/download/ferret-cli/$version"
-	curl -fsSL --retry 2 -o "$staging/$artifact" "$base/$artifact" ||
+	base="https://github.com/wahidyankf/ose-public/releases/download/ferret-cli/${version}"
+	curl -fsSL --retry 2 -o "${staging}/${artifact}" "${base}/${artifact}" ||
 		refuse "the pinned FERRET could not be fetched, and this wrapper will not fall back to an unpinned one"
 
 	# The release publishes checksums.txt beside the artifact. Checking the pin
 	# against it as well as against the bytes is what makes a wrong pin say so
 	# rather than quietly install something the release never named.
-	curl -fsSL --retry 2 -o "$staging/checksums.txt" "$base/checksums.txt" ||
+	curl -fsSL --retry 2 -o "${staging}/checksums.txt" "${base}/checksums.txt" ||
 		refuse "the release checksums could not be fetched"
-	published=$(awk -v name="$artifact" '$2 == name || $2 == "*" name { print $1 }' "$staging/checksums.txt")
-	[[ "$published" == "$digest" ]] ||
-		refuse "the release publishes a different digest for $artifact than the pin declares"
+	published=$(awk -v name="${artifact}" '$2 == name || $2 == "*" name { print $1 }' "${staging}/checksums.txt")
+	[[ "${published}" == "${digest}" ]] ||
+		refuse "the release publishes a different digest for ${artifact} than the pin declares"
 
-	actual=$(digest_of "$staging/$artifact")
-	[[ "$actual" == "$digest" ]] ||
+	actual=$(digest_of "${staging}/${artifact}")
+	[[ "${actual}" == "${digest}" ]] ||
 		refuse "the fetched artifact does not match the pinned digest"
 
-	chmod 0755 "$staging/$artifact"
-	[[ "$("$staging/$artifact" version 2>/dev/null)" == "ferret ${version#v}" ]] ||
+	chmod 0755 "${staging}/${artifact}"
+	[[ "$("${staging}/${artifact}" version 2>/dev/null)" == "ferret ${version#v}" ]] ||
 		refuse "the pinned artifact reports a version the pin does not name"
 
 	# Publish atomically, so a concurrent invocation either sees no install or
 	# sees a complete one, and never a half-written executable.
-	mkdir -p "$install_dir"
-	staged=$(mktemp "$install_dir/.ferret.XXXXXX")
-	cp "$staging/$artifact" "$staged"
-	chmod 0755 "$staged"
-	mv -f "$staged" "$binary"
+	mkdir -p "${install_dir}"
+	staged=$(mktemp "${install_dir}/.ferret.XXXXXX")
+	cp "${staging}/${artifact}" "${staged}"
+	chmod 0755 "${staged}"
+	mv -f "${staged}" "${binary}"
 
 	cached_is_valid ||
 		refuse "the installed FERRET did not verify immediately after installation"
 fi
 
-exec "$binary" "$@"
+exec "${binary}" "$@"
