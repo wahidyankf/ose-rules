@@ -30,8 +30,10 @@ left in place.
 ## Directing Work Is Not Owning It
 
 Receiving a request grants the coordination repository nothing over the repository that owns the work. The owner's
-instructions govern every change made there, and its code, rules, operations, and releases stay with it. The
-coordination repository itself changes only for work it owns, such as its inventory.
+instructions govern every change made there, and its code, rules, operations, and releases stay with it. Where those
+instructions and the coordination repository's rules clash or fall silent,
+[Repository Types](repository-types.md#which-rules-win) decides, so that case is not uncertainty. The coordination
+repository itself changes only for work it owns, such as its inventory.
 
 What each target keeps to itself — its instructions, mutations, proof, and cleanup — is fixed by
 [Delivery Seams and Ownership](../../development/agents/planning-capabilities/005-delivery-seams-and-ownership.md).
