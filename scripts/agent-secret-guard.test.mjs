@@ -360,6 +360,7 @@ const bothAllow = (command) => {
   assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
 };
 const addedRefusalCommands = [
+  'echo "git ls-files -Xbenign.key" | /bin/sh',
   'echo $("git --config-env A=B ls-files -Xbenign.key")',
   "echo $('git --config-env A=B ls-files -Xbenign.key')",
   'echo "git --config-env A=B ls-files -Xbenign.key" | sh',
@@ -389,6 +390,8 @@ files -Xbenign.key`,
   "# note\ngit --config-env A=B ls-files -Xbenign.key",
 ];
 const bothAllowCommands = [
+  `echo "$(git ls-files '*.md' | wc -l)"`,
+  `count=$(git ls-files '*.sh' | wc -l)`,
   `echo "$(echo hi)" 'git ls-files -Xbenign.key'`,
   'echo "git ls-files -Xbenign.key" | grep git',
   "echo 'git status' | sh",

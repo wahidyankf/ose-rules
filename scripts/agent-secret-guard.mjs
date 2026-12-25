@@ -979,14 +979,14 @@ function nextSubstitutionBodies(line) {
   return bodies;
 }
 /**
- * True when a top-level command substitution's body refuses under the flattened view, which reads its commands as words.
+ * True when a top-level command substitution's body reads a file-reading option under the flattened view, where the words
+ * of quoted pathspecs read as command words. Only that result refuses here: an expansion in a body is read by the
+ * quote-aware scan of the line, where a quoted pathspec stays quoted.
  * @param {string} line
  * @returns {boolean}
  */
 function nextSubstitutionRefusal(line) {
-  return nextSubstitutionBodies(line).some(
-    (body) => nextMetadataRefusalOf(body.replaceAll(/["']/gu, "")) !== undefined
-  );
+  return nextSubstitutionBodies(line).some((body) => nextMetadataRefusalOf(body.replaceAll(/["']/gu, "")) === "file");
 }
 /**
  * True when a segment runs a shell interpreter, after any assignment and wrapper words.
@@ -1000,7 +1000,7 @@ function nextPieceRunsShell(piece) {
     if (NEXT_ASSIGNMENT_WORD.test(word)) {
       continue;
     }
-    if (NEXT_SHELL_RUNNERS.has(word)) {
+    if (NEXT_SHELL_RUNNERS.has(word.slice(word.lastIndexOf("/") + 1))) {
       return true;
     }
     if (NEXT_COMMAND_WRAPPERS.has(word) || (sawWrapper && word.startsWith("-"))) {
