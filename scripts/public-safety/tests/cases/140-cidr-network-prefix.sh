@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # A private-range CIDR network prefix names a range, not a machine, so the
 # tracked shape set leaves it alone, while every form that names a host stays
 # blocked: a prefix whose host bits are set, a network address written without a
@@ -44,3 +46,5 @@ run() {
 	rc=$?
 	assert_exit 0 "${rc}" "exit code for CIDR network prefixes" || return 1
 }
+
+run_case

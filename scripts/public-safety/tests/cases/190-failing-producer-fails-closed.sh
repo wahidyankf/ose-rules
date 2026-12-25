@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
-: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it runs this case}"
 # The gate's inputs come from git: `git ls-files` lists the tracked tree, `git diff --cached` the staged
 # additions, and `git log` the head message. A producer that exits non-zero leaves the scan with fewer inputs,
 # and a pass over fewer inputs is a pass over less than the outbound material. Each failure must end the scan as
@@ -118,3 +120,5 @@ scan() {
 				bash scripts/public-safety/check.sh 2>&1
 	)
 }
+
+run_case

@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # A term set that is not there blocks. It never degrades to "scan what we can".
 run() {
 	local out rc
@@ -11,3 +13,5 @@ run() {
 	assert_contains "term set" "${out}" "diagnostic" || return 1
 	assert_contains "blocked" "${out}" "diagnostic" || return 1
 }
+
+run_case

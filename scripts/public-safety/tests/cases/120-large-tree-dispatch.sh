@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
 # The gate screens a tracked tree of any size. Handing the leaf one argument
 # per tracked path overflows the host's argument limit long before a large
 # repository runs out of files, and a gate that cannot start screens nothing.
@@ -39,3 +41,5 @@ run() {
 	assert_exit 0 "${rc}" "exit code for a clean tree of ${count} files" || return 1
 	assert_contains "pre-commit: clean" "${out}" "summary" || return 1
 }
+
+run_case

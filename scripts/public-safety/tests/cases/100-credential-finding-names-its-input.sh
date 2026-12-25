@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # A credential finding must name the input it was found in, exactly as the
 # caller gave it. The scanner reads a staged copy under the preflight's
 # temporary directory, and that copy's path is machine-specific and names
@@ -35,3 +37,5 @@ run() {
 	assert_absent "input-" "${out}" "credential finding" || return 1
 	assert_absent "${CASE_TMP}" "${out}" "credential finding" || return 1
 }
+
+run_case

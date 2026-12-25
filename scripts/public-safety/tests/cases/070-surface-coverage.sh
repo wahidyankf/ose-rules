@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
-: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it runs this case}"
 # Every publication surface this plan can emit through is accepted, and a
 # surface outside the closed set is refused rather than silently scanned.
 run() {
@@ -35,3 +37,5 @@ run() {
 	rc=$?
 	assert_exit 2 "${rc}" "exit code when no outbound input is given" || return 1
 }
+
+run_case

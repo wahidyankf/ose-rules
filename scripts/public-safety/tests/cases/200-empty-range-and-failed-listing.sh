@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
 # A pre-push range whose base and head name the same commit is empty: nothing is pushed, so there is nothing to screen
 # and the gate must pass. Its per-commit loop must not treat the empty listing as one commit. A failing git rev-list on
 # a non-empty range is still a scan error, because a range that cannot be listed was not screened.
@@ -58,3 +60,5 @@ EOF
 	assert_exit 2 "${rc}" "exit code when git rev-list fails on a non-empty range" || return 1
 	assert_contains "blocked scan-error" "${out}" "rev-list failure" || return 1
 }
+
+run_case

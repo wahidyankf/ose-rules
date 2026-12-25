@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # An empty term set is indistinguishable from "no private terms exist", which
 # is the one wrong answer, so it blocks rather than passing everything.
 run() {
@@ -18,3 +20,5 @@ run() {
 	rc=$?
 	assert_exit 2 "${rc}" "exit code for a comments-only term set" || return 1
 }
+
+run_case

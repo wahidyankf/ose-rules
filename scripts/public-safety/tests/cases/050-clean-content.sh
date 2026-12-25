@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # Clean content passes — against the synthetic set and against the real one,
 # which proves the tracked term set parses without ever showing a term.
 run() {
@@ -20,3 +22,5 @@ run() {
 	assert_exit 0 "${rc}" "exit code with the default term set" || return 1
 	assert_contains "clean" "${out}" "passing summary" || return 1
 }
+
+run_case

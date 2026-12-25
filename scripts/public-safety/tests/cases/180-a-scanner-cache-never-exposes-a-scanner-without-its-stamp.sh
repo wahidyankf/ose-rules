@@ -1,7 +1,9 @@
 # shellcheck shell=bash
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # A scanner cache never exposes a scanner without its stamp. The bootstrap extracts
 # and stamps the pinned scanner in a staging directory and publishes the whole entry
 # with one rename, so an overlapping, killed, or race-losing run never leaves a
@@ -599,3 +601,5 @@ run() {
 
 	[[ "${FAILS}" -eq 0 ]]
 }
+
+run_case

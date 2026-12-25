@@ -1,8 +1,10 @@
 # shellcheck shell=bash
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
 # A Git hook hands its repository's location to every child process: a hook in
 # a linked worktree exports GIT_DIR, and pre-commit adds GIT_INDEX_FILE. Cases
 # build fixture repositories, so a suite started from such a hook must still
@@ -29,11 +31,14 @@ run() {
 
 	# A probe shaped like every case that builds a fixture repository.
 	cat >"${suite}/cases/010-fixture-repository.sh" <<-'PROBE'
+		# shellcheck source=scripts/public-safety/tests/lib.sh
+		source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
 		run() {
 			mkdir -p "$CASE_TMP/fixture" &&
 				printf 'ordinary text\n' >"$CASE_TMP/fixture/file.md" &&
 				(cd "$CASE_TMP/fixture" && git init -q && git add -A)
 		}
+		run_case
 	PROBE
 
 	# The variables a pre-commit hook in the linked worktree receives.
@@ -51,3 +56,5 @@ run() {
 		return 1
 	fi
 }
+
+run_case

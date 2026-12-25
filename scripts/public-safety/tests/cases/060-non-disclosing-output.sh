@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
-: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it runs this case}"
 # A blocked run names its findings without reproducing inert credential data,
 # private terms, or raw scanner JSON. Cleanup is scoped to this run's TMPDIR.
 run() {
@@ -39,3 +41,5 @@ run() {
 		return 1
 	fi
 }
+
+run_case

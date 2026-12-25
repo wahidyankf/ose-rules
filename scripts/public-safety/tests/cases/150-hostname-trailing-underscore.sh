@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # An underscore continues an identifier, so a dotted API name whose member
 # starts with a hostname suffix is not a hostname: a Terraform `local_file` data
 # source, a socket's `local_addr`, or an object's `internal_state`. The leading
@@ -33,3 +35,5 @@ run() {
 	rc=$?
 	assert_exit 0 "${rc}" "exit code for identifiers that continue past a suffix" || return 1
 }
+
+run_case

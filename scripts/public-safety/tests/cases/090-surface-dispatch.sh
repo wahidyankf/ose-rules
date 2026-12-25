@@ -1,5 +1,7 @@
 # shellcheck shell=bash
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
 # The gate takes its surface from the environment and refuses to invent one.
 # Every refusal here is exit 2: not screened is not the same as screened clean.
 run() {
@@ -24,3 +26,5 @@ run() {
 	rc=$?
 	assert_exit 2 "${rc}" "exit code for commit-msg with no declared message" || return 1
 }
+
+run_case

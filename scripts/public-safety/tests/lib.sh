@@ -2,9 +2,9 @@
 # ==============================================================================
 # lib.sh — assertion and fixture helpers for the public-safety test cases
 # ==============================================================================
-# run.sh sources this file once, before any case runs, and each case file then
-# calls these helpers from its own subshell. The file is sourced, never run, so
-# it sets no shell options and runs no commands of its own.
+# Each case file sources this file, then calls these helpers from its own bash
+# program. Sourcing it sets no shell options and runs no commands; it defines the
+# helpers and run_case, which every case file calls last.
 # ==============================================================================
 
 # Assertions. Each prints the claim, never the data, so a failing suite cannot
@@ -52,4 +52,17 @@ write_synthetic_terms() {
 # only at runtime; neither a private key nor a complete token is stored here.
 write_inert_credential() {
 	printf '%s%s%s%s%s%s\n' 'ghp' '_' '8nW3cP6aB' '4yL9dU2xD' '7eS0qJ5rG' '1tM8vK3fZ' >"$1"
+}
+
+# run_case is the last line of every case file. It calls the case's run function, and
+# records that run returned 0 by creating CASE_RUN_MARKER, which the runner checks. Only a
+# run that returns 0 creates it, so a case that defines no run, fails inside run, exits 0
+# from inside run, or never reaches this line cannot pass.
+run_case() {
+	if ! declare -F run >/dev/null; then
+		echo "    case defines no run function" >&2
+		return 1
+	fi
+	run || return 1
+	: >"${CASE_RUN_MARKER:?set by the runner before it runs this case}"
 }

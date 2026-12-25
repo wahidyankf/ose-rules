@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
-: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it runs this case}"
 # Outbound text carrying a private term is blocked, and the diagnostic reports
 # the class and location without reproducing the term.
 run() {
@@ -31,3 +33,5 @@ run() {
 	assert_exit 1 "${rc}" "exit code for a matching ref name" || return 1
 	assert_absent "${SYNTHETIC_TERM}" "${out}" "diagnostic" || return 1
 }
+
+run_case

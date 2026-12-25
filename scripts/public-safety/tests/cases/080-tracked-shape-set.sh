@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # The tracked shape set must actually match the shapes it claims to. A term
 # file that matches nothing passes everything, and it looks identical to a
 # working one from the outside.
@@ -82,3 +84,5 @@ run() {
 	rc=$?
 	assert_exit 0 "${rc}" "exit code for ordinary content under the tracked shape set" || return 1
 }
+
+run_case

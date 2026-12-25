@@ -1,8 +1,10 @@
 # shellcheck shell=bash
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
 # Actual detection must precede clean publication. Faults must refuse without
 # disclosure, and both ordinary and interrupted runs remove their workspace.
 run() {
@@ -191,3 +193,5 @@ SH
 		return 1
 	}
 }
+
+run_case

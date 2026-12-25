@@ -1,6 +1,8 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}"
 # A pushed range is screened commit by commit. A value one commit adds and the
 # next deletes is still in history for every clone, so the range's final files
 # being clean is not enough. Content the range did not add is not rescreened:
@@ -83,3 +85,5 @@ run() {
 	rc=$?
 	assert_exit 1 "${rc}" "pull-request exit code for the same range" || return 1
 }
+
+run_case

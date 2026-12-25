@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-: "${CASE_TMP:?set by the runner before it sources this case}"
-: "${PREFLIGHT:?set by the runner before it sources this case}"
-: "${SYNTHETIC_TERM:?set by the runner before it sources this case}"
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${CASE_TMP:?set by the runner before it runs this case}"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
+: "${SYNTHETIC_TERM:?set by the runner before it runs this case}"
 # A NUL-delimited file list is as much an input as `--file`: every entry is
 # screened, a finding names the entry exactly as listed, and a list that cannot
 # be trusted is a scan error rather than a smaller scan.
@@ -50,3 +52,5 @@ run() {
 	assert_contains "<baseline-names-1>:2" "${out}" "name finding" || return 1
 	assert_absent "${SYNTHETIC_TERM}" "${out}" "name finding" || return 1
 }
+
+run_case
