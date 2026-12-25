@@ -30,18 +30,10 @@ override-dependencies = [
 # the scripts sit outside this directory and would not otherwise find it.
 target-version = "py314"
 line-length = 120
-extend-exclude = [".venv"]
 
 [tool.ruff.lint]
-# Every rule runs unless it is named below. Each ignore is a rule that contradicts the formatter, or a deprecated one.
+# Every rule runs except the two that contradict an active rule. D203 contradicts the active D211, and D213 contradicts
+# the active D212, so no docstring layout satisfies both members of either pair. Ruff drops one of each pair with a
+# warning on every run, so the pair is ignored here.
 select = ["ALL"]
-ignore = [
-  # The formatter adds and removes trailing commas itself, so this rule would fight it.
-  "COM812",
-  # The formatter joins implicit string concatenation itself, so this rule would fight it.
-  "ISC001",
-  # D203 and D211 contradict each other. D211 (no blank line before a class docstring) is kept.
-  "D203",
-  # D212 and D213 contradict each other. D212 (summary on the first line) is kept.
-  "D213",
-]
+ignore = ["D203", "D213"]

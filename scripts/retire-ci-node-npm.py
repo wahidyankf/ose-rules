@@ -1,9 +1,6 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 wahidyankf
 """Retire the bundled npm from the selected mise-managed CI Node image."""
-
-# The file is a standalone program that CI runs by path, not an importable package, so it has no package directory.
-# ruff: noqa: INP001
-# The MIT license at the repository root covers every file, so a per-file copyright notice would only repeat it.
-# ruff: noqa: CPY001
 
 import hashlib
 import json
@@ -33,10 +30,23 @@ def refuse(reason: str) -> NoReturn:
     raise ValueError(reason)
 
 
+def run_tool(argv: list[str], *, timeout: float | None = None, capture: bool = True) -> str:
+    """Run an argument list with no shell, fail on a non-zero exit, and return stdout when it is captured."""
+    # Each caller passes an absolute executable it has checked (mise, or the Node binary the install check verified),
+    # and every other argument is a literal or a path this script built, so no shell reads the list.
+    result = subprocess.run(  # noqa: S603
+        argv,
+        check=True,
+        text=True,
+        timeout=timeout,
+        stdout=subprocess.PIPE if capture else None,
+    )
+    return result.stdout if capture else ""
+
+
 def selected_node(mise: str) -> tuple[str, Path]:
     """Return the exact installed Node version that mise selects for this project, and its install path."""
-    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
-    records = json.loads(subprocess.check_output([mise, "ls", "--current", "--json", "node"], text=True))  # noqa: S603
+    records = json.loads(run_tool([mise, "ls", "--current", "--json", "node"]))
     if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
         refuse("one active Node selection required")
     record = records[0]
@@ -124,7 +134,7 @@ def inspect_shims(data: Path, mise: str) -> list[Path]:
 def data_directory(home: Path) -> Path:
     """Return the resolved mise data directory, from MISE_DATA_DIR, XDG_DATA_HOME, or the home directory."""
     data = Path(
-        os.environ.get("MISE_DATA_DIR") or (Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "mise")
+        os.environ.get("MISE_DATA_DIR") or (Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "mise"),
     )
     if not home.is_absolute() or not data.is_absolute() or ".." in data.parts:
         refuse("invalid mise data directory")
@@ -146,8 +156,7 @@ def verify_install(data: Path, version: str, expected: Path) -> None:
     info = node.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
         refuse("unsafe Node binary")
-    # An argument list with no shell; the checks above verified node as owned and not writable by group or others.
-    if subprocess.check_output([str(node), "--version"], text=True).strip() != "v" + version:  # noqa: S603
+    if run_tool([str(node), "--version"]).strip() != "v" + version:
         refuse("unexpected Node version")
 
 
@@ -203,8 +212,10 @@ def collect_launchers(expected: Path) -> list[Path]:
     for name in ("npm", "npx"):
         path = expected / "bin" / name
         if path.is_symlink():
-            # os.readlink returns the raw link text, which Path would normalise, so the comparison keeps the raw text.
-            if os.readlink(path) != "../lib/node_modules/npm/bin/" + name + "-cli.js":  # noqa: PTH115
+            # Path.readlink() normalises the target, so Path equality alone would accept a doubled or a trailing slash.
+            # A link's own size is the byte length of its raw target, so requiring that length makes the match exact.
+            expected_text = "../lib/node_modules/npm/bin/" + name + "-cli.js"
+            if path.readlink() != Path(expected_text) or path.lstat().st_size != len(expected_text.encode()):
                 refuse("unexpected launcher link")
         elif path.exists():
             info = path.lstat()
@@ -235,8 +246,7 @@ def retire(mise: str, data: Path, expected: Path, launchers: list[Path]) -> None
         package.rename(quarantine)
     if quarantine.exists():
         shutil.rmtree(quarantine)
-    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
-    subprocess.run([mise, "reshim"], check=True, timeout=60)  # noqa: S603
+    run_tool([mise, "reshim"], timeout=60, capture=False)
     for shim in inspect_shims(data, mise):
         shim.unlink()
     if inspect_shims(data, mise):
@@ -253,8 +263,7 @@ def main() -> None:
     data = data_directory(home)
     version, install_path = selected_node(mise)
     expected = data / "installs/node" / version
-    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
-    selected = Path(subprocess.check_output([mise, "where", "node"], text=True).strip())  # noqa: S603
+    selected = Path(run_tool([mise, "where", "node"]).strip())
     if install_path.resolve(strict=True) != expected or selected.resolve(strict=True) != expected:
         refuse("unexpected Node install path")
     verify_install(data, version, expected)

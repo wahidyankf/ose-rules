@@ -23,4 +23,4 @@ that must not. `semgrep --test` runs them in the `semgrep-rules-test` gate.
 Python has no Semgrep rules: Ruff's `S` rules cover its eval and exec, pickle, unsafe YAML, shell-true, hard-coded
 password, and file-permission cases, and they run in the `python-lint` gate.
 
-The scan skips `specs/fixtures/` and the rule test inputs, as `.semgrepignore` at the repository root records.
+The scan skips only the rule test inputs, as `.semgrepignore` at the repository root records.

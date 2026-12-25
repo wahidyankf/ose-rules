@@ -12,8 +12,9 @@
   "ignores": [
     "node_modules/**",
     "**/node_modules/**",
-    "worktrees/**",
+    // Installed third-party packages, not repository files.
     "**/.venv/**",
+    "worktrees/**",
     "specs/fixtures/**",
     // Command Code personal learning data
     ".commandcode/taste/**",

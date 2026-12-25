@@ -141,9 +141,7 @@
     "worktrees/**",
     "local-tmp/**",
     "specs/fixtures/**",
-    // Installed third-party code in the virtual environment, not repository source.
-    ".venv/**",
-    // Intentionally insecure rule inputs that the semgrep tests scan, not code to lint.
+    // Intentionally insecure rule inputs that the semgrep tests scan; oxlint reports on them.
     "scripts/security-scanners/semgrep/tests/**"
   ]
 }
