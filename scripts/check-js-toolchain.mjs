@@ -682,6 +682,116 @@ function npmSpelling(word) {
   return word.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 }
 
+// The npm options that take no value, so the word after one is still the subcommand. Each is a boolean npm 11 defines.
+const OPTION_VALUE_SPAN = 2;
+const NPM_BOOLEAN_OPTIONS = new Set([
+  "--json",
+  "--dry-run",
+  "--force",
+  "-f",
+  "--global",
+  "-g",
+  "--dev",
+  "--save",
+  "-S",
+  "--save-dev",
+  "-D",
+  "--save-prod",
+  "-P",
+  "--save-exact",
+  "-E",
+  "--ignore-scripts",
+  "--offline",
+  "--prefer-offline",
+  "--progress",
+  "--long",
+  "-l",
+  "--parseable",
+  "-p",
+  "--all",
+  "-a",
+  "--silent",
+  "-s",
+  "--quiet",
+  "-q",
+  "--verbose",
+  "-d",
+]);
+// The npm options that take a value, so the word after one is that value, not the subcommand.
+const NPM_VALUE_OPTIONS = new Set([
+  "--prefix",
+  "-C",
+  "--registry",
+  "--userconfig",
+  "--globalconfig",
+  "--cache",
+  "--loglevel",
+  "--workspace",
+  "-w",
+  "--location",
+  "-L",
+  "--omit",
+  "--include",
+  "--otp",
+  "--scope",
+  "--tag",
+  "--node-options",
+  "--script-shell",
+  "--call",
+  "-c",
+  "--cache-max",
+  "--cache-min",
+]);
+// The npm subcommands that run a script or read metadata and fetch no package, so an install word among their operands
+// is a script name or a query, not an install.
+const NPM_SCRIPT_SUBCOMMANDS = new Set([
+  "run",
+  "run-script",
+  "test",
+  "t",
+  "tst",
+  "start",
+  "stop",
+  "restart",
+  "ls",
+  "list",
+  "ll",
+  "la",
+  "view",
+  "info",
+  "show",
+  "help",
+  "outdated",
+  "search",
+]);
+
+/**
+ * Whether the words after npm name an install spelling the rule refuses. npm reads its global options before the
+ * subcommand, and a value option consumes the word after it, so the subcommand is the first word left. A script or
+ * metadata subcommand keeps its operands unjudged; any other command, and any option the table does not know, is
+ * judged by each word, so no install form is newly allowed.
+ * @param {string[]} args
+ * @returns {boolean}
+ */
+function npmNamesInstall(args) {
+  let index = 0;
+  while (index < args.length && (args[index] ?? "").startsWith("-")) {
+    const option = args[index] ?? "";
+    if (option.includes("=") || NPM_BOOLEAN_OPTIONS.has(option)) {
+      index += 1;
+    } else if (NPM_VALUE_OPTIONS.has(option)) {
+      index += OPTION_VALUE_SPAN;
+    } else {
+      return args.some((word) => NPM_INSTALL_WORDS.has(npmSpelling(word)));
+    }
+  }
+  const subcommand = args[index];
+  if (subcommand !== undefined && NPM_SCRIPT_SUBCOMMANDS.has(npmSpelling(subcommand))) {
+    return false;
+  }
+  return args.some((word) => NPM_INSTALL_WORDS.has(npmSpelling(word)));
+}
+
 /**
  * A command word: its text with quotes removed, and whether an expansion supplies part of it.
  * @typedef {{text: string, dyn: string}} Word
@@ -2287,9 +2397,7 @@ function checkInstallCommand(step, where) {
     return status !== undefined && status.install && !status.informational;
   });
   const unfrozen = parts.some((part) => PNPM_LAUNCHER.test(part[0] ?? "") && pnpmUnfrozenInstall(part));
-  const npm = parts.some(
-    (part) => part[0] === "npm" && part.slice(1).some((word) => NPM_INSTALL_WORDS.has(npmSpelling(word)))
-  );
+  const npm = parts.some((part) => part[0] === "npm" && npmNamesInstall(part.slice(1)));
   const yarn = parts.some((part) => part[0] === "yarn" || part[0] === "yarnpkg");
   if (unfrozen) {
     fail("4", `${where} installs without --frozen-lockfile`);

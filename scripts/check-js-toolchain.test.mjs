@@ -93,6 +93,21 @@ function npmInstallCase(word) {
 }
 
 /**
+ * A workflow step that runs one npm command line, with the expected rule 4 result.
+ * @param {string} label
+ * @param {string} command
+ * @param {number} expected
+ * @returns {[string, string, number]}
+ */
+function npmStepCase(label, command, expected) {
+  return [
+    label,
+    workflowText(jobText("test", setupStep, retireStep, installStep, [`      - run: ${command}`])),
+    expected,
+  ];
+}
+
+/**
  * @param {(relative: string, text: string) => { status: number | null, stderr: string }} runChecker
  * @param {string} file
  * @param {[string, string, number][]} cases
@@ -390,6 +405,18 @@ function assertNodeProvisioning(runChecker) {
       workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: npm test"])),
       0,
     ],
+    npmStepCase("an npm install behind a value option", "npm --loglevel silent ci", 1),
+    npmStepCase("an npm install behind a workspace flag", "npm -w app install", 1),
+    npmStepCase("an npm install behind an inline value", "npm --prefix=/x isntall lodash", 1),
+    npmStepCase("an npm install after a bare double dash", "npm -- ci", 1),
+    npmStepCase("an npm update naming an install word", "npm update ci", 1),
+    npmStepCase("an npm exec running an install", "npm exec -- npm install", 1),
+    npmStepCase("an npm install behind an unknown option", "npm --unknown-flag ci", 1),
+    npmStepCase("an npm run of a script named it", "npm run it", 0),
+    npmStepCase("an npm run of a script named add", "npm run add", 0),
+    npmStepCase("an npm run behind a value option", "npm --loglevel silent run ci", 0),
+    npmStepCase("an npm test with an install word after the separator", "npm test -- install", 0),
+    npmStepCase("an npm run behind a boolean option", "npm --json run it", 0),
   ];
   assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", nodeCases), []);
 
@@ -1076,6 +1103,19 @@ function actionNameMismatches(checkTrackedFile) {
 }
 
 /**
+ * Inserts text at the one place an anchor occurs, and fails the test when the anchor is missing or repeated, so a
+ * fixture that did not apply cannot pass.
+ * @param {string} text
+ * @param {string} anchor
+ * @param {string} insertion
+ * @returns {string}
+ */
+function replaceOnce(text, anchor, insertion) {
+  assert.equal(text.split(anchor).length - 1, 1, `the fixture anchor must occur once: ${anchor}`);
+  return text.replace(anchor, () => insertion);
+}
+
+/**
  * Mutations of the real oxlint configuration that the class heading checks judge: a class (b) or (d) rule under its
  * heading, a class (c) rule inside a scoped override, and an unscoped class (c) rule.
  * @param {string} original
@@ -1088,7 +1128,8 @@ function headingCases(original) {
    * @returns {string}
    */
   const topLevelRule = (letter, rule) =>
-    original.replace(
+    replaceOnce(
+      original,
       '\n  "rules": {\n',
       `\n  "rules": {\n    // (${letter}) fixture heading for the rule below.\n    // Fixture reason for the rule below.\n    "${rule}": "off",\n`
     );
@@ -1097,7 +1138,8 @@ function headingCases(original) {
     ["a class (d) rule", topLevelRule("d", "fixture/rule-d"), 0, null],
     [
       "a class (c) rule inside a scoped override",
-      original.replace(
+      replaceOnce(
+        original,
         '"import/no-nodejs-modules": "off",',
         '"import/no-nodejs-modules": "off",\n        // Fixture reason for the class (c) rule.\n        "fixture/rule-c": "off",'
       ),
