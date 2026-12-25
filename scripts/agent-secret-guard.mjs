@@ -850,34 +850,11 @@ function nextSegmentsOf(line) {
   segments.push(line.slice(start));
   return segments;
 }
-/** A word that could be a git subcommand: lowercase words with dashes, and no value-like punctuation. */
-const NEXT_PLAUSIBLE_SUBCOMMAND = /^[a-z][a-z-]*$/u;
-/**
- * True when a metadata subcommand appears among git's options before any plausible other subcommand, so that a word such
- * as status after diff is an argument, not the subcommand. Known value options and their values are skipped, and words
- * with value-like punctuation, such as a separate config entry, are read past.
- * @param {string[]} options
- * @returns {boolean}
- */
-function nextMetadataBeforeSubcommand(options) {
-  for (let index = 0; index < options.length; index++) {
-    const word = options[index] ?? "";
-    if (NEXT_METADATA_SUBCOMMAND_WORD.test(word)) {
-      return true;
-    }
-    if (NEXT_GIT_VALUE_OPTIONS.has(word)) {
-      index += 1;
-    } else if (NEXT_PLAUSIBLE_SUBCOMMAND.test(word)) {
-      return false;
-    }
-  }
-  return false;
-}
 /**
  * The refusal of one segment that runs git in command position with a metadata subcommand: an expansion anywhere in it,
- * or a file-reading option among its words before --. A metadata subcommand is recognised anywhere among git's options,
- * since a global option with a separate value, such as --config-env, may sit before it. The subcommand itself may be an
- * expansion, which could be a metadata subcommand.
+ * or a file-reading option among its words before --. The subcommand is the first word after git's global options, and
+ * the separate values of the listed global options are skipped. An expansion in the subcommand position counts too, since
+ * it could be a metadata subcommand.
  * @param {string} segment
  * @param {string} [text] - The words to read, which may be the segment with its quotes removed.
  * @returns {"file" | "expansion" | undefined}
@@ -893,11 +870,10 @@ function nextGitSegmentRefusal(segment, text = segment) {
   const subcommandIsMetadata =
     subcommand !== undefined &&
     (NEXT_METADATA_SUBCOMMAND_WORD.test(subcommand) || subcommand.includes("$") || subcommand.includes("`"));
-  const metadataSomewhere = nextMetadataBeforeSubcommand(options);
-  if (!subcommandIsMetadata && !metadataSomewhere) {
+  if (!subcommandIsMetadata) {
     return;
   }
-  if (subcommandIsMetadata && nextHasExpansion(segment)) {
+  if (nextHasExpansion(segment)) {
     return "expansion";
   }
   return options.some((word) => nextNamesFileReadingOption(word)) ? "file" : undefined;
@@ -906,11 +882,13 @@ function nextGitSegmentRefusal(segment, text = segment) {
  * The refusal of the arguments that a shell interpreter reads again as a command line. The interpreter may follow a chain
  * of wrappers with their own options and values, so the first interpreter after the head is the one that runs them. Each
  * argument after it is read as a command line, and so is the whole of them joined, which covers eval's argument list.
+ * The arguments of one segment belong to that segment alone, so a level costs no more than the text it reads.
  * @param {string} segment
- * @param {(line: string) => "file" | "expansion" | undefined} refuseLine
- * @returns {"file" | "expansion" | undefined}
+ * @param {(line: string, depth: number) => "file" | "expansion" | "nested" | undefined} refuseLine
+ * @param {number} depth
+ * @returns {"file" | "expansion" | "nested" | undefined}
  */
-function nextNestedRefusal(segment, refuseLine) {
+function nextNestedRefusal(segment, refuseLine, depth) {
   const words = nextSegmentWords(segment);
   let first = 0;
   while (first < words.length && NEXT_ASSIGNMENT_WORD.test(words[first] ?? "")) {
@@ -928,29 +906,27 @@ function nextNestedRefusal(segment, refuseLine) {
   }
   const argumentWords = words.slice(shellAt + 1);
   for (const candidate of [...argumentWords, argumentWords.join(" ")]) {
-    const refusal = refuseLine(candidate);
+    const refusal = refuseLine(candidate, depth + 1);
     if (refusal !== undefined) {
       return refusal;
     }
   }
 }
+/** How many shell interpreters may read one another's arguments before the text is refused rather than read further. */
+const NEXT_MAX_NESTED_SHELL_DEPTH = 4;
 /**
- * The first refusal among the segments of a shell line, or undefined when every segment is allowed.
+ * The first refusal among the segments of a shell line, or undefined when every segment is allowed. Past the nesting depth
+ * the text is refused, not read further, so the work stays linear in the length of the line.
  * @param {string} line
- * @returns {"file" | "expansion" | undefined}
+ * @param {number} [depth]
+ * @returns {"file" | "expansion" | "nested" | undefined}
  */
-function nextMetadataRefusalOf(line) {
+function nextMetadataRefusalOf(line, depth = 0) {
+  if (depth > NEXT_MAX_NESTED_SHELL_DEPTH) {
+    return "nested";
+  }
   return nextSegmentsOf(line)
-    .map((segment) => {
-      // Both views are checked: quote-aware words, and the words base read once quotes were removed.
-      const flat = segment.replaceAll(/["']/gu, "");
-      return (
-        nextGitSegmentRefusal(segment) ??
-        nextGitSegmentRefusal(segment, flat) ??
-        nextNestedRefusal(segment, nextMetadataRefusalOf) ??
-        nextNestedRefusal(flat, nextMetadataRefusalOf)
-      );
-    })
+    .map((segment) => nextGitSegmentRefusal(segment) ?? nextNestedRefusal(segment, nextMetadataRefusalOf, depth))
     .find((refusal) => refusal !== undefined);
 }
 
@@ -974,6 +950,9 @@ function nextGitRefusal(payload) {
   }
   if (refusal === "expansion") {
     return deny("Repository secret policy refuses expansions in a git metadata command; tool refused.");
+  }
+  if (refusal === "nested") {
+    return deny("Repository secret policy refuses shell interpreters nested too deeply to read; tool refused.");
   }
 }
 /**

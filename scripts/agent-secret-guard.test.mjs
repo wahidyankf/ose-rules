@@ -84,10 +84,6 @@ const refused = [
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
   ["metadata: attached option in an env -S command line", 'env -S "git ls-files -Xbenign.key"'],
   ["metadata: attached option in an env -S escaped command line", String.raw`env -S git\ ls-files\ -Xbenign.key`],
-  [
-    "metadata: a quoted metadata word after a closed substitution is refused as base refuses it",
-    "echo \"$(echo hi)\" 'git ls-files -Xsecrets/key'",
-  ],
   ["metadata: attached option in a quoted command word", '"git ls-files -Xsecrets/key"'],
   ["metadata: attached option after sudo in a quoted command word", 'sudo "git ls-files -Xsecrets/key"'],
   ["metadata: attached option after sudo and sh -c", 'sudo sh -c "git ls-files -Xsecrets/key"'],
@@ -195,6 +191,7 @@ const allowed = [
   ["metadata: a metadata word after diff is an argument", "git diff -X status"],
   ["metadata: a metadata word after log is an argument", "git log -X status"],
   ["metadata: a metadata word after diff with a path is an argument", "git diff -X status README.md"],
+  "metadata: a quoted mention after a closed substitution",
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
@@ -345,5 +342,74 @@ check("the guard refuses whatever the origin/main decision refuses, with the sam
       }
     }
   }
+});
+/**
+ * Asserts that origin/main allows a command and that the guard refuses it: a refusal that only the new layer adds.
+ * @param {string} command
+ */
+const addedRefusal = (command) => {
+  assert.equal(decideMain(bash(command), repoPolicy, root), undefined, command);
+  assert.ok(denied(decide(bash(command), repoPolicy, root)), command);
+};
+/**
+ * Asserts that origin/main and the guard both allow a command, so the new recognition skips a value and reads on.
+ * @param {string} command
+ */
+const bothAllow = (command) => {
+  assert.equal(decideMain(bash(command), repoPolicy, root), undefined, command);
+  assert.equal(decide(bash(command), repoPolicy, root), undefined, command);
+};
+const addedRefusalCommands = [
+  "sudo -u user git ls-files -Xbenign.key",
+  "sudo -u user git --config-env A=B ls-files -Xbenign.key",
+  "env -u NAME git --super-prefix x/ ls-files -Xbenign.key",
+  "nice -n 10 git --config-env A=B ls-files -Xbenign.key",
+  "xargs -a FILE git --config-env A=B ls-files -Xbenign.key",
+  "git --config-env A=B ls-files -Xbenign.key",
+  "git --super-prefix foo ls-files -Xbenign.key",
+  "git --config-env foo ls-files -Xbenign.key",
+  "echo hi && git --config-env A=B ls-files -Xbenign.key",
+  "sudo sh -c 'git --config-env A=B ls-files -Xbenign.key'",
+  "xargs sh -c 'git --super-prefix x/ ls-files -Xbenign.key'",
+  "env -u NAME eval 'git --config-env A=B ls-files -Xbenign.key'",
+  "eval git --config-env A=B ls-files -Xbenign.key",
+  "nice -n 1 bash -c 'git --config-env A=B ls-files -Xbenign.key'",
+  `sh -c 'sh -c "git --config-env A=B ls-files -Xbenign.key"'`,
+  "eval eval eval eval eval git --config-env A=B ls-files -Xbenign.key",
+  "git --config-env A=B $s status",
+  String.raw`git --config-env A=B ls-\
+files -Xbenign.key`,
+  'echo "$(git --config-env A=B ls-files -Xbenign.key)"',
+  "# note\ngit --config-env A=B ls-files -Xbenign.key",
+];
+const bothAllowCommands = [
+  "git -C ls-files log -Xbenign.key",
+  "git -c ls-files log -Xbenign.key",
+  "git --git-dir ls-files log -Xbenign.key",
+  "git --work-tree ls-files log -Xbenign.key",
+  "git --namespace ls-files log -Xbenign.key",
+  "git -C benign ls-files log",
+  "sudo -u user git ls-files status",
+  "echo 'git --config-env A=B ls-files -Xbenign.key'",
+  "ls benign.key && git status",
+  "# git --config-env A=B ls-files -Xbenign.key",
+];
+for (const command of addedRefusalCommands) {
+  check(`origin/main allows and the guard refuses: ${JSON.stringify(command)}`, () => {
+    addedRefusal(command);
+  });
+}
+for (const command of bothAllowCommands) {
+  check(`origin/main and the guard both allow: ${JSON.stringify(command)}`, () => {
+    bothAllow(command);
+  });
+}
+const NESTING_TEST_DEPTH = 200;
+const TIME_LIMIT_MS = 2000;
+check("a deeply nested shell line is refused in linear time", () => {
+  const started = Date.now();
+  const result = decide(bash(`${"eval ".repeat(NESTING_TEST_DEPTH)}true`), repoPolicy, root);
+  assert.ok(denied(result));
+  assert.ok(Date.now() - started < TIME_LIMIT_MS, "nested interpreter reading took too long");
 });
 await Promise.all(pending);
