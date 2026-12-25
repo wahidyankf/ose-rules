@@ -10,6 +10,9 @@ dependencies = ["semgrep==1.182.0", "ruff==0.17.2", "pip-audit==2.10.1"]
 [tool.uv]
 # Tools only: the project is never built or installed as a package.
 package = false
+# Resolve only releases uploaded before this fixed cutoff, seven days before the 2026-12-25 re-lock. The repository's
+# pnpm minimumReleaseAge is seven days too; the fixed date keeps the cutoff from drifting on later re-locks.
+exclude-newer = "2026-12-18T00:00:00Z"
 # Semgrep 1.182.0 pins mcp, wcmatch, and OpenTelemetry to versions with published advisories. These overrides replace
 # them with patched releases. docs/reference/security-waivers.md records each advisory and the waiver.
 override-dependencies = [

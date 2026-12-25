@@ -25,6 +25,31 @@ python.org release dates. An advisory published after that date is not reflected
 | Applied by  | implementation agent, delivery unit DU-24                                                     |
 | Files       | `scripts/security-scanners/pyproject.toml`, `scripts/security-scanners/uv.lock`, `.mise.toml` |
 
+## Release Age: Python Tools
+
+- **Rule:** `scripts/security-scanners/pyproject.toml` sets `exclude-newer = "2026-12-18T00:00:00Z"` under `[tool.uv]`,
+  seven days before the 2026-12-25 re-lock. The repository's pnpm `minimumReleaseAge` is also seven days, so no Python
+  release uploaded after the cutoff resolves. The date is fixed, so later re-locks keep the same cutoff.
+- **Relative setting not kept:** `exclude-newer = "7 days"` was tried first. uv resolved it to 2026-12-18T08:27Z, which
+  admitted filelock 4.6.2, uploaded at 2026-12-18T00:16Z, so the fixed date was used instead.
+- **Re-lock:** `uv lock` with uv 0.13.5 moved eight packages to the newest release uploaded before the cutoff. No direct
+  dependency or override changed.
+
+| Package          | Before (uploaded)      | After (uploaded)      |
+| ---------------- | ---------------------- | --------------------- |
+| bracex           | 3.4 (2026-12-19)       | 3.3 (2026-12-15)      |
+| filelock         | 4.7.0 (2026-12-18)     | 4.6.1 (2026-12-15)    |
+| platformdirs     | 4.16.0 (2026-12-18)    | 4.15.1 (2026-12-15)   |
+| protobuf         | 7.37.1 (2026-12-18)    | 7.37.0 (2026-12-09)   |
+| pygments         | 2.21.1 (2026-12-22)    | 2.21.0 (2026-08-17)   |
+| python-multipart | 0.0.37 (2026-12-18)    | 0.0.36 (2026-12-17)   |
+| rpds-py          | 2026.12.2 (2026-12-24) | 2026.9.1 (2026-10-04) |
+| starlette        | 1.11.2 (2026-12-19)    | 1.10.0 (2026-10-24)   |
+
+- **Checks on 2026-12-25:** the newest upload-time in `uv.lock` is 2026-12-17T11:27Z, before the cutoff.
+  `uv lock --locked` and the pip-audit gate exit 0, and pip-audit reports no known vulnerabilities in the locked graph.
+  The ruff, Semgrep, and python-tests gates exit 0. No waiver or lint suppression was added.
+
 ## Results per Package
 
 | Package                                                    | Pinned  | Released   | Result                   | Basis                                                     |
