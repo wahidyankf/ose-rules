@@ -61,8 +61,7 @@ work on it.
 
 ## Which Rules Win
 
-A command center works on a target repository, which may be thin or another command center. The clash rule has two
-halves, and both bind:
+A command center works on a target repository, which may be of any type. The clash rule has two halves, and both bind:
 
 1. When the command center's rules and the target repository's own instructions clash, **the target repository wins**.
 2. Where the target repository is silent, **the rules of the command center the work runs from apply**.

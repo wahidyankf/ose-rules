@@ -18,6 +18,7 @@ The coordination repository keeps one list of the repositories it can reach:
 | Field      | Records                                                 |
 | ---------- | ------------------------------------------------------- |
 | identity   | the repository's name and its local checkout path       |
+| type       | command center, rule source, or thin repository         |
 | membership | every named set it belongs to                           |
 | owns       | the source, rules, and operations it is responsible for |
 | delivery   | how a change to it normally lands on its main line      |
@@ -69,8 +70,8 @@ The request as a whole finishes when no target remains open.
 
 Work on a target halts, and the problem is reported, when its checkout cannot be found, when more than one repository
 could be the one meant, or when its own instructions disagree with its inventory entry. The coordination repository
-creates no checkout, adds no remote, and settles no rule conflict on the owner's behalf. Targets the problem does not
-touch proceed.
+creates no checkout, adds no remote, and settles no rule conflict on the owner's behalf beyond what Repository Types
+decides. Targets the problem does not touch proceed.
 
 Guessing places a change in a repository nobody asked to change, or takes a decision that belonged to its owner. Undoing
 either costs far more than reading the report.
