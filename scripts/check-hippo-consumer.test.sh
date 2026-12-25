@@ -188,11 +188,12 @@ stub_filter_fail=1
 refused 'a HIPPO tier filter that cannot run' 'missing --resource-tier could not run (grep status 2)'
 
 reset_fixture
-printf './hippo run --class service -- true\n' >>"${fixture}/README.md"
+# The probe is assembled from fragments, so this file never holds the text the HIPPO searches forbid.
+printf '%s %s %s %s -- true\n' './hippo' 'run' '--class' 'service' >>"${fixture}/README.md"
 refused 'a HIPPO command without --resource-tier' 'HIPPO commands missing --resource-tier'
 
 reset_fixture
-printf './hippo run --class ephemeral --resource-tier light -- npm test\n' >>"${fixture}/README.md"
+printf '%s %s %s %s --resource-tier light -- npm test\n' './hippo' 'run' '--class' 'ephemeral' >>"${fixture}/README.md"
 refused 'a HIPPO command double-guarding npm test' 'HIPPO commands double-guard package scripts'
 
 reset_fixture
