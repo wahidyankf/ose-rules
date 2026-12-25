@@ -149,13 +149,14 @@ bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
 | `150-hostname-trailing-underscore`       | an underscore continues a hostname token; real hostnames still block           |
 | `160-range-history`                      | each commit in a range is screened; a value added then deleted still blocks    |
 | `170-canary-fails-closed`                | missing detection, disclosure, or scanner failure blocks and cleans up         |
+| `190-failing-producer-fails-closed`      | a failing git producer is a scan error, never a pass                           |
 
 Every probe value is assembled at run time from fragments, so no string this repository's own gate would flag exists in
 any test file — a test that hardcoded one would block the commit that added it. `assert_absent` reports only a length on
 failure: naming the value would make a failing test the disclosure the test prevents.
 
 Every shell file here, the cases included, is clean under `shfmt -d` with default settings and
-`shellcheck --severity=warning`, so a repository whose own shell gates run those tools can adopt byte-identical copies.
-The synthetic term set is written with `printf` rather than a heredoc for the same reason: a formatter re-indenting a
-heredoc body would turn its tab separators into spaces. A case is sourced rather than executed, so it names its dialect
-with a `# shellcheck shell=bash` directive instead of a shebang.
+`shellcheck --severity=style --enable=all`, so a repository whose own shell gates run those tools can adopt
+byte-identical copies. The synthetic term set is written with `printf` rather than a heredoc for the same reason: a
+formatter re-indenting a heredoc body would turn its tab separators into spaces. A case is sourced rather than executed,
+so it names its dialect with a `# shellcheck shell=bash` directive instead of a shebang.
