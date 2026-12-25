@@ -46,7 +46,8 @@ adopter with no wiki records where it keeps them.
 ## Enforcement
 
 Unenforced by decision in this catalog: the pages live outside every repository, so no repository check reads them. The
-review that closes a plan checks them.
+closing read-back checks them, per
+[The Closing Sequence](plans/008-knowledge-capture-and-archival.md#the-closing-sequence).
 
 ## Principles
 

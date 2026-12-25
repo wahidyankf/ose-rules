@@ -73,3 +73,6 @@ Closing is one transaction, in this order:
    changed, per [Design Documents](../design-documents.md);
 3. set the PP's status line to `Status: Done`; and
 4. correct every live statement that still describes the plan as active.
+
+A local plan file closes by the same sequence, run by whoever closes it: the design-document check in step 2 and the
+read-back apply to it alike.
