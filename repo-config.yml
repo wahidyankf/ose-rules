@@ -1160,7 +1160,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/check-hippo-consumer.sh }
+          - literal: -c
+          - literal: "bash scripts/check-hippo-consumer.test.sh && exec bash scripts/check-hippo-consumer.sh"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
