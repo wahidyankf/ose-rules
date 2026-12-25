@@ -16,5 +16,6 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*", "commitlint.config.mjs"]
+  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*", "commitlint.config.mjs"],
+  "exclude": ["node_modules", "scripts/security-scanners/.venv", "scripts/security-scanners/semgrep/tests"]
 }

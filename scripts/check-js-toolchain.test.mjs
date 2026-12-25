@@ -1197,6 +1197,9 @@ await test("the toolchain checker accepts supported headings, scopes class (c), 
       maxBuffer: ARCHIVE_BUFFER_BYTES,
     });
     execFileSync("tar", ["-xf", "-", "-C", fixture], { input: archive });
+    // The manifests are read from the working tree, so the checker is judged on the pins being changed, not on HEAD's.
+    copyFileSync(path.join(root, "package.json"), path.join(fixture, "package.json"));
+    copyFileSync(path.join(root, "pnpm-workspace.yaml"), path.join(fixture, "pnpm-workspace.yaml"));
     mkdirSync(path.join(fixture, "node_modules"));
     symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
     copyFileSync(
@@ -2135,4 +2138,113 @@ await test("the checker reads a tracked tree whose path list exceeds one mebibyt
   } finally {
     rmSync(fixture, { force: true, recursive: true });
   }
+});
+
+/**
+ * @param {string} text
+ * @returns {string}
+ */
+const unchanged = (text) => text;
+
+// The dependency pins: every dependency, devDependency, optional and peer dependency, and engines value, plus each
+// override target in pnpm-workspace.yaml, names one exact version, so an install never resolves a different one.
+await test("the toolchain checker refuses a ranged dependency, engines value, or override target", () => {
+  const FIXTURE_FILES = [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".mise.toml",
+    "tsconfig.json",
+    "repo-config.yml",
+    ".oxlintrc.json",
+    "scripts/check-js-toolchain.mjs",
+  ];
+  /**
+   * Runs the checker over a tracked fixture whose package.json and pnpm-workspace.yaml are edited as text first.
+   * @param {(text: string) => string} editPackage
+   * @param {(text: string) => string} editWorkspace
+   * @returns {{ status: number | null, stderr: string }}
+   */
+  const runWithEdits = (editPackage, editWorkspace) => {
+    const fixture = mkdtempSync(path.join(os.tmpdir(), "toolchain-pins-"));
+    try {
+      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+      Object.assign(env, {
+        GIT_CEILING_DIRECTORIES: path.dirname(fixture),
+        GIT_CONFIG_GLOBAL: os.devNull,
+        GIT_CONFIG_SYSTEM: os.devNull,
+      });
+      for (const name of FIXTURE_FILES) {
+        mkdirSync(path.dirname(path.join(fixture, name)), { recursive: true });
+        copyFileSync(path.join(root, name), path.join(fixture, name));
+      }
+      const packagePath = path.join(fixture, "package.json");
+      writeFileSync(packagePath, editPackage(readFileSync(packagePath, "utf8")));
+      const workspacePath = path.join(fixture, "pnpm-workspace.yaml");
+      writeFileSync(workspacePath, editWorkspace(readFileSync(workspacePath, "utf8")));
+      mkdirSync(path.join(fixture, "node_modules"));
+      symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
+      execFileSync("git", ["init", "--quiet", fixture], { env });
+      execFileSync("git", ["add", "--", ...FIXTURE_FILES], { cwd: fixture, env });
+      const run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], {
+        cwd: fixture,
+        encoding: "utf8",
+        env,
+      });
+      return { status: run.status, stderr: run.stderr };
+    } finally {
+      rmSync(fixture, { force: true, recursive: true });
+    }
+  };
+  const baseline = runWithEdits(unchanged, unchanged);
+  assert.equal(baseline.status, 0, baseline.stderr);
+  /** @type {[string, (text: string) => string, (text: string) => string, RegExp][]} */
+  const rangedCases = [
+    [
+      "a caret devDependency",
+      (text) => text.replace('"husky": "9.1.7"', '"husky": "^9.1.7"'),
+      unchanged,
+      /rule 1: .*husky/u,
+    ],
+    [
+      "a tilde dependency",
+      (text) =>
+        text.replace(
+          '  "devDependencies": {',
+          '  "dependencies": {\n    "left-pad": "~1.3.0"\n  },\n  "devDependencies": {'
+        ),
+      unchanged,
+      /rule 1: .*left-pad/u,
+    ],
+    [
+      "a range peer dependency",
+      (text) =>
+        text.replace(
+          '  "devDependencies": {',
+          '  "peerDependencies": {\n    "typescript": ">=6 <8"\n  },\n  "devDependencies": {'
+        ),
+      unchanged,
+      /rule 1: .*typescript/u,
+    ],
+    [
+      "a caret engines node",
+      (text) => text.replace('"node": "24.24.0"', '"node": "^24.24.0"'),
+      unchanged,
+      /rule 1: .*engines/u,
+    ],
+    [
+      "a ranged override target",
+      unchanged,
+      (text) => text.replace(/smol-toml: .*$/mu, "smol-toml: ^1.9.1"),
+      /rule 1: .*smol-toml/u,
+    ],
+  ];
+  const errors = [];
+  for (const [label, editPackage, editWorkspace, expected] of rangedCases) {
+    const result = runWithEdits(editPackage, editWorkspace);
+    if (result.status !== 1 || !expected.test(result.stderr)) {
+      errors.push(`${label}: expected exit 1 naming ${expected}, got ${result.status}: ${result.stderr}`);
+    }
+  }
+  assert.deepEqual(errors, []);
 });

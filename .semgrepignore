@@ -1,0 +1,8 @@
+# Paths the Semgrep static scan skips. Each entry names its reason; the scan covers all other tracked source.
+# Dependencies and the uv virtual environment are installed code, not authored source.
+node_modules/
+.venv/
+# Byte-identical fixture corpora that another repository verifies by digest (AGENTS.md, Layout). They are test data.
+specs/fixtures/
+# The rule test inputs are intentionally insecure, so each line in them is a deliberate match for one rule.
+scripts/security-scanners/semgrep/tests/

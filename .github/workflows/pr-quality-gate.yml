@@ -45,8 +45,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # mise installs the Node.js and pnpm versions that .mise.toml pins, so a runner's image cannot move them. The action
-      # is pinned to a full commit SHA, and mise to a release at least seven days old.
+      # mise installs the Node.js, pnpm, uv, and Python versions that .mise.toml pins, so a runner's image cannot move
+      # them. The action is pinned to a full commit SHA, and mise to a release at least seven days old.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -82,8 +82,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # mise installs the Node.js and pnpm versions that .mise.toml pins, so a runner's image cannot move them. The action
-      # is pinned to a full commit SHA, and mise to a release at least seven days old.
+      # mise installs the Node.js, pnpm, uv, and Python versions that .mise.toml pins, so a runner's image cannot move
+      # them. The action is pinned to a full commit SHA, and mise to a release at least seven days old.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -117,8 +117,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # mise installs the Node.js and pnpm versions that .mise.toml pins, so a runner's image cannot move them. The action
-      # is pinned to a full commit SHA, and mise to a release at least seven days old.
+      # mise installs the Node.js, pnpm, uv, and Python versions that .mise.toml pins, so a runner's image cannot move
+      # them. The action is pinned to a full commit SHA, and mise to a release at least seven days old.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -139,12 +139,14 @@ jobs:
             --entry format-staged --entry markdown-format --entry markdown-lint \
             --entry artifact-metadata --entry word-budget --entry quality-gates \
             --entry internal-links --entry mermaid \
+            --entry frontmatter --entry heading-hierarchy --entry naming --entry readme-index \
+            --entry mermaid-direction \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   # The repository checks: remote dispatch, harness adapters, the HIPPO consumer
   # policy, the shell linter, and the JavaScript toolchain: the convention's checks,
   # the strict oxlint run, and the dependency audit. The linter needs a pinned
-  # ShellCheck, because the runner image ships a different one.
+  # ShellCheck and shfmt, because the runner image ships a different ShellCheck.
   repository-checks:
     name: Repository checks
     runs-on: ubuntu-24.04
@@ -155,8 +157,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # mise installs the Node.js and pnpm versions that .mise.toml pins, so a runner's image cannot move them. The action
-      # is pinned to a full commit SHA, and mise to a release at least seven days old.
+      # mise installs the Node.js, pnpm, uv, and Python versions that .mise.toml pins, so a runner's image cannot move
+      # them. The action is pinned to a full commit SHA, and mise to a release at least seven days old.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -192,18 +194,39 @@ jobs:
             "${RUNNER_TEMP}/pinned-bin/shellcheck"
           printf '%s\n' "${RUNNER_TEMP}/pinned-bin" >> "${GITHUB_PATH}"
 
+      # The same pin and checksum rule as ShellCheck, with the digest GitHub publishes for the release asset. mise-action
+      # also installs shfmt from .mise.toml, so this copy is placed on PATH after it and the run step below proves the
+      # verified copy is the one that resolves.
+      - name: Install the pinned shfmt
+        env:
+          SHFMT_VERSION: "3.14.1"
+          SHFMT_LINUX_X86_64_SHA256: "76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf"
+        run: |
+          set -eu
+          binary="${RUNNER_TEMP}/shfmt_v${SHFMT_VERSION}_linux_amd64"
+          curl --fail --location --silent --show-error \
+            "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" \
+            --output "${binary}"
+          printf '%s  %s\n' "${SHFMT_LINUX_X86_64_SHA256}" "${binary}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/pinned-bin"
+          install -m 0755 "${binary}" "${RUNNER_TEMP}/pinned-bin/shfmt"
+          printf '%s\n' "${RUNNER_TEMP}/pinned-bin" >> "${GITHUB_PATH}"
+
       - name: Run the repository gates
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -eu
+          test "$(command -v shfmt)" = "${RUNNER_TEMP}/pinned-bin/shfmt"
           export PATH="${GITHUB_WORKSPACE}/node_modules/.bin:${PATH}"
           ./rhino gate run --surface pull-request \
             --entry remote-dispatch-refusal --entry harness-adapters \
             --entry hippo-consumer --entry shell-lint --entry staged-environment \
             --entry js-toolchain --entry js-lint --entry js-typecheck --entry js-audit \
-            --entry js-toolchain-tests \
+            --entry js-toolchain-tests --entry mermaid-direction-tests --entry gate-wiring \
+            --entry python-lint --entry python-format --entry python-tests \
+            --entry semgrep-rules-test --entry semgrep --entry pip-audit \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   # The single required status check. A job that was skipped or cancelled is not

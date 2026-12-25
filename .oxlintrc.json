@@ -136,5 +136,12 @@
       }
     }
   ],
-  "ignorePatterns": ["node_modules/**", "worktrees/**", "local-tmp/**", "specs/fixtures/**"]
+  "ignorePatterns": [
+    "node_modules/**",
+    "worktrees/**",
+    "local-tmp/**",
+    "specs/fixtures/**",
+    ".venv/**",
+    "scripts/security-scanners/semgrep/tests/**"
+  ]
 }

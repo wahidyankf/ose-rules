@@ -1,5 +1,15 @@
 # Node and pnpm are pinned here by mise, the only source of the Node.js version.
-# pnpm matches packageManager in package.json.
+# pnpm matches packageManager in package.json. ShellCheck and shfmt are what the shell gates lint and format with.
+# min_version is the mise release CI installs, so an older mise refuses to read this file.
+min_version = "2026.12.6"
+
 [tools]
 node = "24.24.0"
 pnpm = "12.29.0"
+shellcheck = "0.11.0"
+shfmt = "3.14.1"
+# uv runs the Python scanners and linters that scripts/security-scanners pins. 0.13.5 is the newest release
+# clear of GHSA-hq85-5cpj-mr62 (fixed in 0.13.4) that also met the soak cutoff, so 0.13.1 is not used.
+uv = "0.13.5"
+# uv 0.13.5 cannot download CPython 3.14.11, which scripts/security-scanners requires, so mise provides it.
+python = "3.14.11"

@@ -1,0 +1,44 @@
+# The pinned Python tools behind the pull-request gates: the Semgrep static scan, the Ruff linter and formatter, and the
+# pip-audit dependency audit. Every gate runs them as `uv run --locked --project scripts/security-scanners <tool>`.
+[project]
+name = "security-scanners"
+version = "0.0.0"
+description = "Pinned lint, static-scan, and dependency-audit tools for the repository's pull-request gates."
+requires-python = "==3.14.11"
+dependencies = ["semgrep==1.182.0", "ruff==0.17.2", "pip-audit==2.10.1"]
+
+[tool.uv]
+# Tools only: the project is never built or installed as a package.
+package = false
+# Semgrep 1.182.0 pins mcp, wcmatch, and OpenTelemetry to versions with published advisories. These overrides replace
+# them with patched releases. docs/reference/security-waivers.md records each advisory and the waiver.
+override-dependencies = [
+  "mcp==1.30.0",
+  "wcmatch==13.0.0",
+  "opentelemetry-api==1.45.2",
+  "opentelemetry-sdk==1.45.2",
+  "opentelemetry-exporter-otlp-proto-http==1.45.2",
+  "opentelemetry-instrumentation-requests==0.66b2",
+  "opentelemetry-instrumentation-threading==0.66b2",
+]
+
+[tool.ruff]
+# The repository's Python files are checked by this project's pinned Ruff. The gates pass this file with --config, because
+# the scripts sit outside this directory and would not otherwise find it.
+target-version = "py314"
+line-length = 120
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# Every rule runs unless it is named below. Each ignore is a rule that contradicts the formatter, or a deprecated one.
+select = ["ALL"]
+ignore = [
+  # The formatter adds and removes trailing commas itself, so this rule would fight it.
+  "COM812",
+  # The formatter joins implicit string concatenation itself, so this rule would fight it.
+  "ISC001",
+  # D203 and D211 contradict each other. D211 (no blank line before a class docstring) is kept.
+  "D203",
+  # D212 and D213 contradict each other. D212 (summary on the first line) is kept.
+  "D213",
+]
