@@ -930,9 +930,117 @@ function nextMetadataRefusalOf(line, depth = 0) {
     .find((refusal) => refusal !== undefined);
 }
 
+/** The shell interpreters that run the text they read, from an argument or from standard input. */
+const NEXT_SHELL_RUNNERS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
+/**
+ * The bodies of the top-level command substitutions in a shell line, $( ... ) and backtick pairs, outside single quotes.
+ * Top-level bodies are disjoint, so reading them costs no more than the line; a body's own nested substitutions are read
+ * with it, since flattening it makes their commands command-position words.
+ * @param {string} line
+ * @returns {string[]}
+ */
+function nextSubstitutionBodies(line) {
+  /** @type {string[]} */
+  const bodies = [];
+  let quote;
+  let depth = 0;
+  let start = 0;
+  let inBacktick = false;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index] ?? "";
+    if (quote === "'") {
+      if (char === "'") {
+        quote = undefined;
+      }
+    } else if (char === "\\") {
+      index += 1;
+    } else if (char === "'" && depth === 0 && !inBacktick) {
+      quote = char;
+    } else if (!inBacktick && char === "$" && line[index + 1] === "(") {
+      if (depth === 0) {
+        start = index + "$(".length;
+      }
+      depth += 1;
+      index += 1;
+    } else if (depth > 0 && char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        bodies.push(line.slice(start, index));
+      }
+    } else if (char === "`" && depth === 0) {
+      if (inBacktick) {
+        bodies.push(line.slice(start, index));
+      } else {
+        start = index + 1;
+      }
+      inBacktick = !inBacktick;
+    }
+  }
+  return bodies;
+}
+/**
+ * True when a top-level command substitution's body refuses under the flattened view, which reads its commands as words.
+ * @param {string} line
+ * @returns {boolean}
+ */
+function nextSubstitutionRefusal(line) {
+  return nextSubstitutionBodies(line).some(
+    (body) => nextMetadataRefusalOf(body.replaceAll(/["']/gu, "")) !== undefined
+  );
+}
+/**
+ * True when a segment runs a shell interpreter, after any assignment and wrapper words.
+ * @param {string} piece
+ * @returns {boolean}
+ */
+function nextPieceRunsShell(piece) {
+  const words = nextSegmentWords(piece);
+  let sawWrapper = false;
+  for (const word of words) {
+    if (NEXT_ASSIGNMENT_WORD.test(word)) {
+      continue;
+    }
+    if (NEXT_SHELL_RUNNERS.has(word)) {
+      return true;
+    }
+    if (NEXT_COMMAND_WRAPPERS.has(word) || (sawWrapper && word.startsWith("-"))) {
+      sawWrapper = true;
+      continue;
+    }
+    return false;
+  }
+  return false;
+}
+/**
+ * True when a line pipes text into a shell, and git with a metadata subcommand and a file-reading option follows in the
+ * same line: the shell runs the piped text, so the git command in it runs too.
+ * @param {string} line
+ * @returns {boolean}
+ */
+function nextPipedShellRefusal(line) {
+  if (
+    !line
+      .split("|")
+      .slice(1)
+      .some((piece) => nextPieceRunsShell(piece))
+  ) {
+    return false;
+  }
+  const words = line.replaceAll(/["']/gu, "").split(/\s+/u).filter(Boolean);
+  const gitAt = words.findIndex((word) => NEXT_GIT_PROGRAM_WORD.test(word));
+  if (gitAt === -1) {
+    return false;
+  }
+  const after = words.slice(gitAt + 1);
+  return (
+    after.some((word) => NEXT_METADATA_SUBCOMMAND_WORD.test(word)) &&
+    after.some((word) => nextNamesFileReadingOption(word))
+  );
+}
 /**
  * The refusal that the git metadata recognition adds to origin/main's decision: a file-reading option or an expansion in a
- * git command in command position, found by the wrapper, option, and nested-interpreter rules. It only ever refuses.
+ * git command in command position, a refusal inside a command substitution, or a file-reading option in text piped into a
+ * shell. It only ever refuses.
  * @param {unknown} payload
  * @returns {Dict | undefined}
  */
@@ -944,7 +1052,8 @@ function nextGitRefusal(payload) {
   if (typeof command !== "string") {
     return;
   }
-  const refusal = nextMetadataRefusalOf(metadataLine(command));
+  const line = metadataLine(command);
+  const refusal = nextMetadataRefusalOf(line);
   if (refusal === "file") {
     return deny("Repository secret policy refuses a file-reading option in a git metadata command; tool refused.");
   }
@@ -953,6 +1062,14 @@ function nextGitRefusal(payload) {
   }
   if (refusal === "nested") {
     return deny("Repository secret policy refuses shell interpreters nested too deeply to read; tool refused.");
+  }
+  if (nextSubstitutionRefusal(line)) {
+    return deny(
+      "Repository secret policy refuses a file-reading option in a git command inside a substitution; tool refused."
+    );
+  }
+  if (nextPipedShellRefusal(line)) {
+    return deny("Repository secret policy refuses a file-reading option in text piped into a shell; tool refused.");
   }
 }
 /**
