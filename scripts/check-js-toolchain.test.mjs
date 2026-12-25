@@ -80,6 +80,34 @@ function compositeText(...lines) {
 }
 
 /**
+ * A workflow step that runs one npm install spelling, which rule 4 must refuse.
+ * @param {string} word
+ * @returns {[string, string, number]}
+ */
+function npmInstallCase(word) {
+  return [
+    `an npm ${word} install`,
+    workflowText(jobText("test", setupStep, retireStep, installStep, [`      - run: npm ${word} lodash`])),
+    1,
+  ];
+}
+
+/**
+ * A workflow step that runs one npm command line, with the expected rule 4 result.
+ * @param {string} label
+ * @param {string} command
+ * @param {number} expected
+ * @returns {[string, string, number]}
+ */
+function npmStepCase(label, command, expected) {
+  return [
+    label,
+    workflowText(jobText("test", setupStep, retireStep, installStep, [`      - run: ${command}`])),
+    expected,
+  ];
+}
+
+/**
  * @param {(relative: string, text: string) => { status: number | null, stderr: string }} runChecker
  * @param {string} file
  * @param {[string, string, number][]} cases
@@ -349,6 +377,46 @@ function assertNodeProvisioning(runChecker) {
       ),
       0,
     ],
+    ...[
+      "add",
+      "i",
+      "in",
+      "isntall",
+      "ins",
+      "isnt",
+      "inst",
+      "ic",
+      "ci",
+      "clean-install",
+      "install-clean",
+      "install-cl",
+      "isntall-clean",
+      "it",
+      "sit",
+      "install-test",
+      "install-ci-test",
+      "installClean",
+      "cleanInstall",
+      "installCi",
+      "installTest",
+    ].map((word) => npmInstallCase(word)),
+    [
+      "an npm test that installs nothing",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: npm test"])),
+      0,
+    ],
+    npmStepCase("an npm install behind a value option", "npm --loglevel silent ci", 1),
+    npmStepCase("an npm install behind a workspace flag", "npm -w app install", 1),
+    npmStepCase("an npm install behind an inline value", "npm --prefix=/x isntall lodash", 1),
+    npmStepCase("an npm install after a bare double dash", "npm -- ci", 1),
+    npmStepCase("an npm update naming an install word", "npm update ci", 1),
+    npmStepCase("an npm exec running an install", "npm exec -- npm install", 1),
+    npmStepCase("an npm install behind an unknown option", "npm --unknown-flag ci", 1),
+    npmStepCase("an npm run of a script named it", "npm run it", 0),
+    npmStepCase("an npm run of a script named add", "npm run add", 0),
+    npmStepCase("an npm run behind a value option", "npm --loglevel silent run ci", 0),
+    npmStepCase("an npm test with an install word after the separator", "npm test -- install", 0),
+    npmStepCase("an npm run behind a boolean option", "npm --json run it", 0),
   ];
   assert.deepEqual(provisioningMismatches(runChecker, ".github/workflows/fixture.yml", nodeCases), []);
 
@@ -1034,7 +1102,81 @@ function actionNameMismatches(checkTrackedFile) {
   return errors;
 }
 
-await test("the toolchain checker accepts supported headings and rejects class f", () => {
+/**
+ * Inserts text at the one place an anchor occurs, and fails the test when the anchor is missing or repeated, so a
+ * fixture that did not apply cannot pass.
+ * @param {string} text
+ * @param {string} anchor
+ * @param {string} insertion
+ * @returns {string}
+ */
+function replaceOnce(text, anchor, insertion) {
+  assert.equal(text.split(anchor).length - 1, 1, `the fixture anchor must occur once: ${anchor}`);
+  return text.replace(anchor, () => insertion);
+}
+
+/**
+ * Mutations of the real oxlint configuration that the class heading checks judge: a class (b) or (d) rule under its
+ * heading, a class (c) rule inside a scoped override, and an unscoped class (c) rule.
+ * @param {string} original
+ * @returns {[string, string, number, RegExp | null][]}
+ */
+function headingCases(original) {
+  /**
+   * @param {string} letter
+   * @param {string} rule
+   * @returns {string}
+   */
+  const topLevelRule = (letter, rule) =>
+    replaceOnce(
+      original,
+      '\n  "rules": {\n',
+      `\n  "rules": {\n    // (${letter}) fixture heading for the rule below.\n    // Fixture reason for the rule below.\n    "${rule}": "off",\n`
+    );
+  return [
+    ["a class (b) rule", topLevelRule("b", "fixture/rule-b"), 0, null],
+    ["a class (d) rule", topLevelRule("d", "fixture/rule-d"), 0, null],
+    [
+      "a class (c) rule inside a scoped override",
+      replaceOnce(
+        original,
+        '"import/no-nodejs-modules": "off",',
+        '"import/no-nodejs-modules": "off",\n        // Fixture reason for the class (c) rule.\n        "fixture/rule-c": "off",'
+      ),
+      0,
+      null,
+    ],
+    [
+      "a class (c) rule outside a scoped override",
+      topLevelRule("c", "fixture/rule-c"),
+      1,
+      /is a class \(c\) rule outside a scoped override/u,
+    ],
+  ];
+}
+
+/**
+ * @param {string} fixture
+ * @param {Record<string, string | undefined>} env
+ * @param {string} original
+ */
+function assertHeadingCases(fixture, env, original) {
+  const config = path.join(fixture, ".oxlintrc.json");
+  for (const [label, text, expected, message] of headingCases(original)) {
+    writeFileSync(config, text);
+    const run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], {
+      cwd: fixture,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(run.status, expected, `${label}: ${run.stderr}`);
+    if (message !== null) {
+      assert.match(run.stderr, message);
+    }
+  }
+}
+
+await test("the toolchain checker accepts supported headings, scopes class (c), and rejects class f", () => {
   const fixture = mkdtempSync(path.join(os.tmpdir(), "toolchain-test-"));
   const templates = path.join(fixture, "empty-templates");
   mkdirSync(templates);
@@ -1126,6 +1268,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
         assert.match(run.stderr, /heading that is not one of the classes/u);
       }
     }
+    assertHeadingCases(fixture, env, original);
     writeFileSync(config, original);
     const action = path.join(fixture, ".github/actions/setup-node/action.yml");
     mkdirSync(path.dirname(action), { recursive: true });
