@@ -78,6 +78,9 @@ A plan may coordinate work across several repositories. Coordination is the only
 
 Each repository keeps its own instructions and performs its own mutations, proof, and cleanup. A coordinating plan may
 say _when_ a repository acts; it never says _how_, and it never acts on that repository's behalf under its own rules.
+Where the target's own instructions are silent, this boundary yields to
+[Which Rules Win](../../../conventions/structure/repository-types.md#which-rules-win): the rules of the command center
+that the work runs from apply there.
 
 The reason is ownership, not politeness. A repository's rules exist for constraints a coordinating plan does not know; a
 plan overriding them substitutes its own incomplete model for the one actually checked.

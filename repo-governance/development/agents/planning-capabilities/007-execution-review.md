@@ -39,9 +39,10 @@ is verified in the final delivery record. The review follows the precise cleanup
 
 ## Why Review and Closing Are Separate Steps
 
-Closing is mechanical: set the status line to `Status: Done`, correct every live statement that still describes the plan
-as active, and read it back. Nothing moves. It is the kind of step that gets done quickly and without much thought,
-which is exactly why the thinking has to happen before it and be recorded as a verdict.
+Closing is mechanical: bring the design documents up to date or record that nothing in them changed, set the status line
+to `Status: Done`, correct every live statement that still describes the plan as active, and read it back. Nothing
+moves. It is the kind of step that gets done quickly and without much thought, which is exactly why the thinking has to
+happen before it and be recorded as a verdict.
 
 Merging the two would make the judgement a side effect of the status change. In practice that means the judgement is
 skipped, and the plan is closed because closing was the task.

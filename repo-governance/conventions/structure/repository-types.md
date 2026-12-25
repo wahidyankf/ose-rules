@@ -51,7 +51,8 @@ Both keep full governance of their own, with their skills, agents, and workflows
   ships as part of its product stays.
 - **Protection:** removing harness folders removes their guard hooks. A command center's global configuration guards
   agents working from it; Git hooks and CI leak scans guard every other session and contributor. A thin public
-  repository's semantic leak review runs from a command center.
+  repository's semantic leak review runs from a command center, and an agent in that repository runs it there before
+  every push, per [PR Leak Review](../../workflows/quality/pr-leak-review.md).
 
 A session may start inside a thin repository and do any work there; only its agent file and gates bind it. A command
 center's rules, such as planning, apply only when the work runs from that command center. Where another document says a

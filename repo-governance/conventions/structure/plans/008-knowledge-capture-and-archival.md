@@ -69,7 +69,7 @@ holds only when all of these do:
 Closing is one transaction, in this order:
 
 1. confirm the recorded execution verdict permits it;
-2. bring the design documents and System Landscape of what the plan changed up to date, per
-   [Design Documents](../design-documents.md);
+2. bring the design documents and System Landscape of what the plan changed up to date, or record that nothing in them
+   changed, per [Design Documents](../design-documents.md);
 3. set the PP's status line to `Status: Done`; and
 4. correct every live statement that still describes the plan as active.
