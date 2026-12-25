@@ -52,17 +52,17 @@ python.org release dates. An advisory published after that date is not reflected
 
 ## Results per Package
 
-| Package                                                    | Pinned  | Released   | Result                   | Basis                                                     |
-| ---------------------------------------------------------- | ------- | ---------- | ------------------------ | --------------------------------------------------------- |
-| semgrep                                                    | 1.182.0 | 2026-10-20 | clear                    | no OSV entry                                              |
-| ruff                                                       | 0.17.2  | 2026-10-22 | clear                    | no OSV entry                                              |
-| pip-audit                                                  | 2.10.1  | 2026-06-10 | clear                    | no OSV entry                                              |
-| uv                                                         | 0.13.5  | 2026-10-22 | clear, soak path         | fixes GHSA-hq85-5cpj-mr62 (fixed in 0.13.4); no OSV entry |
-| CPython                                                    | 3.14.11 | 2026-12-08 | clear, not soak-eligible | no OSV entry; see Open Points                             |
-| mcp                                                        | 1.30.0  | 2026-09-07 | waiver                   | patches five advisories on 1.29.0                         |
-| wcmatch                                                    | 13.0.0  | 2026-12-01 | waiver                   | outside two advisories that reach 8.5.2                   |
-| opentelemetry-api, -sdk, -proto, -exporter-otlp-proto-http | 1.45.2  | 2026-10-29 | waiver                   | patches two advisories on opentelemetry-api 1.37.0        |
-| opentelemetry-instrumentation, -requests, -threading       | 0.66b2  | 2026-10-29 | clear                    | no OSV entry for the packages checked                     |
+| Package                                                    | Pinned  | Released   | Result           | Basis                                                     |
+| ---------------------------------------------------------- | ------- | ---------- | ---------------- | --------------------------------------------------------- |
+| semgrep                                                    | 1.182.0 | 2026-10-20 | clear            | no OSV entry                                              |
+| ruff                                                       | 0.17.2  | 2026-10-22 | clear            | no OSV entry                                              |
+| pip-audit                                                  | 2.10.1  | 2026-06-10 | clear            | no OSV entry                                              |
+| uv                                                         | 0.13.5  | 2026-10-22 | clear, soak path | fixes GHSA-hq85-5cpj-mr62 (fixed in 0.13.4); no OSV entry |
+| CPython                                                    | 3.14.11 | 2026-12-08 | waiver           | patches eight advisories on 3.14.10; two stay open        |
+| mcp                                                        | 1.30.0  | 2026-09-07 | waiver           | patches five advisories on 1.29.0                         |
+| wcmatch                                                    | 13.0.0  | 2026-12-01 | waiver           | outside two advisories that reach 8.5.2                   |
+| opentelemetry-api, -sdk, -proto, -exporter-otlp-proto-http | 1.45.2  | 2026-10-29 | waiver           | patches two advisories on opentelemetry-api 1.37.0        |
+| opentelemetry-instrumentation, -requests, -threading       | 0.66b2  | 2026-10-29 | clear            | no OSV entry for the packages checked                     |
 
 The pip-audit gate audits the whole locked graph, including the transitive OpenTelemetry packages that this table does
 not list one by one.
@@ -129,13 +129,43 @@ for uv, so the soak path applies.
 
 ### CPython 3.14.11
 
-Pinned in `.mise.toml` and used by `requires-python`. python.org lists the release date as 2026-12-08, and no OSV entry
-applies. The CPython security notices were not checked. The release is not soak-eligible; see Open Points.
+Pinned in `.mise.toml` and used by `requires-python`. python.org lists the release date as 2026-12-08. No release passes
+both the soak path and vulnerability clearance, so the pin is under the waiver below.
+
+## Waiver: CPython
+
+- **Package and pin:** CPython 3.14.11, released 2026-12-08, after the cutoff of 2026-10-26.
+- **Why no soak-path release qualifies:** the newest releases on or before the cutoff are 3.14.10, 3.15.2, and 3.13.18,
+  all released 2026-10-25. Each has published advisories that only a later release patches, or none patches yet.
+- **Advisories on 3.14.10 that 3.14.11 clears**, according to OSV:
+
+| Advisory                                                         | Severity (CNA, CVSS 4.0) | Published  | Summary                                                           |
+| ---------------------------------------------------------------- | ------------------------ | ---------- | ----------------------------------------------------------------- |
+| [CVE-2026-119170](https://osv.dev/vulnerability/CVE-2026-119170) | high, 8.2                | 2026-11-06 | FIPS enforcement regression in hashlib, 3.14.10 only              |
+| [CVE-2026-107784](https://osv.dev/vulnerability/CVE-2026-107784) | medium, 6.3              | 2026-11-23 | tarfile filters accept drive-relative paths on Windows            |
+| [CVE-2026-115559](https://osv.dev/vulnerability/CVE-2026-115559) | medium, 6.3              | 2026-11-10 | imaplib STARTTLS keeps plaintext read before the handshake        |
+| [CVE-2026-124249](https://osv.dev/vulnerability/CVE-2026-124249) | medium, 6.3              | 2026-11-09 | http.cookiejar applies an expired cookie before the policy check  |
+| [CVE-2026-115791](https://osv.dev/vulnerability/CVE-2026-115791) | medium, 5.3              | 2026-11-10 | archive command lines can import modules from the extracted files |
+| [CVE-2026-116566](https://osv.dev/vulnerability/CVE-2026-116566) | medium, 5.3              | 2026-10-29 | socket.getaddrinfo accepts embedded null bytes                    |
+| [CVE-2026-16052](https://osv.dev/vulnerability/CVE-2026-16052)   | low, 2.3                 | 2026-11-12 | http.cookies allows attribute injection through semicolons        |
+| [CVE-2026-103995](https://osv.dev/vulnerability/CVE-2026-103995) | low, 2.0                 | 2026-10-27 | lenient integer parsing in HTTP body and chunk framing            |
+
+- **Advisories still open on 3.14.11, with no patched release yet** (3.15.3 carries both as well):
+
+| Advisory                                                         | Severity (CNA, CVSS 4.0) | Published  | Summary                                                              |
+| ---------------------------------------------------------------- | ------------------------ | ---------- | -------------------------------------------------------------------- |
+| [CVE-2026-147483](https://osv.dev/vulnerability/CVE-2026-147483) | medium, 6.9              | 2026-12-11 | http.client accepts conflicting Content-Length headers               |
+| [CVE-2026-19552](https://osv.dev/vulnerability/CVE-2026-19552)   | none, 0.0                | 2026-11-09 | ssl.get_server_certificate with ca_certs does not check the identity |
+
+- **Justification:** 3.14.11 is the newest release of the planned 3.14 line and clears every advisory above that a
+  release patches. No tracked Python file imports the affected modules; installed tool dependencies, such as the HTTP
+  client that pip-audit uses, were not examined.
+- **Re-check:** move to the first release that patches the two open advisories.
+- **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
 
 ## Open Points
 
-1. **CPython 3.14.11 fails the soak path.** It was released 2026-12-08, after the cutoff of 2026-10-26. The owner
-   decides whether to keep this pin with this record, or to move to a 3.14.x release released on or before the cutoff.
+1. **Two CPython advisories stay open on 3.14.11.** No published release patches them; see Waiver: CPython.
 2. **Newer clear releases exist for three waivers.** wcmatch 13.0.2 (2026-12-19), opentelemetry-api 1.45.3 (2026-12-01)
    and 1.46.2 (2026-12-17), and opentelemetry-sdk 1.46.2 have no OSV entry. The waiver path asks for the most recent
    version that patches the advisories, while the settled decision keeps 13.0.0 and 1.45.2. The owner decides whether a

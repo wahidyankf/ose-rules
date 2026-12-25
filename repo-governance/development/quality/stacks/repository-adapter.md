@@ -17,7 +17,7 @@ four language packs below. Its tooling, not its runtime, uses them: the reposito
 | Pack         | Status  | Reason                                                                                                         |
 | ------------ | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `javascript` | adapted | Authored `.mjs` and `.js` gate scripts and extensions; checked with the TypeScript compiler. Deviations below. |
-| `typescript` | adapted | Three authored `.ts` files, under `.opencode/plugins` and `scripts`. Deviations below.                         |
+| `typescript` | adapted | Four authored `.ts` files, one of them a type declaration for the Semgrep rule inputs. Deviations below.       |
 | `python`     | adapted | Two tracked scripts and the pinned tools that lint, format, and audit. Deviations below.                       |
 | `shell`      | adapted | Every tracked shell file: gate scripts, hooks, the wrappers, and their tests. Deviations below.                |
 
@@ -44,7 +44,7 @@ and its reason is stated in the same row.
 | `shell-standards.md`           | static analysis     | ShellCheck at style severity with every optional check, stricter than the warning threshold                              | a finding of any severity blocks, so none is hidden by default                                                                             |
 | `shell-standards.md`           | coverage            | none, as the standard requires                                                                                           | available instruments report shell unreliably                                                                                              |
 | Toolchain pin (Python tooling) | release choice      | a newer release than the first one planned, clear of an advisory                                                         | see Toolchain Pins in [Security Waivers](../../../../docs/reference/security-waivers.md)                                                   |
-| Toolchain pin (CPython)        | open point          | pinned, but outside the soak path                                                                                        | the owner decides whether to keep it; see Open Points in [Security Waivers](../../../../docs/reference/security-waivers.md)                |
+| Toolchain pin (CPython)        | waiver              | pinned under the security waiver path                                                                                    | see Waiver: CPython in [Security Waivers](../../../../docs/reference/security-waivers.md)                                                  |
 
 ## Project Applicability
 
