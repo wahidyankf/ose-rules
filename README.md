@@ -168,7 +168,7 @@ GitHub Releases. A correction is another commit on `main`; prior commits remain 
 
 ## Related Repositories
 
-`ose-rules` is one of the eight `ose-projects` repositories. The label is navigation only: it is not an organization, a
+`ose-rules` is one of the seven `ose-projects` repositories. The label is navigation only: it is not an organization, a
 parent repository, a parity group, or a shared release, and each member versions, gates, and releases independently. The
 [Related Repositories](repo-governance/conventions/structure/related-repositories.md) convention holds the rules. This
 catalogue is specific to this repository and is never copied with a catalog artifact, which names no repository.
@@ -186,9 +186,6 @@ catalogue is specific to this repository and is never copied with a catalog arti
 - [`rhino`](https://github.com/wahidyankf/rhino) — public, MIT. Owns repository-hygiene validation: its source,
   specifications, and releases. Upstream consumption through `./rhino`; it also adopts artifacts from here (knowledge
   sharing). Start there to change RHINO itself rather than its use here.
-- [`beaver-nest`](https://github.com/wahidyankf/beaver-nest) — public, MIT. Owns the BeaverNest family product and its
-  applied learning lab. Knowledge sharing: it adopts artifacts from here by explicit copy. Start there to work on
-  BeaverNest.
 - [`ose-rules`](https://github.com/wahidyankf/ose-rules) — public, MIT. This repository: the portable catalog. Start
   here to adopt or change a catalog artifact.
 - [`py-typekit`](https://github.com/wahidyankf/py-typekit) — public, MIT. Owns a library of typed functional primitives
