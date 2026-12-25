@@ -16,6 +16,8 @@ and the selecting inventory follow [Stack Packs](../../../conventions/structure/
 
 ## Directory Map
 
+- [Repository Adapter](repository-adapter.md) — this repository's record of its adopted packs, decisions, deviations,
+  and version sources; it is not a stack standard
 - [Ansible Standards](ansible-standards.md) — lint gates, validated role inputs, idempotent tasks, check-mode diffs, and
   Molecule or ansible-test verification
 - [ASP.NET Core Standards](aspnet-core-standards.md) — on the .NET baseline: startup-validated options, validated

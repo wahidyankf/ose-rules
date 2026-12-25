@@ -30,11 +30,12 @@ author of its own rules.
 Roots are direct. An agent looking for a governed artifact opens one of three places and finds it, without a package
 boundary, a build step, or a generated intermediate in between.
 
-| Root                                            | Holds                                                             |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| [`repo-governance/`](repo-governance/README.md) | principles, conventions, development standards, and workflows     |
-| [`agents/`](agents/README.md)                   | canonical agent definitions                                       |
-| [`.agents/skills/`](.agents/skills/README.md)   | canonical skills, one directory per skill, each with a `SKILL.md` |
+| Root                                            | Holds                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`repo-governance/`](repo-governance/README.md) | principles, conventions, development standards, and workflows                       |
+| [`agents/`](agents/README.md)                   | canonical agent definitions                                                         |
+| [`.agents/skills/`](.agents/skills/README.md)   | canonical skills, one directory per skill, each with a `SKILL.md`                   |
+| [`docs/`](docs/README.md)                       | reference records the gates and policies cite, such as the security waiver register |
 
 Beside them, [`specs/`](specs/README.md) holds the shared fixture corpora, and `scripts/` holds the repository's own
 gates. Some of those scripts, with the example files at the root, are also tested templates that the
@@ -104,7 +105,8 @@ only the work that must run on the author's machine: `pre-commit` rewrites stage
 path in the Git index, `commit-msg` lints the message, and `pre-push` scans the pushed range for leaks. The pull-request
 workflow replays those and runs every other check as four parallel jobs that the required `quality-gate` job aggregates.
 `pnpm run check:complete` runs the whole `pull-request` surface locally over your change. Run `mise install` once to get
-the pinned Node.js and pnpm, `pnpm install` to restore the lockfile, and `pnpm run lint` for the strict oxlint gate
+the pinned Node.js, pnpm, ShellCheck, shfmt, uv, and Python, `pnpm install` to restore the lockfile,
+`pnpm run test:quick` for the typecheck, lint, and unit-test gates, and `pnpm run lint` for the strict oxlint gate
 alone.
 
 `./rhino` is a wrapper, not the tool: it installs the release `rhino.lock` pins, verifies the published archive digest
@@ -112,40 +114,90 @@ before extracting and the executable's reported identity before running, and ref
 `rhino` on `PATH`. Exit `125` is the wrapper refusing; every other code is RHINO's. A correction to the pin ships as a
 new version, never an edit to what a published tag resolved to.
 
-| Check                     | Surface                      | Scope         | Command                                                             |
-| ------------------------- | ---------------------------- | ------------- | ------------------------------------------------------------------- |
-| `format-staged`           | `pre-commit`, `pull-request` | changed files | `scripts/format-staged.sh` (rewrites locally, verifies clean in CI) |
-| `staged-environment`      | `pre-commit`, `pull-request` | git index     | `scripts/check-tracked-paths.sh`                                    |
-| `commit-message`          | `commit-msg`, `pull-request` | commit        | `scripts/check-commit-message.sh`                                   |
-| `commit-history`          | `pull-request`               | commit range  | `scripts/check-commit-range.sh <base> <head>`                       |
-| `public-safety-range`     | `pre-push`, `pull-request`   | commit range  | `scripts/public-safety/check.sh`                                    |
-| `public-safety-message`   | `pull-request`               | commit range  | `scripts/public-safety/check.sh`                                    |
-| `public-safety-tree`      | `pull-request`               | global        | `scripts/public-safety/check.sh`                                    |
-| `public-safety-tests`     | `pull-request`               | global        | `scripts/public-safety/tests/run.sh`                                |
-| `markdown-format`         | `pull-request`               | global        | `pnpm exec oxfmt --check .`                                         |
-| `markdown-lint`           | `pull-request`               | global        | `pnpm exec markdownlint-cli2`                                       |
-| `js-toolchain`            | `pull-request`               | global        | `node scripts/check-js-toolchain.mjs`                               |
-| `js-toolchain-tests`      | `pull-request`               | global        | `node --test scripts/check-js-toolchain.test.mjs`                   |
-| `js-lint`                 | `pull-request`               | global        | `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .` |
-| `js-typecheck`            | `pull-request`               | global        | `pnpm exec tsc -p tsconfig.json`                                    |
-| `js-audit`                | `pull-request`               | global        | `pnpm audit --audit-level=low`                                      |
-| `artifact-metadata`       | `pull-request`               | global        | `./rhino metadata validate`                                         |
-| `word-budget`             | `pull-request`               | global        | `./rhino governance word-budget validate`                           |
-| `quality-gates`           | `pull-request`               | global        | `./rhino governance quality-gates validate`                         |
-| `internal-links`          | `pull-request`               | global        | `./rhino md internal-link validate`                                 |
-| `mermaid`                 | `pull-request`               | global        | `./rhino md mermaid validate`                                       |
-| `remote-dispatch-refusal` | `pull-request`               | global        | `scripts/check-remote-dispatch-refusal.sh` and its test             |
-| `harness-adapters`        | `pull-request`               | global        | `./rhino harness adapters validate` and the hook tests              |
-| `hippo-consumer`          | `pull-request`               | global        | `scripts/check-hippo-consumer.sh`                                   |
-| `shell-lint`              | `pull-request`               | global        | `scripts/check-shell-lint.sh` (ShellCheck at warning severity)      |
+| Check                     | Surface                      | Scope         | Command                                                                                                                                                       | Test location                                                        |
+| ------------------------- | ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `format-staged`           | `pre-commit`, `pull-request` | changed files | `scripts/format-staged.sh` (rewrites locally, verifies clean in CI)                                                                                           | none here; CI replays it as a clean-tree check                       |
+| `staged-environment`      | `pre-commit`, `pull-request` | git index     | `scripts/check-tracked-paths.sh`                                                                                                                              | `scripts/check-tracked-paths.test.sh`                                |
+| `commit-message`          | `commit-msg`, `pull-request` | commit        | `scripts/check-commit-message.sh`                                                                                                                             | none here                                                            |
+| `commit-history`          | `pull-request`               | commit range  | `scripts/check-commit-range.sh <base> <head>`                                                                                                                 | none here                                                            |
+| `public-safety-range`     | `pre-push`, `pull-request`   | commit range  | `scripts/public-safety/check.sh`                                                                                                                              | `scripts/public-safety/tests/cases/` (through `public-safety-tests`) |
+| `public-safety-message`   | `pull-request`               | commit range  | `scripts/public-safety/check.sh`                                                                                                                              | `scripts/public-safety/tests/cases/` (through `public-safety-tests`) |
+| `public-safety-tree`      | `pull-request`               | global        | `scripts/public-safety/check.sh`                                                                                                                              | `scripts/public-safety/tests/cases/` (through `public-safety-tests`) |
+| `public-safety-tests`     | `pull-request`               | global        | `scripts/public-safety/tests/run.sh`                                                                                                                          | `scripts/public-safety/tests/run.sh` (is the test)                   |
+| `markdown-format`         | `pull-request`               | global        | `pnpm exec oxfmt --check .`                                                                                                                                   | none here; oxfmt is tested upstream                                  |
+| `markdown-lint`           | `pull-request`               | global        | `pnpm exec markdownlint-cli2`                                                                                                                                 | none here; markdownlint is tested upstream                           |
+| `js-toolchain`            | `pull-request`               | global        | `node scripts/check-js-toolchain.mjs`                                                                                                                         | `scripts/check-js-toolchain.test.mjs`                                |
+| `js-toolchain-tests`      | `pull-request`               | global        | `node --test scripts/check-js-toolchain.test.mjs`                                                                                                             | `scripts/check-js-toolchain.test.mjs` (is the test)                  |
+| `js-lint`                 | `pull-request`               | global        | `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .`                                                                                           | none here; the configuration is the check                            |
+| `js-typecheck`            | `pull-request`               | global        | `pnpm exec tsc -p tsconfig.json`                                                                                                                              | none here; the configuration is the check                            |
+| `js-audit`                | `pull-request`               | global        | `pnpm audit --audit-level=low`                                                                                                                                | none here; live registry check                                       |
+| `python-lint`             | `pull-request`               | global        | `uv run --locked --project scripts/security-scanners ruff check --config scripts/security-scanners/pyproject.toml .`                                          | none here; the configuration is the check                            |
+| `python-format`           | `pull-request`               | global        | `uv run --locked --project scripts/security-scanners ruff format --check --config scripts/security-scanners/pyproject.toml .`                                 | none here; the configuration is the check                            |
+| `python-tests`            | `pull-request`               | global        | `uv run --locked --project scripts/security-scanners python -I -B scripts/test-ci-node-npm.py`                                                                | `scripts/test-ci-node-npm.py` (is the test)                          |
+| `semgrep-rules-test`      | `pull-request`               | global        | `uv run --locked --project scripts/security-scanners semgrep --test --config scripts/security-scanners/semgrep/rules scripts/security-scanners/semgrep/tests` | `scripts/security-scanners/semgrep/tests/` (is the test)             |
+| `semgrep`                 | `pull-request`               | global        | `uv run --locked --project scripts/security-scanners semgrep scan --config scripts/security-scanners/semgrep/rules --error .`                                 | rules tested by `semgrep-rules-test`                                 |
+| `pip-audit`               | `pull-request`               | global        | `uv export --locked (hashes), then uv run pip-audit --require-hashes --strict`                                                                                | none here; live vulnerability check                                  |
+| `artifact-metadata`       | `pull-request`               | global        | `./rhino metadata validate`                                                                                                                                   | none here; RHINO validator                                           |
+| `word-budget`             | `pull-request`               | global        | `./rhino governance word-budget validate`                                                                                                                     | none here; RHINO validator                                           |
+| `quality-gates`           | `pull-request`               | global        | `./rhino governance quality-gates validate`                                                                                                                   | none here; RHINO validator                                           |
+| `internal-links`          | `pull-request`               | global        | `./rhino md internal-link validate`                                                                                                                           | none here; RHINO validator                                           |
+| `mermaid`                 | `pull-request`               | global        | `./rhino md mermaid validate`                                                                                                                                 | none here; RHINO validator                                           |
+| `frontmatter`             | `pull-request`               | global        | `./rhino md frontmatter validate`                                                                                                                             | none here; RHINO validator                                           |
+| `heading-hierarchy`       | `pull-request`               | global        | `./rhino md heading-hierarchy validate`                                                                                                                       | none here; RHINO validator                                           |
+| `naming`                  | `pull-request`               | global        | `./rhino md naming validate`                                                                                                                                  | none here; RHINO validator                                           |
+| `readme-index`            | `pull-request`               | global        | `./rhino md readme-index validate`                                                                                                                            | none here; RHINO validator                                           |
+| `gate-wiring`             | `pull-request`               | global        | `./rhino gate wiring validate`                                                                                                                                | none here; RHINO validator                                           |
+| `mermaid-direction`       | `pull-request`               | global        | `node scripts/check-mermaid-direction.mjs`                                                                                                                    | `scripts/check-mermaid-direction.test.mjs`                           |
+| `mermaid-direction-tests` | `pull-request`               | global        | `node --test scripts/check-mermaid-direction.test.mjs`                                                                                                        | `scripts/check-mermaid-direction.test.mjs` (is the test)             |
+| `remote-dispatch-refusal` | `pull-request`               | global        | `scripts/check-remote-dispatch-refusal.sh` and its test                                                                                                       | `scripts/check-remote-dispatch-refusal.test.sh`                      |
+| `harness-adapters`        | `pull-request`               | global        | `./rhino harness adapters validate` and the hook tests                                                                                                        | the hook and adapter tests named in its command                      |
+| `hippo-consumer`          | `pull-request`               | global        | `scripts/check-hippo-consumer.sh`                                                                                                                             | none here                                                            |
+| `shell-lint`              | `pull-request`               | global        | `scripts/check-shell-lint.sh` (ShellCheck and shfmt, pinned; see Security Controls)                                                                           | none here; it lints every tracked shell file                         |
 
 Every check is global or runs over a commit range, because a deletion anywhere can break an unaffected document: link,
-index, registry, and harness-parity checks read the whole tree. The repository holds no runtime code, so it has no unit,
-integration, or end-to-end tests, no behaviour corpus, and no coverage floor, and no network denial applies. That
-exemption follows the maintainer's decision D19 on the standard for tests and gates: a Markdown catalog is exempt from
-behaviour-driven development, unit tests, and coverage, and still runs the document checks and the leak scan in its
-pull-request gate. Markdown line length (`MD013`) stays disabled by the catalog's own decision; oxfmt wraps prose at 120
-columns instead.
+index, registry, and harness-parity checks read the whole tree. The repository's runtime code is its gate tooling: Bash
+scripts, JavaScript and TypeScript scripts, and one Python script with its test. Those scripts carry the tests named in
+the Test location column, and `test:unit` runs the Node.js ones. The repository has no product runtime, no behaviour
+corpus, and no coverage floor; decision D19 records the coverage exemption, and no network denial applies. Markdown line
+length (`MD013`) stays disabled by the catalog's own decision; oxfmt wraps prose at 120 columns instead.
+
+### Security Controls
+
+Each control is adopted, adapted, or not applicable here. A check named in the gate column runs in the pull-request
+workflow.
+
+| Control                         | Status         | Gate or reason                                                                                                                                                       |
+| ------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static code scan                | adopted        | `semgrep`, with its rules tested by `semgrep-rules-test`                                                                                                             |
+| Secret and credential screening | adopted        | `public-safety-*` runs TruffleHog, pinned by SHA-256, and screens private-metadata shapes; `staged-environment` refuses secret and machine-local files in the index  |
+| JavaScript dependency audit     | adopted        | `js-audit`, see Live Registry Checks                                                                                                                                 |
+| Python dependency audit         | adopted        | `pip-audit`, see Live Registry Checks                                                                                                                                |
+| Install integrity               | adopted        | frozen lockfile in CI, `pnpm install --ignore-scripts`, and `minimumReleaseAge`, `blockExoticSubdeps`, `trustPolicy`, and `strictDepBuilds` in `pnpm-workspace.yaml` |
+| Action and tool pinning         | adopted        | workflow actions pinned to full commit SHAs; ShellCheck and shfmt downloads checksum-verified                                                                        |
+| Shell lint and format           | adopted        | `shell-lint`: ShellCheck at style severity with every optional check, and `shfmt -d`                                                                                 |
+| Python lint and format          | adopted        | `python-lint` and `python-format`, Ruff with every rule selected except the four named in its configuration                                                          |
+| Advisory waivers                | adapted        | each pinned version with an advisory is recorded in `docs/reference/security-waivers.md`, under the waiver path of the Dependency Bump Policy                        |
+| Container image scan            | not applicable | no container image is built or tracked                                                                                                                               |
+| Infrastructure-as-code scan     | not applicable | no Terraform or Ansible configuration is tracked                                                                                                                     |
+| Dynamic application scan        | not applicable | the repository serves no application                                                                                                                                 |
+
+Load testing: not applicable yet, planned with k6.
+
+### Live Registry Checks
+
+Two gates query live vulnerability data, so they can fail without a change to the code. The owner of both is the
+repository maintainer.
+
+- **`js-audit`** (`pnpm audit --audit-level=low`). Scope: the packages in `pnpm-lock.yaml`, checked against the package
+  registry's advisory data on each pull-request run. The bundled npm and npx launchers sit outside this scope, and
+  JavaScript toolchain rule 4 retires them. Failure handling: the `repository-checks` job fails and `quality-gate`
+  blocks the merge. The maintainer upgrades to a patched release under the
+  [Dependency Bump Policy](repo-governance/development/workflow/dependency-bump-policy.md), or records a waiver in
+  [Security Waivers](docs/reference/security-waivers.md). The gate is never edited or skipped to pass.
+- **`pip-audit`** (`uv export --locked`, then `pip-audit --require-hashes --strict`). Scope: the whole locked graph of
+  `scripts/security-scanners`, transitive packages included, checked against pip-audit's default vulnerability service,
+  PyPI. Failure handling: the same as `js-audit`. The pins live in `scripts/security-scanners/pyproject.toml`, so an
+  upgrade or waiver changes that file and the register together.
 
 ## Adoption
 

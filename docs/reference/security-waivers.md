@@ -1,0 +1,118 @@
+---
+description: >-
+  Register of the dependency and toolchain versions this repository pins against published advisories, each with its
+  advisories, severities, release dates, justification, and who applied it.
+when_to_use: >-
+  Use when a pinned dependency, runtime, or tool needs its advisory status, its waiver, or its open decision checked.
+---
+
+# Security Waivers
+
+This register records each version that this repository pins against a published advisory, or pins through the security
+waiver path of the [Dependency Bump Policy](../../repo-governance/development/workflow/dependency-bump-policy.md). Each
+entry names the package and the pinned version, each advisory with its link and severity, the pinned version's release
+date, the justification, and who applied it.
+
+Facts were checked on 2026-12-25 against the OSV database (api.osv.dev), the GitHub Advisory Database, and PyPI and
+python.org release dates. An advisory published after that date is not reflected here.
+
+## Bump Record: Delivery Unit DU-24
+
+| Field       | Value                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| Bump date   | 2026-12-25                                                                                    |
+| Cutoff date | 2026-10-26, the bump date minus 60 days; soak-path versions must be released on or before it  |
+| Applied by  | implementation agent, delivery unit DU-24                                                     |
+| Files       | `scripts/security-scanners/pyproject.toml`, `scripts/security-scanners/uv.lock`, `.mise.toml` |
+
+## Results per Package
+
+| Package                                                    | Pinned  | Released   | Result                   | Basis                                                     |
+| ---------------------------------------------------------- | ------- | ---------- | ------------------------ | --------------------------------------------------------- |
+| semgrep                                                    | 1.182.0 | 2026-10-20 | clear                    | no OSV entry                                              |
+| ruff                                                       | 0.17.2  | 2026-10-22 | clear                    | no OSV entry                                              |
+| pip-audit                                                  | 2.10.1  | 2026-06-10 | clear                    | no OSV entry                                              |
+| uv                                                         | 0.13.5  | 2026-10-22 | clear, soak path         | fixes GHSA-hq85-5cpj-mr62 (fixed in 0.13.4); no OSV entry |
+| CPython                                                    | 3.14.11 | 2026-12-08 | clear, not soak-eligible | no OSV entry; see Open Points                             |
+| mcp                                                        | 1.30.0  | 2026-09-07 | waiver                   | patches five advisories on 1.29.0                         |
+| wcmatch                                                    | 13.0.0  | 2026-12-01 | waiver                   | outside two advisories that reach 8.5.2                   |
+| opentelemetry-api, -sdk, -proto, -exporter-otlp-proto-http | 1.45.2  | 2026-10-29 | waiver                   | patches two advisories on opentelemetry-api 1.37.0        |
+| opentelemetry-instrumentation, -requests, -threading       | 0.66b2  | 2026-10-29 | clear                    | no OSV entry for the packages checked                     |
+
+The pip-audit gate audits the whole locked graph, including the transitive OpenTelemetry packages that this table does
+not list one by one.
+
+## Waiver: mcp
+
+- **Package and pin:** mcp 1.30.0, released 2026-09-07. Semgrep 1.182.0 pins `mcp==1.29.0`, and the override in
+  `scripts/security-scanners/pyproject.toml` replaces that pin.
+- **Advisories on 1.29.0, each cleared by 1.30.0:**
+
+| Advisory            | CVE             | Severity (GitHub) | CVSS 3.1 | Published  | Summary                                                                         |
+| ------------------- | --------------- | ----------------- | -------- | ---------- | ------------------------------------------------------------------------------- |
+| GHSA-qx49-fqc8-xw99 | CVE-2026-115563 | high              | 7.5      | 2026-11-19 | OAuth client could send credentials to an authorization server the server chose |
+| GHSA-84m7-p3x7-pcfv | CVE-2026-59951  | medium            | 7.5      | 2026-10-15 | Unbounded session accumulation in the StreamableHTTP transport                  |
+| GHSA-w4fh-qvv9-3v23 | CVE-2026-116684 | medium            | 6.8      | 2026-10-27 | Bearer-token authentication accepts tokens issued for another server            |
+| GHSA-rwrf-2pqf-9j8j | CVE-2026-116686 | medium            | 6.5      | 2026-10-27 | Client fetched server-chosen `$ref` URLs while validating tool results          |
+| GHSA-5h93-6whr-6q8j | CVE-2026-116685 | medium            | 5.9      | 2026-10-27 | HTTP client followed cross-origin redirects that carried custom headers         |
+
+- **Justification:** every listed range ends below 1.30.0. 1.30.0 is the newest 1.x release, and no OSV entry lists it.
+  The newer 2.x line is a separate major version and is not selected.
+- **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
+
+## Waiver: wcmatch
+
+- **Package and pin:** wcmatch 13.0.0, released 2026-12-01. Semgrep 1.182.0 requires `wcmatch~=8.3`; the newest 8.x
+  release is 8.5.2 (2024-05-15), and both advisories below reach it.
+- **Advisories:**
+
+| Advisory            | CVE             | Severity (GitHub) | CVSS 3.1 | Published  | Affected range | Summary                                                             |
+| ------------------- | --------------- | ----------------- | -------- | ---------- | -------------- | ------------------------------------------------------------------- |
+| GHSA-53pm-wgxf-c6qf | CVE-2026-132276 | medium            | 5.9      | 2026-11-20 | up to 11.1     | Polynomial-time ReDoS on untrusted names with multi-star patterns   |
+| GHSA-5fhc-4v76-7q52 | CVE-2026-141598 | medium            | 5.9      | 2026-12-22 | up to 12.0.4   | Polynomial-time ReDoS on untrusted paths with several `**` patterns |
+
+- **Justification:** 13.0.0 is outside both ranges, and no OSV entry lists it. The newer 13.0.2 (2026-12-19) is also
+  clear, and is not selected under the settled decision; see Open Points.
+- **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
+
+## Waiver: OpenTelemetry
+
+- **Packages and pins:** opentelemetry-api, -sdk, -proto, and -exporter-otlp-proto-http 1.45.2, released 2026-10-29;
+  opentelemetry-instrumentation-requests and -threading 0.66b2, released 2026-10-29. Semgrep 1.182.0 requires the 1.37
+  line and `~=0.58b0`, and the overrides replace both.
+- **Advisories on opentelemetry-api 1.37.0, each cleared by 1.45.2:**
+
+| Advisory            | CVE             | Severity (GitHub) | CVSS 3.1 | Published  | Affected range | Summary                                                 |
+| ------------------- | --------------- | ----------------- | -------- | ---------- | -------------- | ------------------------------------------------------- |
+| GHSA-mf5v-w3w3-f6cg | CVE-2026-126360 | medium            | 5.3      | 2026-11-13 | up to 1.45.1   | Quadratic-time traceparent parsing, a denial of service |
+| GHSA-xcq7-p3pf-p88h | CVE-2026-114603 | medium            | 5.3      | 2026-10-22 | up to 1.45.0   | Unbounded tracestate parsing                            |
+
+- **Justification:** the 1.45.2 pins clear both advisories and keep the API, SDK, and exporter on one release line. No
+  advisory was found for the SDK 1.37.0, the exporter, or the instrumentation 0.58b0 packages. The instrumentation
+  packages move with the API so that the whole set stays on one line.
+- **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
+
+## Toolchain Pins
+
+### uv 0.13.5, not 0.13.1
+
+The plan named uv 0.13.1. GHSA-hq85-5cpj-mr62 (CVE-2026-119327, published 2026-10-20, GitHub severity critical) says
+uv's bundled CA store trusted an emSign root whose intermediate CA keys were compromised. It affects every release
+before 0.13.4, so 0.13.1 is not pinned. uv 0.13.5 (released 2026-10-22, on or before the cutoff) is the newest soak-path
+release with no OSV entry. 0.13.6 (released 2026-10-27) falls after the cutoff. No long-term-support line was identified
+for uv, so the soak path applies.
+
+### CPython 3.14.11
+
+Pinned in `.mise.toml` and used by `requires-python`. python.org lists the release date as 2026-12-08, and no OSV entry
+applies. The CPython security notices were not checked. The release is not soak-eligible; see Open Points.
+
+## Open Points
+
+1. **CPython 3.14.11 fails the soak path.** It was released 2026-12-08, after the cutoff of 2026-10-26. The owner
+   decides whether to keep this pin with this record, or to move to a 3.14.x release released on or before the cutoff.
+2. **Newer clear releases exist for three waivers.** wcmatch 13.0.2 (2026-12-19), opentelemetry-api 1.45.3 (2026-12-01)
+   and 1.46.2 (2026-12-17), and opentelemetry-sdk 1.46.2 have no OSV entry. The waiver path asks for the most recent
+   version that patches the advisories, while the settled decision keeps 13.0.0 and 1.45.2. The owner decides whether a
+   follow-up bump moves them.
+3. **The uv pin differs from the plan**, for the reason in the uv section above.

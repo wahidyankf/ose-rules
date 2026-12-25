@@ -18,6 +18,20 @@ Followed when: the field reads `pnpm@` followed by one exact version, with no ra
 
 Violated when: the field is absent, names another manager, or holds a range.
 
+Every version that `package.json` declares in `dependencies`, `devDependencies`, `optionalDependencies`,
+`peerDependencies`, or `engines`, and every target in the `overrides` block of `pnpm-workspace.yaml`, is one exact
+version. An override key may name a range, because the key selects the versions it replaces; only its target is one
+version.
+
+Reason: an exact version lets the lockfile record what each install resolves, so the install and the audit see the same
+versions.
+
+Followed when: each declared version and override target is one exact `x.y.z` version, with no range operator, tag, URL,
+or path.
+
+Violated when: a declared version or override target is a range such as `^1.2.3` or `>=1.0.0 <2`, a tag such as
+`latest`, or a URL or path.
+
 **2.** A project commits `pnpm-lock.yaml` and no other lockfile.
 
 Reason: one lockfile records the versions every install uses.
@@ -69,17 +83,7 @@ shell that this rule forbids, or the retirement step runs a command other than t
 `defaults` moves a provisioning job's steps to another shell or directory; or bundled `npm` or `npx` remains in the
 selected managed Node image.
 
-Checker limits: `js-toolchain` reads `run:` text as POSIX shell, whatever `shell:` names, and reads Dockerfile `RUN`
-lines only for Node.js sources; review owns Dockerfile installs. A step it cannot parse, such as a PowerShell backtick,
-is refused. A shell that reads standard input is refused when no heredoc body follows it, such as `curl … | bash`; its
-heredoc body is read as commands, as in `bash -s -- prod <<EOF`. Inside `((…))` a `<<` is a shift, never a heredoc.
-`bash -n`, `--version`, and `--help` run nothing and pass. Not read: a script file a step runs, a command named by a
-variable, a substitution's output, the environment (`PATH`, `BASH_ENV`), mise tasks, and actions other than `setup-node`
-and `mise-action`. Launchers read: `hippo run`, `corepack`, `env`, `timeout`, `mise`, `sudo`, `time`, `command`, `nice`,
-`nohup`, `setsid`, `ionice`, `xargs`, `exec`, `stdbuf`, `doas`, `flock`, `npx`, `pnpx`, `bunx`, `eval`, `watch`, and
-`pnpm` with `exec`, `x`, or `dlx`; a shell with `-c` runs its string. A shell string the checker must read is literal: a
-variable in its command position, such as `bash -c "$CMD"`, is refused. The checker guards against drift by honest
-authors, not deliberate evasion; review owns each unread form.
+Checker limits for rule 4 are in [Enforcement](004-enforcement.md#checker-limits-for-rule-4).
 
 **5.** The pull-request gate runs `pnpm audit --audit-level=low`, and its exit code decides the gate.
 
