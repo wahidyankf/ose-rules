@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
+# The loop reads compgen -e, a builtin that lists this shell's own exported names. Its status is not a
+# failure mode the test handles.
 # Verify raw native transport and physical destination policy in disposable read-only Git fixtures.
 set -euo pipefail
 # Git hooks export selectors; discover every native name before any fixture Git operation.
 git_local_env_vars=$(git rev-parse --local-env-vars) || exit 1
 while IFS= read -r git_local_env_var; do
-	unset "$git_local_env_var"
-done <<<"$git_local_env_vars"
+	unset "${git_local_env_var}"
+done <<<"${git_local_env_vars}"
 while IFS= read -r git_config_env_var; do
-	case "$git_config_env_var" in GIT_CONFIG_KEY_* | GIT_CONFIG_VALUE_*) unset "$git_config_env_var" ;; esac
-done < <(compgen -e)
+	case "${git_config_env_var}" in GIT_CONFIG_KEY_* | GIT_CONFIG_VALUE_*) unset "${git_config_env_var}" ;; *) ;; esac
+done < <(compgen -e || true)
 unset GIT_TEMPLATE_DIR
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
-python3 - "$repo" <<'PY'
+python3 - "${repo}" <<'PY'
 import json, os, pathlib, shutil, subprocess, sys, tempfile
 source = pathlib.Path(sys.argv[1])
 wrapper = source / '.commandcode/hooks/run-policy-hook.sh'

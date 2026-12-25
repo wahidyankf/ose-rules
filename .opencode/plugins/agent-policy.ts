@@ -54,8 +54,8 @@ const agentPolicyPlugin = {
   id: "agent-policy-local",
   setup: async (context: PluginContext): Promise<() => Promise<void>> => {
     // An identical copy under a project's dot directory is the local binding; the global source stays external.
-    // oxlint-disable-next-line unicorn/prefer-import-meta-properties -- the OpenCode loader may lack import.meta.filename
-    const scope = fileURLToPath(import.meta.url).includes("/.opencode/plugins/") ? "local" : "external";
+    // The URL leaves this path's characters unencoded, so the substring finds the same directory as the decoded path.
+    const scope = import.meta.url.includes("/.opencode/plugins/") ? "local" : "external";
     const directory = scope === "local" ? localCheckout() : sessionDirectory(context.location);
     const registration = await context.tool.hook(
       "execute.before",

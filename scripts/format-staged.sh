@@ -9,8 +9,8 @@ for file in "$@"; do
 	# A selected path can be a deletion. It has no working-tree bytes to format,
 	# and asking the formatter to read it turns a valid removal into a false
 	# failure.
-	[[ -e "$file" || -L "$file" ]] || continue
-	case "$file" in
+	[[ -e "${file}" || -L "${file}" ]] || continue
+	case "${file}" in
 	*.md | *.json | *.yml | *.yaml | *.js | *.mjs | *.cjs | *.ts | *.tsx | *.jsx)
 		# Paths under .oxfmtrc.json ignorePatterns are skipped by oxfmt itself, so the
 		# generated adapter bytes, the byte-identical fixtures, and the lock file stay
@@ -20,7 +20,7 @@ for file in "$@"; do
 		# oxfmt fails closed with exit 127.
 		# A path the .oxfmtrc.json ignore list names is skipped, not an error: a staged generated
 		# adapter or fixture is a valid change, and the formatter must not fail the commit for it.
-		oxfmt --write --no-error-on-unmatched-pattern "$file"
+		oxfmt --write --no-error-on-unmatched-pattern "${file}"
 		;;
 	*) ;;
 	esac

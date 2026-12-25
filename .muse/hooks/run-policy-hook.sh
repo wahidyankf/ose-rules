@@ -9,14 +9,14 @@ if [[ $# != 1 || $1 != agent-policy ]]; then
 	exit 2
 fi
 payload=$(cat)
-if [[ -z $payload ]]; then
+if [[ -z ${payload} ]]; then
 	printf '%s\n' 'Empty Muse hook payload.' >&2
 	exit 2
 fi
-output=$(printf '%s' "$payload" | /bin/bash "$repo/scripts/agent-policy-hook.sh" --harness muse) || {
+output=$(printf '%s' "${payload}" | /bin/bash "${repo}/scripts/agent-policy-hook.sh" --harness muse) || {
 	printf '%s\n' 'Repository policy endpoint failed; tool refused.' >&2
 	exit 2
 }
-[[ -z $output ]] && exit 0
-printf '%s\n' "$output" >&2
+[[ -z ${output} ]] && exit 0
+printf '%s\n' "${output}" >&2
 exit 2

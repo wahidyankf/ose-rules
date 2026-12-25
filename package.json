@@ -7,22 +7,25 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": "^24.24.0"
+    "node": "24.24.0"
   },
   "scripts": {
     "prepare": "husky && bash scripts/generate-local-adapters.sh",
     "format": "oxfmt --write .",
     "lint": "./hippo run --class ephemeral --resource-tier light --disk-path . -- oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node --test scripts/*.test.mjs",
+    "test:quick": "pnpm run typecheck && pnpm run lint && pnpm run test:unit",
     "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- ./scripts/check-hippo-consumer.sh",
     "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- ./scripts/check-complete.sh"
   },
   "devDependencies": {
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
+    "@commitlint/cli": "19.8.1",
+    "@commitlint/config-conventional": "19.8.1",
     "@types/node": "24.19.2",
-    "husky": "^9.1.7",
+    "husky": "9.1.7",
     "js-yaml": "5.4.1",
-    "markdownlint-cli2": "^0.23.2",
+    "markdownlint-cli2": "0.23.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",

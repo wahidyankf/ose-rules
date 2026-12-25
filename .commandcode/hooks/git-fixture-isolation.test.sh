@@ -2,7 +2,7 @@
 # Prove fixture initialization cannot follow an inherited Git selector into a disposable parent.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
-python3 - "$repo" <<'PY'
+python3 - "${repo}" <<'PY'
 import hashlib, json, os, pathlib, re, shlex, shutil, subprocess, sys, tempfile
 
 source = pathlib.Path(sys.argv[1])

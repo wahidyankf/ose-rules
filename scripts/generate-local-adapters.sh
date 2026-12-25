@@ -24,13 +24,13 @@ if [[ -z ${HIPPO_SESSION:-} ]]; then
 fi
 
 warn() {
-	printf 'warning: local agent adapters were not generated (%s); run: %s\n' "$1" "$manual" >&2
+	printf 'warning: local agent adapters were not generated (%s); run: %s\n' "$1" "${manual}" >&2
 }
 
 # running_after SECONDS: wait for the run to end, at most that long; true when it is still running.
 running_after() {
 	local deadline=$((SECONDS + $1))
-	while kill -0 "$run" 2>/dev/null; do
+	while kill -0 "${run}" 2>/dev/null; do
 		((SECONDS < deadline)) || return 0
 		sleep 0.2
 	done
@@ -40,22 +40,22 @@ running_after() {
 # TERM is HIPPO's clean stop: a queued run leaves the queue, and a started one stops its child and frees its lease.
 # Nothing is killed outright, which would strand both; a run slower than `grace` finishes stopping on its own.
 stop_run() {
-	kill -TERM -- "-$run" 2>/dev/null
-	running_after "$grace"
+	kill -TERM -- "-${run}" 2>/dev/null
+	running_after "${grace}"
 }
 
 run=''
 trap '[[ -z $run ]] || stop_run; warn "interrupted"; exit 0' HUP INT TERM
 
 set -m # the run leads its own process group, so one signal reaches every process of it
-(cd "$root" && exec "${generate[@]}") >/dev/null 2>&1 </dev/null &
+(cd "${root}" && exec "${generate[@]}") >/dev/null 2>&1 </dev/null &
 run=$!
 set +m
 
-if running_after "$bound"; then
+if running_after "${bound}"; then
 	stop_run
 	warn "gave up after ${bound}s"
-elif ! wait "$run"; then
+elif ! wait "${run}"; then
 	warn "generation failed"
 fi
 exit 0

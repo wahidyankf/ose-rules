@@ -11,6 +11,7 @@ scan:
     - node_modules
     - worktrees
     - local-tmp
+    - .venv
 
 harness:
   agents-root: agents
@@ -728,6 +729,42 @@ policies:
       text-colors: ["#000000", "#FFFFFF"]
       require-default-class: true
       exclude: ["**/.git/**", "**/node_modules/**", "**/local-tmp/**", "**/worktrees/**"]
+    frontmatter:
+      surfaces:
+        - glob: "repo-governance/**/*.md"
+          require: [description, when_to_use]
+        - glob: "agents/*.md"
+          require: [name, description, when_to_use]
+        - glob: "agents/README.md"
+          require: [description, when_to_use]
+        - glob: ".agents/skills/*/SKILL.md"
+          require: [name, description, when_to_use]
+    heading-hierarchy:
+      surfaces:
+        - glob: "repo-governance/**/*.md"
+        - glob: "agents/**/*.md"
+        - glob: ".agents/skills/**/*.md"
+        - glob: ".agents/README.md"
+      single-h1: true
+      max-level-jump: 1
+    naming:
+      # README indexes and skill entry points keep their conventional uppercase names, which kebab-case would refuse.
+      exempt: ["**/README.md", "**/SKILL.md"]
+      surfaces:
+        - glob: "repo-governance/**/*.md"
+          style: kebab-case
+        - glob: "agents/**/*.md"
+          style: kebab-case
+        - glob: ".agents/skills/**/*.md"
+          style: kebab-case
+        - glob: ".agents/README.md"
+          style: kebab-case
+    readme-index:
+      trees:
+        - path: repo-governance
+          require-direct-children: every-directory
+        - path: agents
+          require-direct-children: every-directory
   governance:
     word-budget:
       count: whitespace-separated
@@ -802,6 +839,15 @@ policies:
         - family: tutorial-in-the-field
         - family: tutorial-primer
         - family: tutorial-annotated-concept
+
+# Owner: repo-governance/development/quality/stacks/repository-adapter.md
+extensions:
+  software-development:
+    projects:
+      ose-rules:
+        path: .
+        kind: tooling
+        stacks: [javascript, typescript, python, shell]
 
 gates:
   composition:
@@ -1008,6 +1054,80 @@ gates:
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: frontmatter
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - { literal: md }
+          - { literal: frontmatter }
+          - { literal: validate }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: heading-hierarchy
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - { literal: md }
+          - { literal: heading-hierarchy }
+          - { literal: validate }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: naming
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - { literal: md }
+          - { literal: naming }
+          - { literal: validate }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: readme-index
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - { literal: md }
+          - { literal: readme-index }
+          - { literal: validate }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: gate-wiring
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - { literal: gate }
+          - { literal: wiring }
+          - { literal: validate }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: mermaid-direction
+      type: check
+      command:
+        executable: node
+        args:
+          - { literal: scripts/check-mermaid-direction.mjs }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: mermaid-direction-tests
+      type: check
+      command:
+        executable: node
+        args:
+          - { literal: --test }
+          - { literal: scripts/check-mermaid-direction.test.mjs }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
     - id: remote-dispatch-refusal
       type: check
       command:
@@ -1040,7 +1160,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/check-hippo-consumer.sh }
+          - literal: -c
+          - literal: "bash scripts/check-hippo-consumer.test.sh && exec bash scripts/check-hippo-consumer.sh"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -1106,6 +1227,110 @@ gates:
         args:
           - { literal: audit }
           - { literal: --audit-level=low }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: python-lint
+      type: check
+      command:
+        executable: uv
+        args:
+          - { literal: run }
+          - { literal: --locked }
+          - { literal: --project }
+          - { literal: scripts/security-scanners }
+          - { literal: ruff }
+          - { literal: check }
+          - { literal: --config }
+          - { literal: scripts/security-scanners/pyproject.toml }
+          - { literal: . }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: python-format
+      type: check
+      command:
+        executable: uv
+        args:
+          - { literal: run }
+          - { literal: --locked }
+          - { literal: --project }
+          - { literal: scripts/security-scanners }
+          - { literal: ruff }
+          - { literal: format }
+          - { literal: --check }
+          - { literal: --config }
+          - { literal: scripts/security-scanners/pyproject.toml }
+          - { literal: . }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: python-tests
+      type: check
+      command:
+        executable: uv
+        args:
+          - { literal: run }
+          - { literal: --locked }
+          - { literal: --project }
+          - { literal: scripts/security-scanners }
+          - { literal: python }
+          - { literal: -I }
+          - { literal: -B }
+          - { literal: scripts/test-ci-node-npm.py }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: semgrep-rules-test
+      type: check
+      command:
+        executable: uv
+        args:
+          - { literal: run }
+          - { literal: --locked }
+          - { literal: --project }
+          - { literal: scripts/security-scanners }
+          - { literal: semgrep }
+          - { literal: --test }
+          - { literal: --metrics=off }
+          - { literal: --disable-version-check }
+          - { literal: --config }
+          - { literal: scripts/security-scanners/semgrep/rules }
+          - { literal: scripts/security-scanners/semgrep/tests }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: semgrep
+      type: check
+      command:
+        executable: uv
+        args:
+          - { literal: run }
+          - { literal: --locked }
+          - { literal: --project }
+          - { literal: scripts/security-scanners }
+          - { literal: semgrep }
+          - { literal: scan }
+          - { literal: --config }
+          - { literal: scripts/security-scanners/semgrep/rules }
+          - { literal: --error }
+          - { literal: --metrics=off }
+          - { literal: --disable-version-check }
+          - { literal: . }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: pip-audit
+      type: check
+      command:
+        executable: bash
+        args:
+          - literal: -c
+          - literal:
+              'set -eu; audit="$(mktemp)"; trap ''rm -f "$audit"'' EXIT; uv export --locked --project
+              scripts/security-scanners --no-emit-project --format requirements-txt --output-file "$audit"; uv run
+              --locked --project scripts/security-scanners pip-audit --requirement "$audit" --require-hashes
+              --disable-pip --strict'
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."

@@ -149,13 +149,39 @@ bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
 | `150-hostname-trailing-underscore`       | an underscore continues a hostname token; real hostnames still block           |
 | `160-range-history`                      | each commit in a range is screened; a value added then deleted still blocks    |
 | `170-canary-fails-closed`                | missing detection, disclosure, or scanner failure blocks and cleans up         |
+| `190-failing-producer-fails-closed`      | a failing git producer is a scan error, never a pass                           |
+| `200-empty-range-and-failed-listing`     | an empty pre-push range passes; a failing rev-list on a range is a scan error  |
+| `210-range-loops-fail-closed`            | a commit or change list that ends early, or a path list never read, blocks     |
+| `220-leaf-loops-fail-closed`             | a file, term, match, or scanner-record list that ends early blocks             |
+| `230-verdict-ledger-fails-closed`        | a ledger that cannot be counted or appended to is a scan error, never clean    |
+
+A new case is a file `NNN-<behaviour>.sh` in `cases/`, numbered after the last one, shaped like this:
+
+```bash
+# shellcheck shell=bash
+# shellcheck source=scripts/public-safety/tests/lib.sh
+source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
+: "${PREFLIGHT:?set by the runner before it runs this case}"
+run() {
+    local out rc
+    out=$("${PREFLIGHT}" --surface commit --text "an ordinary commit message" 2>&1)
+    rc=$?
+    assert_exit 0 "${rc}" "exit code" || return 1
+}
+
+run_case
+```
+
+The runner executes the file as its own `bash` program, so it has no shebang, and the directive names its dialect
+instead. `run` returns 0 only when every assertion holds. The case passes only when the program exits 0 and `run_case`
+has recorded that `run` returned 0. A file missing the source line, the `run_case` line, or `run` fails, and so does a
+`run` that calls `exit` instead of returning.
 
 Every probe value is assembled at run time from fragments, so no string this repository's own gate would flag exists in
 any test file — a test that hardcoded one would block the commit that added it. `assert_absent` reports only a length on
 failure: naming the value would make a failing test the disclosure the test prevents.
 
 Every shell file here, the cases included, is clean under `shfmt -d` with default settings and
-`shellcheck --severity=warning`, so a repository whose own shell gates run those tools can adopt byte-identical copies.
-The synthetic term set is written with `printf` rather than a heredoc for the same reason: a formatter re-indenting a
-heredoc body would turn its tab separators into spaces. A case is sourced rather than executed, so it names its dialect
-with a `# shellcheck shell=bash` directive instead of a shebang.
+`shellcheck --severity=style --enable=all`, so a repository whose own shell gates run those tools can adopt
+byte-identical copies. The synthetic term set is written with `printf` rather than a heredoc for the same reason: a
+formatter re-indenting a heredoc body would turn its tab separators into spaces.

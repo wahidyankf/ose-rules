@@ -1,5 +1,5 @@
 {
-  "$comment": "Type scope for ose-rules: oxlint reads this file to resolve Node types, and the js-typecheck gate runs tsc -p tsconfig.json with checkJs over the same included paths.",
+  "$comment": "Type scope for ose-rules: oxlint reads this file to resolve Node types, and the js-typecheck gate runs tsc -p tsconfig.json with checkJs over the same included paths. The exclude entry skips one semgrep rule input, js-unsafe-deserialization.js, whose line 8 reads yaml.DEFAULT_FULL_SCHEMA, a symbol the installed js-yaml does not export; the other rule inputs type-check through rule-input-declarations.d.ts.",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -16,5 +16,6 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*", "commitlint.config.mjs"]
+  "include": ["scripts/**/*", ".opencode/plugins/**/*", ".pi/extensions/**/*", "commitlint.config.mjs"],
+  "exclude": ["scripts/security-scanners/semgrep/tests/js-unsafe-deserialization.js"]
 }

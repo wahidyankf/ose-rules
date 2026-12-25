@@ -1,26 +1,28 @@
 #!/usr/bin/env bash
+# A failed jq read leaves its value empty, which matches no *.md pattern, so no formatter admission is granted
+# for that call. This records the behaviour; the status is not checked.
 # Adapt native Command Code payloads to existing repository policy hooks without copying their enforcement logic.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 [[ $# == 1 ]] || exit 2
 policy=$1
 # The new route is staged as a separate selector until destination endpoints and local bindings are deployed.
-if [[ $policy == agent-policy ]]; then
+if [[ ${policy} == agent-policy ]]; then
 	scope=local
-	if [[ $(dirname "${BASH_SOURCE[0]}") == "$repo/commandcode/hooks" ]]; then scope=external; fi
-	exec /bin/bash "$repo/scripts/agent-policy-router.sh" --scope "$scope" --harness commandcode
+	if [[ $(dirname "${BASH_SOURCE[0]}") == "${repo}/commandcode/hooks" ]]; then scope=external; fi
+	exec /bin/bash "${repo}/scripts/agent-policy-router.sh" --scope "${scope}" --harness commandcode
 fi
-source_dir="$repo/.claude/hooks"
-[[ $(dirname "${BASH_SOURCE[0]}") != "$repo/commandcode/hooks" ]] || source_dir="$repo/claude/hooks"
-case "$policy" in
+source_dir="${repo}/.claude/hooks"
+[[ $(dirname "${BASH_SOURCE[0]}") != "${repo}/commandcode/hooks" ]] || source_dir="${repo}/claude/hooks"
+case "${policy}" in
 require-hippo-boundary | block-env-file-access | remind-rules-propagation | warm-cache-before-push | format-lint-markdown)
-	delegate=(bash "$source_dir/$policy.sh")
+	delegate=(bash "${source_dir}/${policy}.sh")
 	;;
-check-rule-change) delegate=(node "$repo/scripts/check-rule-change.mjs" hook) ;;
-ensure-hooks) exec bash "$repo/scripts/ensure-hooks.sh" ;;
+check-rule-change) delegate=(node "${repo}/scripts/check-rule-change.mjs" hook) ;;
+ensure-hooks) exec bash "${repo}/scripts/ensure-hooks.sh" ;;
 *) exit 2 ;;
 esac
-export CLAUDE_PROJECT_DIR="$repo"
+export CLAUDE_PROJECT_DIR="${repo}"
 # Keep original native fields. The policy delegates need canonical tool names, file_path, workdir,
 # and the same command that the native runtime assembles from command plus optional argv.
 if ! mapped=$(jq -c 'def shell_arg: if test("^[A-Za-z0-9_@%+=:,./-]+$") then . else @sh end;
@@ -41,36 +43,36 @@ if ! mapped=$(jq -c 'def shell_arg: if test("^[A-Za-z0-9_@%+=:,./-]+$") then . e
 	exit 2
 fi
 while IFS= read -r payload; do
-	[[ -n $payload ]] || continue
+	[[ -n ${payload} ]] || continue
 	# Native shell hooks run in the session directory, while the command can request another
 	# cwd. Existing delegates inspect Git and filesystem state, so run them where the tool will.
-	execution_dir=$(jq -r 'if .tool_name == "Bash" then .tool_input.workdir // empty else empty end' <<<"$payload")
+	execution_dir=$(jq -r 'if .tool_name == "Bash" then .tool_input.workdir // empty else empty end' <<<"${payload}")
 	# Cache warming and markdown formatting are compute. Match the unchanged delegates'
 	# narrow conditions so other tool calls never wait for an unrelated admission.
 	admission_class=""
-	if [[ $policy == warm-cache-before-push ]] &&
-		jq -r '.tool_input.command // empty' <<<"$payload" | grep -qE '^\s*git\s+push\b'; then
+	if [[ ${policy} == warm-cache-before-push ]] &&
+		jq -r '.tool_input.command // empty' <<<"${payload}" | grep -qE '^\s*git\s+push\b'; then
 		admission_class=ephemeral
-	elif [[ $policy == format-lint-markdown ]] &&
-		[[ $(jq -r '.tool_input.file_path // empty' <<<"$payload") == *.md ]]; then
+	elif [[ ${policy} == format-lint-markdown ]] &&
+		[[ $(jq -r '.tool_input.file_path // empty' <<<"${payload}" || true) == *.md ]]; then
 		admission_class=transactional
 	fi
 	output=$(
 		# Bash 3.2 substitutions do not inherit errexit; never delegate from a failed requested cwd.
-		if [[ -n $execution_dir ]]; then
-			cd -- "$execution_dir" || exit 2
+		if [[ -n ${execution_dir} ]]; then
+			cd -- "${execution_dir}" || exit 2
 		fi
-		if [[ -n $admission_class ]]; then
-			printf '%s' "$payload" | "$repo/hippo" run --class "$admission_class" --resource-tier standard \
-				--disk-path "$repo" -- "${delegate[@]}"
+		if [[ -n ${admission_class} ]]; then
+			printf '%s' "${payload}" | "${repo}/hippo" run --class "${admission_class}" --resource-tier standard \
+				--disk-path "${repo}" -- "${delegate[@]}"
 		else
-			printf '%s' "$payload" | "${delegate[@]}"
+			printf '%s' "${payload}" | "${delegate[@]}"
 		fi
 	)
 	# A multi-file read is permitted only when every path passes. Return the first policy
 	# response unchanged, so an earlier denial can never be hidden by a later permitted path.
-	if [[ -n $output ]]; then
-		printf '%s\n' "$output"
+	if [[ -n ${output} ]]; then
+		printf '%s\n' "${output}"
 		exit 0
 	fi
-done <<<"$mapped"
+done <<<"${mapped}"

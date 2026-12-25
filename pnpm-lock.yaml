@@ -199,29 +199,29 @@ overrides:
   js-yaml@>=5.0.0 <5.4.1: 5.4.1
   markdown-it@<14.3.3: 14.3.3
   katex@<0.18.2: 0.18.10
-  smol-toml: ^1.9.1
+  smol-toml: 1.9.1
 
 importers:
 
   .:
     devDependencies:
       '@commitlint/cli':
-        specifier: ^19.8.1
+        specifier: 19.8.1
         version: 19.8.1(@types/node@24.19.2)(typescript@7.0.2)
       '@commitlint/config-conventional':
-        specifier: ^19.8.1
+        specifier: 19.8.1
         version: 19.8.1
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
       husky:
-        specifier: ^9.1.7
+        specifier: 9.1.7
         version: 9.1.7
       js-yaml:
         specifier: 5.4.1
         version: 5.4.1
       markdownlint-cli2:
-        specifier: ^0.23.2
+        specifier: 0.23.2
         version: 0.23.2
       oxfmt:
         specifier: 0.82.0

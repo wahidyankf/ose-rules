@@ -1,37 +1,39 @@
 #!/usr/bin/env bash
+# The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
+# that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
 # Verify the Pi policy extension: each model tool call is allowed only when the repository policy endpoint allows it,
 # protected files and unguarded compute are refused, and a missing or failing endpoint refuses. The fixture is a
 # disposable checkout holding copies of the repository's own policy files; the checkout under test is never written.
 set -euo pipefail
 
 while IFS= read -r name; do
-	unset "$name"
-done < <(git rev-parse --local-env-vars)
+	unset "${name}"
+done < <(git rev-parse --local-env-vars || true)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 work=$(mktemp -d "${TMPDIR:-/tmp}/pi-policy.XXXXXX")
-work=$(CDPATH='' cd -- "$work" && pwd -P)
+work=$(CDPATH='' cd -- "${work}" && pwd -P)
 trap 'rm -rf -- "$work"' EXIT HUP INT TERM
 
-git init -q "$work"
-mkdir -p "$work/scripts" "$work/.agents" "$work/.pi/extensions" "$work/docs" "$work/src"
-cp "$repo"/scripts/agent-policy-hook.sh "$repo"/scripts/agent-policy-router.sh \
-	"$repo"/scripts/agent-policy-router.mjs "$repo"/scripts/agent-policy-endpoint.mjs \
-	"$repo"/scripts/agent-secret-guard.mjs "$repo"/scripts/agent-hippo-guard.sh "$work/scripts/"
-cp "$repo/.agents/agent-policy.json" "$work/.agents/"
-cp "$repo/.gitignore" "$work/real.gitignore"
-cp "$repo/hippo" "$repo/hippo.lock" "$work/"
-printf 'synthetic\n' >"$work/docs/note.md"
-printf '{"type":"module"}\n' >"$work/.pi/package.json"
-extension="$repo/.pi/extensions/agent-policy.js"
-[[ -f $extension ]] || {
+git init -q "${work}"
+mkdir -p "${work}/scripts" "${work}/.agents" "${work}/.pi/extensions" "${work}/docs" "${work}/src"
+cp "${repo}"/scripts/agent-policy-hook.sh "${repo}"/scripts/agent-policy-router.sh \
+	"${repo}"/scripts/agent-policy-router.mjs "${repo}"/scripts/agent-policy-endpoint.mjs \
+	"${repo}"/scripts/agent-secret-guard.mjs "${repo}"/scripts/agent-hippo-guard.sh "${work}/scripts/"
+cp "${repo}/.agents/agent-policy.json" "${work}/.agents/"
+cp "${repo}/.gitignore" "${work}/real.gitignore"
+cp "${repo}/hippo" "${repo}/hippo.lock" "${work}/"
+printf 'synthetic\n' >"${work}/docs/note.md"
+printf '{"type":"module"}\n' >"${work}/.pi/package.json"
+extension="${repo}/.pi/extensions/agent-policy.js"
+[[ -f ${extension} ]] || {
 	printf 'FAIL: the Pi policy extension is missing\n' >&2
 	exit 1
 }
-cp "$extension" "$work/.pi/extensions/"
+cp "${extension}" "${work}/.pi/extensions/"
 
-node --input-type=module - "$work" <<'JS'
+node --input-type=module - "${work}" <<'JS'
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";

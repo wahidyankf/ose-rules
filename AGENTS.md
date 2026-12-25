@@ -12,7 +12,7 @@ Everything here is copied elsewhere, so an artifact meaningful only in its origi
 
 ## Related Repositories
 
-This repository is one of the seven `ose-projects` repositories, a navigation label only: not an organization, parent,
+This repository is one of the eight `ose-projects` repositories, a navigation label only: not an organization, parent,
 parity group, or shared release; members version, gate, and release independently. Upstream consumption: pinned
 [hippo](https://github.com/wahidyankf/hippo) and [rhino](https://github.com/wahidyankf/rhino) releases, and FERRET from
 [ose-public](https://github.com/wahidyankf/ose-public). Knowledge sharing: those three, the private sibling
@@ -81,8 +81,9 @@ linting, which would break the digest another repository checks.
 ## Gates
 
 ```bash
-mise install         # once: the pinned Node.js and pnpm
+mise install         # once: the pinned Node.js, pnpm, ShellCheck, shfmt, uv, and Python
 pnpm install         # once: dependencies from the lockfile
+pnpm run test:quick  # typecheck, strict lint, and unit tests over the tree
 pnpm run check:complete  # the pull-request surface over your change
 pnpm run lint         # the strict oxlint gate over the tree
 pnpm run format       # rewrite what the format gate would reject

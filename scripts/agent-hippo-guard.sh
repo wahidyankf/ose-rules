@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
+# The classifiers set a verdict variable that their caller reads, and print nothing for an unknown verb. Each
+# false path reaches an explicit deny, return, or continue; a failed command substitution is an empty verb that admits nothing.
 # PreToolUse guard: refuses compute verbs run outside one HIPPO boundary, in a repository that ships a pinned ./hippo.
 set -euo pipefail
 
 input="$(cat)"
-tool_name="$(printf '%s' "$input" | jq -r '.tool_name // empty')"
-[ "$tool_name" != "Bash" ] && exit 0
+tool_name="$(printf '%s' "${input}" | jq -r '.tool_name // empty')"
+[[ "${tool_name}" != "Bash" ]] && exit 0
 
-cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty')"
-[ -z "$cmd" ] && exit 0
-workdir="$(printf '%s' "$input" | jq -r '.tool_input.workdir // empty')"
+cmd="$(printf '%s' "${input}" | jq -r '.tool_input.command // empty')"
+[[ -z "${cmd}" ]] && exit 0
+workdir="$(printf '%s' "${input}" | jq -r '.tool_input.workdir // empty')"
 
 # Some hosts omit workdir from the hook payload. A leading literal cd then sets the shell's directory.
 leading_cd='^[[:space:]]*cd[[:space:]]+(/[-/._[:alnum:]]+)[[:space:]]*&&'
 another_cd='(^|[[:space:];|&()])cd[[:space:]]+'
-if [[ "$cmd" =~ $leading_cd ]]; then
+if [[ "${cmd}" =~ ${leading_cd} ]]; then
 	selected_workdir="${BASH_REMATCH[1]}"
 	remainder="${cmd#"${BASH_REMATCH[0]}"}"
-	if ! [[ "$remainder" =~ $another_cd ]]; then
-		workdir="$selected_workdir"
+	if ! [[ "${remainder}" =~ ${another_cd} ]]; then
+		workdir="${selected_workdir}"
 	fi
 fi
 
@@ -37,14 +39,14 @@ fi
 # instead of denying its documented setup.
 # The hook can run outside the Bash tool's requested working directory.
 repo_root="$(git -C "${workdir:-.}" rev-parse --show-toplevel 2>/dev/null || true)"
-[ -n "$repo_root" ] && [ -x "$repo_root/hippo" ] && [ -f "$repo_root/hippo.lock" ] || exit 0
+[[ -n "${repo_root}" ]] && [[ -x "${repo_root}/hippo" ]] && [[ -f "${repo_root}/hippo.lock" ]] || exit 0
 
 deny() {
 	# `permissionDecisionReason` is the only text the model reliably sees, so it carries the
 	# correction inline rather than pointing at a document the model then has to go read.
 	local what="$1" hint="${2:-}"
 	cat <<JSON
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Repo policy (resource-aware-development): $what must run inside one outer HIPPO boundary. Re-run it as: rtk ./hippo run --class <ephemeral|service|transactional> --resource-tier <light|standard|heavy> --disk-path . -- <command>. Pick ephemeral for restartable work, service for attached long-running work, and transactional only for authorized mutations that must not be interrupted. Use light for narrow checks, standard for ordinary work, and heavy only for full builds or suites. $hint Do NOT wrap 'pnpm run <script>' in a second boundary when the script already runs ./hippo run itself: double-guarding stalls the run at near-zero CPU while hippo status still reports normal. Prefer sequential per-project runs over a run-many fan-out: each target is itself a nested chain, so one fan-out expands into dozens of concurrent processes."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Repo policy (resource-aware-development): ${what} must run inside one outer HIPPO boundary. Re-run it as: rtk ./hippo run --class <ephemeral|service|transactional> --resource-tier <light|standard|heavy> --disk-path . -- <command>. Pick ephemeral for restartable work, service for attached long-running work, and transactional only for authorized mutations that must not be interrupted. Use light for narrow checks, standard for ordinary work, and heavy only for full builds or suites. ${hint} Do NOT wrap 'pnpm run <script>' in a second boundary when the script already runs ./hippo run itself: double-guarding stalls the run at near-zero CPU while hippo status still reports normal. Prefer sequential per-project runs over a run-many fan-out: each target is itself a nested chain, so one fan-out expands into dozens of concurrent processes."}}
 JSON
 	exit 0
 }
@@ -60,49 +62,56 @@ wrapper_hint="Run the program itself inside the boundary, without the wrapper or
 # File arguments are never inspected.
 unadmitted_tool() {
 	# $1 is the no-install flag, $2 is `yes` when `--` may follow it, and the rest are the words after the launcher.
+	# Sets tool_admitted to 1 when the words name an admitted tool in that spelling, and to 0 otherwise.
 	local flag="$1" separator="$2" seen=0
+	tool_admitted=0
 	shift 2
-	while [ "${1:-}" = "$flag" ]; do
+	while [[ "${1:-}" = "${flag}" ]]; do
 		shift
 		seen=1
 	done
-	[ "$seen" -eq 1 ] || return 1
-	if [ "$separator" = yes ] && [ "${1:-}" = "--" ]; then shift; fi
+	[[ "${seen}" -eq 1 ]] || return 0
+	if [[ "${separator}" = yes ]] && [[ "${1:-}" = "--" ]]; then shift; fi
 	case "${1:-}" in
-	oxfmt | markdownlint-cli2) return 0 ;;
+	oxfmt | markdownlint-cli2) tool_admitted=1 ;;
+	*) ;;
 	esac
-	return 1
+	return 0
 }
 
 # pnpm takes global flags before its verb. A flag that takes a value consumes the next word, so that
 # `pnpm -C apps install` and `pnpm --filter ./apps add x` are judged by the verb they really run.
 pnpm_verb_index() {
+	# Prints the index of the verb, or nothing when the words name no verb.
 	local index=1 word
 	local -a all=("$@")
-	while [ "$index" -lt "${#all[@]}" ]; do
-		word="${all[$index]}"
-		case "$word" in
+	while [[ "${index}" -lt "${#all[@]}" ]]; do
+		word="${all[${index}]}"
+		case "${word}" in
 		-C | --dir | -F | --filter | --filter-prod | --reporter | --loglevel | --workspace-concurrency | --store-dir | \
-		--state-dir | --cache-dir | --lockfile-dir | --modules-dir | --virtual-store-dir | --registry | --env-file | \
-		--npmrc-auth-file | --userconfig | --workspace-packages | --test-pattern | --changed-files-ignore-pattern | \
-		--https-proxy | --http-proxy | --no-proxy)
+			--state-dir | --cache-dir | --lockfile-dir | --modules-dir | --virtual-store-dir | --registry | --env-file | \
+			--npmrc-auth-file | --userconfig | --workspace-packages | --test-pattern | --changed-files-ignore-pattern | \
+			--https-proxy | --http-proxy | --no-proxy)
 			index=$((index + 2))
 			;;
 		-*) index=$((index + 1)) ;;
 		*)
-			printf '%s\n' "$index"
+			printf '%s\n' "${index}"
 			return 0
 			;;
 		esac
 	done
-	return 1
+	return 0
 }
 # `pnpm exec` takes the same two admitted tools, by name, with no other program before them.
 pnpm_exec_admitted() {
+	# Sets pnpm_admitted to 1 when the first word is one of the two admitted tools, and to 0 otherwise.
+	pnpm_admitted=0
 	case "${1:-}" in
-	oxfmt | markdownlint-cli2) return 0 ;;
+	oxfmt | markdownlint-cli2) pnpm_admitted=1 ;;
+	*) ;;
 	esac
-	return 1
+	return 0
 }
 
 # npm resolves a verb as its own deref does: camelCase becomes kebab-case, an exact command or alias wins, and
@@ -134,75 +143,95 @@ npm_command() {
 	local verb="$1" kebab="" letter entry found="" count=0 position
 	for ((position = 0; position < ${#verb}; position++)); do
 		letter="${verb:position:1}"
-		case "$letter" in
-		[[:upper:]]) kebab+="-$(printf '%s' "$letter" | tr '[:upper:]' '[:lower:]')" ;;
-		*) kebab+="$letter" ;;
+		case "${letter}" in
+		[[:upper:]]) kebab+="-$(printf '%s' "${letter}" | tr '[:upper:]' '[:lower:]')" ;;
+		*) kebab+="${letter}" ;;
 		esac
 	done
-	[ -n "$kebab" ] || return 0
-	for entry in $npm_names; do
-		if [ "${entry%%=*}" = "$kebab" ]; then
+	[[ -n "${kebab}" ]] || return 0
+	for entry in ${npm_names}; do
+		if [[ "${entry%%=*}" = "${kebab}" ]]; then
 			printf '%s\n' "${entry#*=}"
 			return 0
 		fi
 	done
-	for entry in $npm_names; do
+	for entry in ${npm_names}; do
 		case "${entry%%=*}" in
-		"$kebab"*)
+		"${kebab}"*)
 			found="${entry#*=}"
 			count=$((count + 1))
 			;;
+		*) ;;
 		esac
 	done
-	if [ "$count" -eq 1 ]; then printf '%s\n' "$found"; fi
+	if [[ "${count}" -eq 1 ]]; then printf '%s\n' "${found}"; fi
 }
 
 # An intermediary that runs a program of its own is judged by that program. The words it appends come from stdin
 # or from find, so only the fixed words before them may decide. Harmless: `echo`, or one of the two tools in an
 # allowed spelling. Anything else, including no program at all, is refused.
 launched_safe() {
+	# Sets launch_safe to 1 when the launched program is one the guard admits, and to 0 otherwise.
+	launch_safe=0
 	case "${1:-}" in
-	echo | oxfmt | markdownlint-cli2) return 0 ;;
-	npx) unadmitted_tool --no-install no "${@:2}" ;;
-	npm) [ "$(npm_command "${2:-}")" = exec ] && unadmitted_tool --no yes "${@:3}" ;;
-	pnpm) [ "${2:-}" = exec ] && pnpm_exec_admitted "${@:3}" ;;
-	*) return 1 ;;
+	echo | oxfmt | markdownlint-cli2) launch_safe=1 ;;
+	npx)
+		unadmitted_tool --no-install no "${@:2}"
+		launch_safe=${tool_admitted}
+		;;
+	npm)
+		npm_verb=$(npm_command "${2:-}")
+		if [[ "${npm_verb}" = exec ]]; then
+			unadmitted_tool --no yes "${@:3}"
+			launch_safe=${tool_admitted}
+		fi
+		;;
+	pnpm)
+		if [[ "${2:-}" = exec ]]; then
+			pnpm_exec_admitted "${@:3}"
+			launch_safe=${pnpm_admitted}
+		fi
+		;;
+	*) ;;
 	esac
+	return 0
 }
 
 # xargs runs the words after its options, and appends the words it reads from stdin. `-I` and `-i` can take the
 # program itself from stdin, and an option this list does not know may hide it, so both are refused.
 xargs_safe() {
+	# Sets xargs_ok to 1 when the program xargs runs is admitted, and to 0 otherwise.
 	local -a argv=("$@")
 	local i=0 word letters extra letter position
-	while [ "$i" -lt "${#argv[@]}" ]; do
-		word="${argv[$i]}"
-		case "$word" in
+	xargs_ok=0
+	while [[ "${i}" -lt "${#argv[@]}" ]]; do
+		word="${argv[${i}]}"
+		case "${word}" in
 		--)
 			i=$((i + 1))
 			break
 			;;
-		--replace*) return 1 ;;
+		--replace*) return 0 ;;
 		--null | --no-run-if-empty | --verbose | --interactive | --exit | --show-limits | --help | --version | --open-tty)
 			i=$((i + 1))
 			;;
 		--eof | --eof=* | --max-lines | --max-lines=*) i=$((i + 1)) ;;
 		--arg-file | --delimiter | --max-args | --max-procs | --max-chars | --process-slot-var) i=$((i + 2)) ;;
 		--arg-file=* | --delimiter=* | --max-args=* | --max-procs=* | --max-chars=* | --process-slot-var=*) i=$((i + 1)) ;;
-		--*) return 1 ;;
+		--*) return 0 ;;
 		-?*)
 			letters="${word#-}"
 			extra=0
 			for ((position = 0; position < ${#letters}; position++)); do
 				letter="${letters:position:1}"
-				case "$letter" in
+				case "${letter}" in
 				0 | p | r | t | x) ;;
 				e | l) break ;;
 				a | d | E | L | n | P | s)
-					if [ "$position" -eq $((${#letters} - 1)) ]; then extra=1; fi
+					if [[ "${position}" -eq $((${#letters} - 1)) ]]; then extra=1; fi
 					break
 					;;
-				*) return 1 ;;
+				*) return 0 ;;
 				esac
 			done
 			i=$((i + 1 + extra))
@@ -211,32 +240,49 @@ xargs_safe() {
 		esac
 	done
 	# No program at all means xargs runs echo.
-	if [ "$i" -ge "${#argv[@]}" ]; then return 0; fi
-	launched_safe "${argv[@]:$i}"
+	if [[ "${i}" -ge "${#argv[@]}" ]]; then
+		xargs_ok=1
+		return 0
+	fi
+	launched_safe "${argv[@]:${i}}"
+	xargs_ok=${launch_safe}
+	return 0
 }
 
 # find runs one command for each -exec, -execdir, -ok or -okdir, up to a `;` or a `+`. Quotes and backslashes are
 # removed before the comparison, so a quoted "-exec" is still seen as -exec.
 find_exec_safe() {
+	# Sets find_ok to 1 when every program that find runs with -exec, -execdir, -ok, or -okdir is admitted.
 	local -a exec_words=()
 	local word bare collecting=0
+	find_ok=1
 	for word in "$@"; do
 		bare="${word//[\"\'\\]/}"
-		if [ "$collecting" -eq 1 ] && { [ "$bare" = ";" ] || [ "$bare" = "+" ]; }; then
-			launched_safe "${exec_words[@]}" || return 1
+		if [[ "${collecting}" -eq 1 ]] && { [[ "${bare}" = ";" ]] || [[ "${bare}" = "+" ]]; }; then
+			launched_safe "${exec_words[@]}"
+			if [[ "${launch_safe}" != 1 ]]; then
+				find_ok=0
+				return 0
+			fi
 			collecting=0
-		elif [ "$collecting" -eq 1 ]; then
-			exec_words+=("$word")
+		elif [[ "${collecting}" -eq 1 ]]; then
+			exec_words+=("${word}")
 		else
-			case "$bare" in
+			case "${bare}" in
 			-exec | -execdir | -ok | -okdir)
 				collecting=1
 				exec_words=()
 				;;
+			*) ;;
 			esac
 		fi
 	done
-	if [ "$collecting" -eq 1 ]; then launched_safe "${exec_words[@]}" || return 1; fi
+	if [[ "${collecting}" -eq 1 ]]; then
+		launched_safe "${exec_words[@]}"
+		if [[ "${launch_safe}" != 1 ]]; then
+			find_ok=0
+		fi
+	fi
 	return 0
 }
 
@@ -252,9 +298,9 @@ find_exec_safe() {
 mise_launch() {
 	local -a argv=("$@")
 	local i=1 word subcommand=""
-	while [ "$i" -lt "${#argv[@]}" ]; do
-		word="${argv[$i]//[\"\'\\]/}"
-		case "$word" in
+	while [[ "${i}" -lt "${#argv[@]}" ]]; do
+		word="${argv[${i}]//[\"\'\\]/}"
+		case "${word}" in
 		-C | --cd | -E | --env | -j | --jobs | --log-level) i=$((i + 2)) ;;
 		-C?* | -E?* | -j?* | --cd=* | --env=* | --jobs=* | --log-level=* | -q | --quiet | -v | -vv | -vvv | --verbose | \
 			-y | --yes | --locked | --silent | --no-config | --no-env | --no-hooks | --raw)
@@ -263,21 +309,21 @@ mise_launch() {
 		-V | --version) i=$((i + 1)) ;;
 		-h | --help) return 0 ;;
 		-*)
-			launcher_refusal="'mise $word'"
+			launcher_refusal="'mise ${word}'"
 			return 0
 			;;
 		*)
-			subcommand="$word"
+			subcommand="${word}"
 			i=$((i + 1))
 			break
 			;;
 		esac
 	done
-	case "$subcommand" in
+	case "${subcommand}" in
 	"") return 0 ;;
 	exec | x) ;;
 	run | r | watch | w | en | tool-stub | test-tool | oci | deps | dep | prepare | bootstrap | bs | daemons | daemon)
-		launcher_refusal="'mise $subcommand' (it runs a program this guard cannot classify)"
+		launcher_refusal="'mise ${subcommand}' (it runs a program this guard cannot classify)"
 		return 0
 		;;
 	activate | alias | aliases | b | backend | backend-list | backends | bin-paths | cache | cfg | \
@@ -292,20 +338,20 @@ mise_launch() {
 		return 0
 		;;
 	*)
-		launcher_refusal="'mise $subcommand' (a task name, which mise runs)"
+		launcher_refusal="'mise ${subcommand}' (a task name, which mise runs)"
 		return 0
 		;;
 	esac
-	while [ "$i" -lt "${#argv[@]}" ]; do
-		word="${argv[$i]//[\"\'\\]/}"
-		case "$word" in
+	while [[ "${i}" -lt "${#argv[@]}" ]]; do
+		word="${argv[${i}]//[\"\'\\]/}"
+		case "${word}" in
 		--)
-			if [ $((i + 1)) -lt "${#argv[@]}" ]; then launcher_at=$((i + 1)); fi
+			if [[ $((i + 1)) -lt "${#argv[@]}" ]]; then launcher_at=$((i + 1)); fi
 			return 0
 			;;
 		-h | --help) return 0 ;;
 		-c | -c?* | --command | --command=*)
-			launcher_refusal="'mise $subcommand -c' (a command string it cannot classify)"
+			launcher_refusal="'mise ${subcommand} -c' (a command string it cannot classify)"
 			return 0
 			;;
 		-C | --cd | -E | --env | -j | --jobs | --log-level | --allow-env | --allow-net | --allow-read | --allow-write | \
@@ -319,11 +365,11 @@ mise_launch() {
 			i=$((i + 1))
 			;;
 		-*)
-			launcher_refusal="'mise $subcommand $word'"
+			launcher_refusal="'mise ${subcommand} ${word}'"
 			return 0
 			;;
 		*)
-			launcher_refusal="'mise $subcommand $word' (a tool mise may install first)"
+			launcher_refusal="'mise ${subcommand} ${word}' (a tool mise may install first)"
 			return 0
 			;;
 		esac
@@ -335,10 +381,10 @@ mise_launch() {
 nohup_launch() {
 	local next="${2:-}"
 	next="${next//[\"\'\\]/}"
-	case "$next" in
+	case "${next}" in
 	"" | --help | --version) ;;
-	--) if [ "$#" -gt 2 ]; then launcher_at=2; fi ;;
-	-*) launcher_refusal="'nohup $next'" ;;
+	--) if [[ "$#" -gt 2 ]]; then launcher_at=2; fi ;;
+	-*) launcher_refusal="'nohup ${next}'" ;;
 	*) launcher_at=1 ;;
 	esac
 }
@@ -347,9 +393,9 @@ nohup_launch() {
 timeout_launch() {
 	local -a argv=("$@")
 	local i=1 word
-	while [ "$i" -lt "${#argv[@]}" ]; do
-		word="${argv[$i]//[\"\'\\]/}"
-		case "$word" in
+	while [[ "${i}" -lt "${#argv[@]}" ]]; do
+		word="${argv[${i}]//[\"\'\\]/}"
+		case "${word}" in
 		--help | --version) return 0 ;;
 		--)
 			i=$((i + 1))
@@ -360,22 +406,22 @@ timeout_launch() {
 			i=$((i + 1))
 			;;
 		-*)
-			launcher_refusal="'${argv[0]##*/} $word'"
+			launcher_refusal="'${argv[0]##*/} ${word}'"
 			return 0
 			;;
 		*) break ;;
 		esac
 	done
-	if [ $((i + 1)) -lt "${#argv[@]}" ]; then launcher_at=$((i + 1)); fi
+	if [[ $((i + 1)) -lt "${#argv[@]}" ]]; then launcher_at=$((i + 1)); fi
 }
 
 # stdbuf runs the command after its buffering options.
 stdbuf_launch() {
 	local -a argv=("$@")
 	local i=1 word
-	while [ "$i" -lt "${#argv[@]}" ]; do
-		word="${argv[$i]//[\"\'\\]/}"
-		case "$word" in
+	while [[ "${i}" -lt "${#argv[@]}" ]]; do
+		word="${argv[${i}]//[\"\'\\]/}"
+		case "${word}" in
 		--help | --version) return 0 ;;
 		--)
 			i=$((i + 1))
@@ -384,13 +430,13 @@ stdbuf_launch() {
 		-i | -o | -e | --input | --output | --error) i=$((i + 2)) ;;
 		-i?* | -o?* | -e?* | --input=* | --output=* | --error=*) i=$((i + 1)) ;;
 		-*)
-			launcher_refusal="'${argv[0]##*/} $word'"
+			launcher_refusal="'${argv[0]##*/} ${word}'"
 			return 0
 			;;
 		*) break ;;
 		esac
 	done
-	if [ "$i" -lt "${#argv[@]}" ]; then launcher_at="$i"; fi
+	if [[ "${i}" -lt "${#argv[@]}" ]]; then launcher_at="${i}"; fi
 }
 
 # Strip prefixes that wrap a command without being one: environment assignments, the shell keywords that introduce a
@@ -401,14 +447,15 @@ stdbuf_launch() {
 strip_prefixes() {
 	local prefix
 	wrapper=""
-	while [[ "$seg" =~ ^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|([^[:space:]]*/)?(rtk|sudo|time|env|nice|command|exec|builtin)|if|then|else|elif|do|while|until|!|\{)[[:space:]]+ ]]; do
+	while [[ "${seg}" =~ ^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|([^[:space:]]*/)?(rtk|sudo|time|env|nice|command|exec|builtin)|if|then|else|elif|do|while|until|!|\{)[[:space:]]+ ]]; do
 		prefix="${BASH_REMATCH[1]}"
 		seg="${seg#"${BASH_REMATCH[0]}"}"
 		seg="${seg#"${seg%%[![:space:]]*}"}"
 		case "${prefix##*/}" in
 		rtk | sudo | time | env | nice | command | exec | builtin)
-			if [[ "$seg" == -* ]]; then wrapper="${prefix##*/}"; fi
+			if [[ "${seg}" == -* ]]; then wrapper="${prefix##*/}"; fi
 			;;
+		*) ;;
 		esac
 	done
 }
@@ -419,19 +466,19 @@ split_segment() {
 	first_raw="${seg%%[[:space:]]*}"
 	first_bare="${first_raw//[\"\'\\]/}"
 	first="${first_bare##*/}"
-	rest="${seg#"$first_raw"}"
+	rest="${seg#"${first_raw}"}"
 	rest="${rest#"${rest%%[![:space:]]*}"}"
 	second_raw="${rest%%[[:space:]]*}"
 	second="${second_raw//[\"\'\\]/}"
 	# The words of this command, for the exemptions that read their arguments and for the launchers.
-	read -ra words <<<"$seg"
+	read -ra words <<<"${seg}"
 }
 
 # The boundary may legitimately appear anywhere in the line, including behind `rtk` and after a
 # `cd ... &&`. Its presence anywhere is treated as covering the line: the realistic failure this
 # guard exists to stop is a line with NO boundary at all, and a stricter per-segment parse would
 # reject ordinary composed commands that are already admitted.
-if printf '%s' "$cmd" | grep -qE '(^|[^[:alnum:]_-])\.?/?hippo[[:space:]]+run([^[:alnum:]_.-]|$)'; then
+if printf '%s' "${cmd}" | grep -qE '(^|[^[:alnum:]_-])\.?/?hippo[[:space:]]+run([^[:alnum:]_.-]|$)'; then
 	exit 0
 fi
 
@@ -452,16 +499,16 @@ fi
 # it in principle, and closing it by matching argument text would reintroduce the false positives
 # above. The launchers xargs, find -exec, corepack, mise, nohup, timeout, and stdbuf (gtimeout and gstdbuf too) are
 # the exception: they are judged by the program they run.
-segments="$(printf '%s' "$cmd" | sed -E 's/\$\(/\n/g; s/[|;&()`]/\n/g')"
+segments="$(printf '%s' "${cmd}" | sed -E 's/\$\(/\n/g; s/[|;&()`]/\n/g')"
 
 while IFS= read -r seg; do
 	# Strip leading whitespace.
 	seg="${seg#"${seg%%[![:space:]]*}"}"
-	[ -z "$seg" ] && continue
+	[[ -z "${seg}" ]] && continue
 
 	strip_prefixes
-	if [ -n "$wrapper" ]; then deny "'$wrapper' with an option" "$wrapper_hint"; fi
-	[ -z "$seg" ] && continue
+	if [[ -n "${wrapper}" ]]; then deny "'${wrapper}' with an option" "${wrapper_hint}"; fi
+	[[ -z "${seg}" ]] && continue
 	split_segment
 
 	# corepack, mise, nohup, timeout, and stdbuf launch another program, which takes the judgement it takes when run
@@ -471,50 +518,55 @@ while IFS= read -r seg; do
 	while :; do
 		launcher_at=""
 		launcher_refusal=""
-		case "$first" in
+		case "${first}" in
 		corepack)
-			case "$second" in
+			case "${second}" in
 			pnpm | pn | pnpx | pnx | yarn | yarnpkg | npm | npx) launcher_at=1 ;;
 			enable | disable | --version | --help | -h | -V) ;;
-			*) deny "'corepack $second'" ;;
+			*) deny "'corepack ${second}'" ;;
 			esac
 			;;
 		mise) mise_launch "${words[@]}" ;;
 		nohup) nohup_launch "${words[@]}" ;;
 		timeout | gtimeout) timeout_launch "${words[@]}" ;;
 		stdbuf | gstdbuf) stdbuf_launch "${words[@]}" ;;
+		*) ;;
 		esac
-		if [ -n "$launcher_refusal" ]; then deny "$launcher_refusal" "$wrapper_hint"; fi
-		[ -n "$launcher_at" ] || break
-		seg="${words[*]:$launcher_at}"
+		if [[ -n "${launcher_refusal}" ]]; then deny "${launcher_refusal}" "${wrapper_hint}"; fi
+		[[ -n "${launcher_at}" ]] || break
+		seg="${words[*]:${launcher_at}}"
 		strip_prefixes
-		if [ -n "$wrapper" ]; then deny "'$wrapper' with an option" "$wrapper_hint"; fi
+		if [[ -n "${wrapper}" ]]; then deny "'${wrapper}' with an option" "${wrapper_hint}"; fi
 		split_segment
 	done
-	[ -z "$first" ] && continue
+	[[ -z "${first}" ]] && continue
 
 	# Launchers are judged before the trivial-invocation carve-out below. A metadata-looking tail can still be the
 	# argument list that a launcher hands to a program it runs.
-	if [ "$first" = xargs ]; then
-		xargs_safe "${words[@]:1}" || deny "'xargs' (its program cannot be classified)" "$launcher_hint"
+	if [[ "${first}" = xargs ]]; then
+		xargs_safe "${words[@]:1}"
+		[[ "${xargs_ok}" == 1 ]] || deny "'xargs' (its program cannot be classified)" "${launcher_hint}"
 	fi
-	find_exec_safe "${words[@]}" || deny "'find -exec' (its program cannot be classified)" "$launcher_hint"
+	find_exec_safe "${words[@]}"
+	[[ "${find_ok}" == 1 ]] || deny "'find -exec' (its program cannot be classified)" "${launcher_hint}"
 
 	# Trivial-invocation carve-out, per segment. A metadata query spawns no build graph, no
 	# server and no test host. `-v` is excluded deliberately: it means verbosity, not version,
 	# in most of these tools.
-	case "$second" in
+	case "${second}" in
 	--version | --help | -h | -V) continue ;;
+	*) ;;
 	esac
 	# ...and the same for `<tool> <subcommand> --help`, but only when the flag is the last word,
 	# so `nx run app:build --help-ish-arg extra` is still a real invocation.
-	third="${rest#"$second_raw"}"
+	third="${rest#"${second_raw}"}"
 	third="${third#"${third%%[![:space:]]*}"}"
-	case "$third" in
+	case "${third}" in
 	--version | --help | -h | -V) continue ;;
+	*) ;;
 	esac
 
-	case "$first" in
+	case "${first}" in
 	npm)
 		# Named explicitly by the rule: "npm install and npm exec are not scripts and do
 		# take the outer boundary".
@@ -528,17 +580,19 @@ while IFS= read -r seg; do
 		#
 		# The verb is judged by the command npm resolves it to, so every alias and abbreviation of install,
 		# install-test, ci, install-ci-test, and exec is that verb.
-		case "$(npm_command "$second")" in
+		case "$(npm_command "${second}")" in
 		exec)
 			# `npm exec --no -- <tool>` is the admitted spelling; every other exec takes the boundary.
-			unadmitted_tool --no yes "${words[@]:2}" || deny "'npm $second'"
+			unadmitted_tool --no yes "${words[@]:2}"
+			[[ "${tool_admitted}" == 1 ]] || deny "'npm ${second}'"
 			;;
-		install | install-test | ci | install-ci-test) deny "'npm $second'" ;;
+		install | install-test | ci | install-ci-test) deny "'npm ${second}'" ;;
+		*) ;;
 		esac
 		;;
 	pnpx | pnx)
 		# pnpm's dlx spellings fetch and run a package, so they are denied whatever the package is.
-		deny "'$first'"
+		deny "'${first}'"
 		;;
 	yarn | yarnpkg)
 		# yarn, under either of its bin names, runs package code as npm and pnpm do. `yarn test` runs the test script.
@@ -547,22 +601,23 @@ while IFS= read -r seg; do
 		# `yarn run` is allowed only for the four standard test targets of rule C14 of the test and gate contract, the
 		# `lint` script this repository's package.json defines, and `test`, which `yarn test` runs. Every other verb,
 		# bare `yarn` (an install), and every other name takes the boundary.
-		case "$second" in
+		case "${second}" in
 		test) ;;
 		run)
 			yarn_script="${words[2]:-}"
 			yarn_script="${yarn_script//[\"\'\\]/}"
-			case "$yarn_script" in
+			case "${yarn_script}" in
 			test | test:quick | test:behaviour:coverage | test:integration | test:e2e | lint) ;;
-			*) deny "'$first run $yarn_script'" "Run a package script with 'pnpm run <script>'." ;;
+			*) deny "'${first} run ${yarn_script}'" "Run a package script with 'pnpm run <script>'." ;;
 			esac
 			;;
-		*) deny "'$first${second:+ $second}'" ;;
+		*) deny "'${first}${second:+ ${second}}'" ;;
 		esac
 		;;
 	npx)
 		# npm exec under another name; takes the boundary identically, except the no-install spelling above.
-		unadmitted_tool --no-install no "${words[@]:1}" || deny "'npx'"
+		unadmitted_tool --no-install no "${words[@]:1}"
+		[[ "${tool_admitted}" == 1 ]] || deny "'npx'"
 		;;
 	pn | pnpm)
 		# pn is pnpm's short bin name and takes the same judgement, and each refusal names the spelling that was typed.
@@ -571,27 +626,32 @@ while IFS= read -r seg; do
 		# it too, as `npm install` does. A word that is no pnpm command runs the package script of that name if one exists,
 		# else a binary from node_modules/.bin, so it is judged as an exec and denied unless it names an admitted tool.
 		# The built-in script runners, such as `run` and `test`, run package.json entries that carry their own boundary.
-		verb_index="$(pnpm_verb_index "${words[@]}")" || verb_index=""
+		verb_index="$(pnpm_verb_index "${words[@]}")"
 		verb=""
-		if [ -n "$verb_index" ]; then verb="${words[$verb_index]}"; fi
-		case "$verb" in
+		if [[ -n "${verb_index}" ]]; then verb="${words[${verb_index}]}"; fi
+		case "${verb}" in
 		"") ;;
-		exec) pnpm_exec_admitted "${words[@]:$((verb_index + 1))}" || deny "'$first exec'" ;;
+		exec)
+			pnpm_exec_admitted "${words[@]:$((verb_index + 1))}"
+			[[ "${pnpm_admitted}" == 1 ]] || deny "'${first} exec'"
+			;;
 		install | i | install-test | it | add | dlx | x | create | update | up | upgrade | fetch | rebuild | rb | remove | rm | uninstall | un | uni | ci | clean-install | ic | install-clean | pipeline | recursive | multi | m | deploy | with | store | approve-builds | approve | permissions | dedupe | link | ln | unlink | dislink | patch | patch-commit | patch-remove | edit | pack | pack-app | publish | stage | version | prune | doctor | init | shim | setup | env | runtime | rt | self-update)
-			deny "'$first $verb'"
+			deny "'${first} ${verb}'"
 			;;
 		access | adduser | audit | bin | bugs | c | cache | cat-file | cat-index | catalog | change | clean | completion | config | deprecate | dist-tag | dist-tags | docs | find | find-hash | fund | get | help | home | ignored-builds | import | info | issues | la | lane | licences | licenses | list | ll | login | logout | ls | outdated | owner | owners | peers | ping | pkg | prefix | profile | purge | repo | restart | root | run | run-script | s | sbom | se | search | set | set-script | show | ss | star | stars | start | stop | t | tasks | team | test | token | tst | undeprecate | unpublish | unstar | v | view | whoami | why) ;;
 		*)
-			pnpm_exec_admitted "${words[@]:$verb_index}" || deny "'$first $verb', a binary rather than a pnpm command" \
-				"Use '$first run $verb' for a package script, or '$first exec $verb' for an admitted tool."
+			pnpm_exec_admitted "${words[@]:${verb_index}}"
+			[[ "${pnpm_admitted}" == 1 ]] || deny "'${first} ${verb}', a binary rather than a pnpm command" \
+				"Use '${first} run ${verb}' for a package script, or '${first} exec ${verb}' for an admitted tool."
 			;;
 		esac
 		;;
 	nx)
 		# A bare `nx` through a PATH shim expands into the same task graph as `npm exec nx`,
 		# so it takes the boundary on its own name.
-		case "$second" in
-		run | run-many | affected | build | test | lint | watch | release | e2e) deny "'nx $second'" ;;
+		case "${second}" in
+		run | run-many | affected | build | test | lint | watch | release | e2e) deny "'nx ${second}'" ;;
+		*) ;;
 		esac
 		;;
 	dotnet)
@@ -600,23 +660,26 @@ while IFS= read -r seg; do
 		# the residue case: build/test/publish leave MSBuild node-reuse workers and Roslyn
 		# VBCSCompiler servers resident after the command returns, so an unadmitted run
 		# dirties the host for every admission that follows it.
-		case "$second" in
-		build | publish | test | run | restore | format | watch | msbuild | pack) deny "'dotnet $second'" ;;
+		case "${second}" in
+		build | publish | test | run | restore | format | watch | msbuild | pack) deny "'dotnet ${second}'" ;;
+		*) ;;
 		esac
 		;;
 	cargo)
 		# `xtask` is included because it is the entry point rhino actually uses; it delegates
 		# to a full workspace build. `metadata` and `tree` spawn nothing and are absent.
-		case "$second" in
-		build | test | run | check | clippy | bench | doc | install | xtask | fmt | nextest) deny "'cargo $second'" ;;
+		case "${second}" in
+		build | test | run | check | clippy | bench | doc | install | xtask | fmt | nextest) deny "'cargo ${second}'" ;;
+		*) ;;
 		esac
 		;;
 	mix)
 		# `phx.server` and `run --no-halt` leave a server resident, which is why the service
 		# class exists; the rest spawn a compile graph or a test host.
-		case "$second" in
-		deps.get | deps.compile | compile | test | run | release | phx.server | dialyzer | credo | format) deny "'mix $second'" ;;
-		ecto.*) deny "'mix $second'" ;;
+		case "${second}" in
+		deps.get | deps.compile | compile | test | run | release | phx.server | dialyzer | credo | format) deny "'mix ${second}'" ;;
+		ecto.*) deny "'mix ${second}'" ;;
+		*) ;;
 		esac
 		;;
 	go)
@@ -627,37 +690,41 @@ while IFS= read -r seg; do
 		# every module tree in the cache. A leading `-C <dir>` changes only the directory, so the subcommand is
 		# the word after it.
 		go_index=1
-		while [ "$go_index" -lt "${#words[@]}" ]; do
-			go_word="${words[$go_index]//[\"\'\\]/}"
-			case "$go_word" in
+		while [[ "${go_index}" -lt "${#words[@]}" ]]; do
+			go_word="${words[${go_index}]//[\"\'\\]/}"
+			case "${go_word}" in
 			-C) go_index=$((go_index + 2)) ;;
 			-C*) go_index=$((go_index + 1)) ;;
 			*) break ;;
 			esac
 		done
-		go_verb="${words[$go_index]:-}"
+		go_verb="${words[${go_index}]:-}"
 		go_verb="${go_verb//[\"\'\\]/}"
 		go_arg="${words[$((go_index + 1))]:-}"
 		go_arg="${go_arg//[\"\'\\]/}"
-		case "$go_verb" in
-		build | test | vet | run | install | generate | get | fix) deny "'go $go_verb'" ;;
+		case "${go_verb}" in
+		build | test | vet | run | install | generate | get | fix) deny "'go ${go_verb}'" ;;
 		tool)
 			# Bare `go tool` lists the tools; naming one runs it.
-			if [ -n "$go_arg" ]; then deny "'go tool'"; fi
+			if [[ -n "${go_arg}" ]]; then deny "'go tool'"; fi
 			;;
 		mod)
-			case "$go_arg" in
-			download | tidy | vendor | verify) deny "'go mod $go_arg'" ;;
+			case "${go_arg}" in
+			download | tidy | vendor | verify) deny "'go mod ${go_arg}'" ;;
+			*) ;;
 			esac
 			;;
 		work)
-			case "$go_arg" in
-			sync | vendor) deny "'go work $go_arg'" ;;
+			case "${go_arg}" in
+			sync | vendor) deny "'go work ${go_arg}'" ;;
+			*) ;;
 			esac
 			;;
+		*) ;;
 		esac
 		;;
+	*) ;;
 	esac
-done <<<"$segments"
+done <<<"${segments}"
 
 exit 0

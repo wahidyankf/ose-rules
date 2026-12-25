@@ -108,6 +108,51 @@ function parseRecord(text) {
 }
 
 /**
+ * The entries of the `overrides` block in pnpm-workspace.yaml, each as its key and its target version.
+ * @param {string} text
+ * @returns {{ key: string, target: string }[]}
+ */
+function overrideEntries(text) {
+  /** @type {{ key: string, target: string }[]} */
+  const entries = [];
+  let inOverrides = false;
+  for (const line of text.split("\n")) {
+    if (/^\S/u.test(line)) {
+      inOverrides = line === "overrides:";
+      continue;
+    }
+    const entry = /^\s+(?<key>"[^"]*"|'[^']*'|[^\s:#][^\s:]*):\s*(?<target>\S+)\s*$/u.exec(line);
+    const key = entry?.groups?.key;
+    const target = entry?.groups?.target;
+    if (inOverrides && key !== undefined && target !== undefined) {
+      entries.push({ key, target: target.replaceAll(/^["']|["']$/gu, "") });
+    }
+  }
+  return entries;
+}
+
+/**
+ * Every declared version, and each override target, names one exact version, so an install resolves what the lock
+ * file records.
+ * @param {Readonly<Record<string, unknown>>} pkg
+ * @param {string} workspace
+ */
+function checkExactVersions(pkg, workspace) {
+  for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "engines"]) {
+    for (const [name, range] of Object.entries(recordOf(pkg[field]))) {
+      if (typeof range !== "string" || !EXACT_VERSION.test(range)) {
+        fail("1", `package.json ${field} pins ${name} to ${JSON.stringify(range)}, not one exact version`);
+      }
+    }
+  }
+  for (const { key, target } of overrideEntries(workspace)) {
+    if (!EXACT_VERSION.test(target)) {
+      fail("1", `pnpm-workspace.yaml overrides ${key} to ${target}, not one exact version`);
+    }
+  }
+}
+
+/**
  * @param {readonly string[]} files
  * @param {Readonly<Record<string, unknown>>} pkg
  */
@@ -149,6 +194,7 @@ function checkPackage(files, pkg) {
   if (typeof typescript !== "string" || !EXACT_VERSION.test(typescript)) {
     fail("15", "devDependencies must pin typescript to one exact version for the type-check gate");
   }
+  checkExactVersions(pkg, workspace);
 }
 
 /**

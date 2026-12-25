@@ -18,6 +18,8 @@
     ".agents/agents/",
     "node_modules/",
     "worktrees/",
+    ".venv/",
+    "scripts/security-scanners/semgrep/tests/",
     "specs/fixtures/",
     "pnpm-lock.yaml"
   ]

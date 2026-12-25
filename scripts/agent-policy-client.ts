@@ -40,6 +40,32 @@ function refused(): PolicyDecision {
     },
   };
 }
+// The decision of a non-empty router answer. An answer that is not a decision is refused.
+function answerOf(output: string): PolicyDecision {
+  try {
+    const result: unknown = JSON.parse(output);
+    const details = isRecord(result) ? result.hookSpecificOutput : undefined;
+    if (
+      !isRecord(details) ||
+      typeof details.permissionDecision !== "string" ||
+      typeof details.permissionDecisionReason !== "string"
+    ) {
+      return refused();
+    }
+    return {
+      hookSpecificOutput: {
+        permissionDecision: details.permissionDecision,
+        permissionDecisionReason: details.permissionDecisionReason,
+      },
+    };
+  } catch {
+    return refused();
+  }
+}
+// The decision a router answer carries. An empty answer carries none, which the caller reads as no refusal.
+function decisionOf(output: string): PolicyDecision | undefined {
+  return output.trim() === "" ? undefined : answerOf(output);
+}
 export async function invokePolicy(
   payload: PolicyPayload,
   harness: string,
@@ -78,31 +104,7 @@ export async function invokePolicy(
         resolve(refused());
         return;
       }
-      if (!output.trim()) {
-        // oxlint-disable-next-line unicorn/no-useless-undefined -- the promise type has no void arm, so undefined is passed
-        resolve(undefined);
-        return;
-      }
-      try {
-        const result: unknown = JSON.parse(output);
-        const details = isRecord(result) ? result.hookSpecificOutput : undefined;
-        if (
-          !isRecord(details) ||
-          typeof details.permissionDecision !== "string" ||
-          typeof details.permissionDecisionReason !== "string"
-        ) {
-          resolve(refused());
-          return;
-        }
-        resolve({
-          hookSpecificOutput: {
-            permissionDecision: details.permissionDecision,
-            permissionDecisionReason: details.permissionDecisionReason,
-          },
-        });
-      } catch {
-        resolve(refused());
-      }
+      resolve(decisionOf(output));
     });
     child.stdin.end(JSON.stringify(payload));
   });
