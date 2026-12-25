@@ -501,8 +501,7 @@ export function decideMain(payload, policy, root, effectKind = "dereference") {
   const blocked = (target) => {
     const workdir = input.workdir ?? root;
     if (typeof workdir !== "string") {
-      // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the guard always throws
-      throw new Error("Invalid working directory");
+      throw new TypeError("Invalid working directory");
     }
     const absolute = path.resolve(workdir, target);
     // Only the endpoint may supply validated internal namespace effects. Raw native/CLI calls dereference.

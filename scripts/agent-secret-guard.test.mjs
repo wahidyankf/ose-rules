@@ -433,4 +433,10 @@ check("every refused and allowed fixture is a title and command pair", () => {
     );
   }
 });
+check("a non-string working directory refuses the call with an Error", () => {
+  assert.throws(
+    () => decide({ tool_input: { file_path: "README.md", workdir: 5 }, tool_name: "Read" }, repoPolicy, root),
+    (thrown) => thrown instanceof Error && thrown.message === "Invalid working directory"
+  );
+});
 await Promise.all(pending);

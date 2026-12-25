@@ -255,8 +255,7 @@ export function repositoryRoot(target) {
  */
 function quote(arg) {
   if (typeof arg !== "string") {
-    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
-    throw new Error("Invalid argv");
+    throw new TypeError("Invalid argv");
   }
   return /^[A-Za-z0-9_@%+=:,./-]+$/u.test(arg) ? arg : `'${arg.replaceAll("'", String.raw`'\''`)}'`;
 }
@@ -324,8 +323,7 @@ function inputOf(source, nativeName) {
 function sessionOf(source, startupCwd) {
   const sessionSource = firstPresent(source.session_cwd, source.cwd, startupCwd);
   if (typeof sessionSource !== "string") {
-    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
-    throw new Error("Invalid session directory");
+    throw new TypeError("Invalid session directory");
   }
   return physicalPath(sessionSource);
 }
@@ -432,8 +430,7 @@ function patchDestinations(input) {
   // Codex's native PreToolUse wire payload carries apply_patch text as command.
   const patch = input.patch ?? input.patchText ?? input.input ?? input.command;
   if (typeof patch !== "string") {
-    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
-    throw new Error("Missing patch");
+    throw new TypeError("Missing patch");
   }
   const destinations = [
     ...patch.matchAll(/^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (?<destination>.+)$/gmu),
@@ -488,8 +485,7 @@ function batchDirectory(cwd, multiRoot, applies) {
     return cwd;
   }
   if (typeof multiRoot !== "string") {
-    // oxlint-disable-next-line unicorn/prefer-type-error -- a plain Error, as the router always throws
-    throw new Error("Invalid multi-file directory");
+    throw new TypeError("Invalid multi-file directory");
   }
   return physicalPath(path.resolve(cwd, multiRoot));
 }
@@ -520,8 +516,10 @@ export function normalize(payload, startupCwd = process.cwd()) {
     value = nativeReadEntries(input);
   }
   const entries = isList(value) ? value : [];
-  // oxlint-disable-next-line typescript/no-base-to-string -- the coercion origin/main applies to each entry
-  const nativeBatch = nativeRead && (entries.length > 1 || /[*?[{]/u.test(String(entries[0] ?? "")));
+  // Native read entries keep only strings, so the first is a string or absent.
+  const [firstEntry] = entries;
+  const firstText = typeof firstEntry === "string" ? firstEntry : "";
+  const nativeBatch = nativeRead && (entries.length > 1 || /[*?[{]/u.test(firstText));
   cwd = batchDirectory(cwd, multiRoot, nativeName === "read_multiple_files" || nativeBatch);
   if (nativeName === "read_multiple_files") {
     value ??= firstPresent(input.include, multiRoot === undefined ? multiRoot : cwd);
@@ -798,6 +796,31 @@ function payloadFor(targets) {
   return { invocations: targets, version: BATCH_VERSION };
 }
 /**
+ * Evaluates the destinations from the first pair onward, one at a time. A pair's payload is built only when its turn
+ * comes, and the next pair starts only after the current one is allowed, so a refusal or a thrown payload error stops
+ * the batch before any later endpoint runs.
+ * @param {Array<[string, Invocation[]]>} entries - the ordered [root, targets] pairs still to evaluate
+ * @param {boolean} memory - whether the batch is a memory batch
+ * @param {string | undefined} harness
+ * @returns {Promise<Denial | undefined>} - the first refusal, or undefined when no destination refuses
+ */
+async function evaluateFrom(entries, memory, harness) {
+  const [entry, ...rest] = entries;
+  if (entry === undefined) {
+    return;
+  }
+  const [root, targets] = entry;
+  const payload = memory
+    ? { invocations: targets, transport: "serena-memory", version: MEMORY_VERSION }
+    : payloadFor(targets);
+  // Destinations are evaluated in order and the first refusal ends the batch, so each waits for the last.
+  const result = await evaluateEndpoint(root, payload, { harness });
+  if (result) {
+    return result;
+  }
+  return evaluateFrom(rest, memory, harness);
+}
+/**
  * @param {Invocation[]} calls
  * @param {{ harness?: string }} [options]
  * @returns {Promise<Denial | undefined>}
@@ -823,17 +846,7 @@ export async function evaluateDestinations(calls, { harness } = {}) {
     bucket.push(call);
     roots.set(call.repo_root, bucket);
   }
-  for (const [root, targets] of roots) {
-    const payload = memory
-      ? { invocations: targets, transport: "serena-memory", version: MEMORY_VERSION }
-      : payloadFor(targets);
-    // Destinations are evaluated in order and the first refusal ends the batch, so each waits for the last.
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sequential evaluation is the contract; a parallel run would lose the first-refusal stop
-    const result = await evaluateEndpoint(root, payload, { harness });
-    if (result) {
-      return result;
-    }
-  }
+  return evaluateFrom([...roots], memory, harness);
 }
 /**
  * @param {unknown} payload

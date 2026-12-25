@@ -89,6 +89,19 @@ probe 'numeric targetDirectory is refused' '{"tool_name":"read_multiple_files","
 probe 'string targetDirectory is accepted' '{"tool_name":"read_multiple_files","tool_input":{"targetDirectory":"."}}' 'ok'
 probe 'null target_directory without targetDirectory is accepted' '{"tool_name":"read_multiple_files","tool_input":{"target_directory":null}}' 'ok'
 
+# Refusals the router throws, pinned by message: no caller reads an error's class, so the message is the contract.
+probe 'a non-string argv entry is refused' '{"tool_name":"Bash","tool_input":{"command":"echo hi","args":[5]}}' 'threw: Invalid argv'
+probe 'a non-list argv is refused' '{"tool_name":"Bash","tool_input":{"command":"echo hi","args":"echo"}}' 'threw: Invalid argv'
+probe 'a non-string session directory is refused' '{"tool_name":"Read","tool_input":{"file_path":"README.md"},"cwd":5}' 'threw: Invalid session directory'
+probe 'an apply_patch with a non-string patch is refused' '{"tool_name":"apply_patch","tool_input":{"patch":5}}' 'threw: Missing patch'
+# A native read keeps only its string entries, so an object or a nested array is dropped and the read has no path left.
+probe 'a native read with an object entry is refused' '{"tool_name":"read_file","tool_input":{"file_path":{}}}' 'threw: Empty paths'
+probe 'a native read with an array entry holding a glob is refused' '{"tool_name":"read_file","tool_input":{"file_path":[["*.txt"]]}}' 'threw: Empty paths'
+probe 'a native read with an object entry is refused under a target directory' '{"tool_name":"read_file","tool_input":{"file_path":{},"target_directory":"."}}' 'threw: Empty paths'
+probe 'a native read with an array entry holding a glob is refused under a target directory' '{"tool_name":"read_file","tool_input":{"file_path":[["*.txt"]],"target_directory":"."}}' 'threw: Empty paths'
+probe 'a native glob read under a target directory is accepted' '{"tool_name":"read_file","tool_input":{"file_path":"*.txt","target_directory":"."}}' 'ok'
+probe 'a native glob read under a non-string target directory is refused' '{"tool_name":"read_file","tool_input":{"file_path":"*.txt","target_directory":5}}' "${bad}"
+
 # The cases below clear PATH, so they need Node's own executable rather than a shim that finds Node through PATH.
 node_bin="$(node -p process.execPath)"
 # Fixture checkouts take no global or system Git configuration.
@@ -565,6 +578,72 @@ SH
 	expect_unowned_root_refused 'temporary name colliding with an existing directory is refused' "${setup_probe}/ownership/router-test.EXIST1" \
 		'FAIL: router fixture root could not be claimed' "${setup_probe}/ownership/router-test.EXIST1/sentinel"
 fi
+
+# evaluateDestinations evaluates each destination in order, one at a time: the first refusal ends the batch, so a later
+# destination's endpoint never runs, and an error thrown while building a payload stops the batch as well.
+order_case() {
+	local name="$1" case_name="$2" expected="$3" order_root out
+	order_root="${run_fixture}/order-${case_name}"
+	mkdir -- "${order_root}" || exit 1
+	out="$(
+		ORDER_ROOT="${order_root}" ORDER_CASE="${case_name}" "${node_bin}" --input-type=module - <<'JS' 2>&1
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+const mod = await import(pathToFileURL(process.env.ROUTER).href);
+const base = process.env.ORDER_ROOT;
+const log = path.join(base, "ran.log");
+const cases = {
+  "deny-first": [["A", "deny"], ["B", "allow"]],
+  "deny-second": [["A", "allow"], ["B", "deny"]],
+  "allow-both": [["A", "allow"], ["B", "allow"]],
+  "throw-first": [["A", "throw"], ["B", "allow"]],
+  "throw-second": [["A", "allow"], ["B", "throw"]],
+};
+const calls = [];
+for (const [name, verdict] of cases[process.env.ORDER_CASE]) {
+  const repo = path.join(base, name);
+  mkdirSync(path.join(repo, "scripts"), { recursive: true });
+  const verdictLine =
+    verdict === "deny"
+      ? `printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"${name}"}}'`
+      : ":";
+  writeFileSync(
+    path.join(repo, "scripts/agent-policy-hook.sh"),
+    `#!/usr/bin/env bash\ncat >/dev/null\nprintf '%s\\n' ${name} >>'${log}'\n${verdictLine}\n`
+  );
+  // A bigint cannot be serialised, so building this destination's payload throws before its endpoint can run.
+  calls.push({
+    repo_root: repo,
+    target_kind: "dereference",
+    target_path: verdict === "throw" ? 1n : "f",
+    native_tool_name: "Read",
+    tool_name: "Read",
+  });
+}
+let decision;
+let thrown = "";
+try {
+  decision = await mod.evaluateDestinations(calls, {});
+} catch {
+  thrown = "threw";
+}
+const ran = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).join(",") : "";
+console.log(`ran=${ran} decision=${decision?.hookSpecificOutput?.permissionDecisionReason ?? (thrown || "none")}`);
+JS
+	)"
+	if [[ "${out}" != "${expected}" ]]; then
+		echo "FAIL: ${name}: expected '${expected}', got '${out}'"
+		failures=$((failures + 1))
+	else
+		echo "ok: ${name}"
+	fi
+}
+order_case 'a deny at the first destination ends the batch before the second endpoint runs' deny-first 'ran=A decision=A'
+order_case 'a deny at the second destination is the batch result after both endpoints run' deny-second 'ran=A,B decision=B'
+order_case 'two allowed destinations both run and the batch is allowed' allow-both 'ran=A,B decision=none'
+order_case 'a payload that throws first stops the batch before any endpoint runs' throw-first 'ran= decision=threw'
+order_case 'a payload that throws second runs the first endpoint and then refuses' throw-second 'ran=A decision=threw'
 
 if [[ "${failures}" -ne 0 ]]; then
 	echo "agent-policy-router regression: ${failures} failure(s)"
