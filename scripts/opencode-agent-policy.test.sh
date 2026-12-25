@@ -36,7 +36,7 @@ cp "${plugin}" "${work}/.opencode/plugins/"
 cp "${plugin}" "${work}/a/b/"
 
 node --input-type=module - "${work}" <<'JS'
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const root = process.argv[2];
 let failures = 0;
@@ -131,6 +131,24 @@ for (const [label, location] of [
     fail(`external copy, ${label}: want a refusal naming the session directory, got ${got}`);
   }
 }
+
+// The checkout copy judges the checkout even when the host reports no session directory.
+const localWithoutLocation = await setupHook("checkout copy, no location", join(root, ".opencode/plugins/agent-policy.ts"), undefined);
+if (localWithoutLocation) {
+  const plain = await outcome(localWithoutLocation.run, ...plainCall);
+  if (plain !== "allow") fail(`checkout copy, no location: a plain shell command was refused: ${plain}`);
+}
+
+// An empty endpoint answer is no decision, which the host reads as allow. The stub drains its input, then prints nothing.
+const routerPath = join(root, "scripts/agent-policy-router.sh");
+const routerText = readFileSync(routerPath, "utf8");
+writeFileSync(routerPath, "#!/usr/bin/env bash\ncat >/dev/null\n");
+const silent = await setupHook("checkout copy, silent endpoint", join(root, ".opencode/plugins/agent-policy.ts"), { directory: root });
+if (silent) {
+  const plain = await outcome(silent.run, ...plainCall);
+  if (plain !== "allow") fail(`checkout copy, silent endpoint: a plain shell command was refused: ${plain}`);
+}
+writeFileSync(routerPath, routerText);
 
 // With the endpoint missing, the checkout copy refuses every call.
 if (local) {

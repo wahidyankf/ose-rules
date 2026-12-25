@@ -365,6 +365,152 @@ status=0
 [[ ${status} == 0 ]] || fail "post-merge without the generator: exit ${status}, want 0"
 [[ ! -s "${work}/older.log" ]] || fail 'post-merge without the generator: the hook is not silent'
 
+# The OpenCode plugin's failure reports and dropped requests, over a fixture whose script fails, runs long, or stops
+# the event feed. Each case runs the plugin's setup in its own process and keeps that process's status and standard error.
+if node -e 'process.exit(process.features.typescript ? 0 : 1)'; then
+	plugin_cases="${work}/plugin-cases"
+	mkdir -p "${plugin_cases}/scripts" "${plugin_cases}/.opencode/plugins"
+	printf '{"type":"module"}\n' >"${plugin_cases}/.opencode/package.json"
+	cp "${repo}/.opencode/plugins/generate-adapters.ts" "${plugin_cases}/.opencode/plugins/"
+	# plugin_run MODE [PATH]: run the plugin's setup over an event feed that follows MODE, under PATH when given;
+	# sets plugin_status.
+	plugin_node=$(command -v node)
+	plugin_run() {
+		local run_path=${2:-${PATH}}
+		plugin_status=0
+		rm -f "${plugin_cases}/runs" "${work}/plugin-stderr"
+		PATH="${run_path}" PLUGIN_RUNS="${plugin_cases}/runs" "${plugin_node}" --input-type=module - "${plugin_cases}/.opencode/plugins/generate-adapters.ts" "$1" \
+			2>"${work}/plugin-stderr" <<'JS' || plugin_status=$?
+const [pluginPath, mode] = process.argv.slice(2);
+const { default: plugin } = await import(pluginPath);
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const event = {
+  async *subscribe() {
+    if (mode === "watch-fails") throw new Error("feed closed");
+    if (mode === "any-values") {
+      await wait(500);
+      yield null;
+      await wait(500);
+      yield undefined;
+      await wait(500);
+      yield 0;
+    }
+    if (mode === "spawn-throws") {
+      await wait(500);
+      yield { type: "session.created" };
+    }
+    if (mode === "dropped") {
+      yield { type: "session.created" };
+      yield { type: "session.created" };
+      await wait(2500);
+      yield { type: "session.created" };
+    }
+  },
+};
+if (mode === "spawn-throws") {
+  const { default: childProcess } = await import("node:child_process");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const realSpawn = childProcess.spawn;
+  let calls = 0;
+  childProcess.spawn = (...args) => {
+    calls += 1;
+    if (calls === 1) throw new Error("spawn exploded");
+    return realSpawn(...args);
+  };
+  syncBuiltinESMExports();
+}
+if (mode === "spawn-no-stdio") {
+  const { default: childProcess } = await import("node:child_process");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const { EventEmitter } = await import("node:events");
+  // Node returns a child with no stdio streams when spawn hits EMFILE or ENFILE, and reports the failure on a later tick.
+  childProcess.spawn = () => {
+    const child = new EventEmitter();
+    process.nextTick(() => {
+      child.emit("error", Object.assign(new Error("spawn bash EMFILE"), { code: "EMFILE" }));
+      child.emit("close", -24, null);
+    });
+    return child;
+  };
+  syncBuiltinESMExports();
+}
+const started = Date.now();
+await plugin.setup({ event });
+if (Date.now() - started > 500) throw new Error("setup waited for a run");
+await wait(4500);
+JS
+	}
+	# A run that fails with standard error reports that text as its one warning, and setup still returns.
+	cat >"${plugin_cases}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+printf 'boom\n' >&2
+exit 3
+STUB
+	plugin_run quiet
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a failing run: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'boom\n') "${work}/plugin-stderr" || fail 'plugin with a failing run: want its standard error as the one warning'
+	# A run that fails silently reports its failure message instead.
+	cat >"${plugin_cases}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+exit 3
+STUB
+	plugin_run quiet
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a silent failing run: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'Command failed: bash %s\n' "${plugin_cases}/scripts/generate-local-adapters.sh") "${work}/plugin-stderr" || fail 'plugin with a silent failing run: want the failure message'
+	# A slow run recorded by the fixture script; requests that arrive while it runs are dropped, later ones run again.
+	cat >"${plugin_cases}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+sleep 1
+printf 'ran\n' >>"${PLUGIN_RUNS}"
+STUB
+	plugin_run dropped
+	[[ ${plugin_status} == 0 ]] || fail "plugin with dropped requests: exit ${plugin_status}, want 0"
+	[[ $(grep -c '^ran$' "${plugin_cases}/runs" || true) == 2 ]] || fail 'plugin with dropped requests: want the load run and one later run only'
+	# A feed that stops is reported as one warning, and setup still returns.
+	plugin_run watch-fails
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a stopped feed: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'warning: adapter generation stopped watching: Error: feed closed\n') "${work}/plugin-stderr" || fail 'plugin with a stopped feed: want the watch warning'
+	# A standard error with a successful exit is still the one warning, trimmed.
+	cat >"${plugin_cases}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '  note  \n' >&2
+STUB
+	plugin_run quiet
+	[[ ${plugin_status} == 0 ]] || fail "plugin with standard error and exit 0: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'note\n') "${work}/plugin-stderr" || fail 'plugin with standard error and exit 0: want the trimmed standard error as the one warning'
+	# A silent successful run writes nothing, and the load runs it once.
+	cat >"${plugin_cases}/scripts/generate-local-adapters.sh" <<'STUB'
+#!/usr/bin/env bash
+printf 'ran\n' >>"${PLUGIN_RUNS}"
+STUB
+	plugin_run quiet
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a silent successful run: exit ${plugin_status}, want 0"
+	[[ ! -s "${work}/plugin-stderr" ]] || fail 'plugin with a silent successful run: wrote to standard error'
+	[[ $(grep -c '^ran$' "${plugin_cases}/runs" || true) == 1 ]] || fail 'plugin with a silent successful run: want the load run only'
+	# A session event of any value, null and undefined included, generates and does not end the watch.
+	plugin_run any-values
+	[[ ${plugin_status} == 0 ]] || fail "plugin with session events of any value: exit ${plugin_status}, want 0"
+	[[ $(grep -c '^ran$' "${plugin_cases}/runs" || true) == 4 ]] || fail 'plugin with session events of any value: want the load run and one run per event'
+	[[ ! -s "${work}/plugin-stderr" ]] || fail 'plugin with session events of any value: wrote to standard error'
+	# A missing bash is a spawn failure: one warning with its message, and setup still returns.
+	node_only="${work}/node-only"
+	mkdir -p "${node_only}"
+	ln -s "${plugin_node}" "${node_only}/node"
+	plugin_run quiet "${node_only}"
+	[[ ${plugin_status} == 0 ]] || fail "plugin without bash: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'spawn bash ENOENT\n') "${work}/plugin-stderr" || fail 'plugin without bash: want the spawn failure as the one warning'
+	# A synchronous spawn failure reports one generation warning, and the run it stopped does not hold later requests.
+	plugin_run spawn-throws
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a synchronous spawn failure: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'warning: adapter generation failed: Error: spawn exploded\n') "${work}/plugin-stderr" || fail 'plugin with a synchronous spawn failure: want one generation warning'
+	[[ $(grep -c '^ran$' "${plugin_cases}/runs" || true) == 1 ]] || fail 'plugin after a synchronous spawn failure: want the later request to run'
+	# A spawn that hits EMFILE or ENFILE returns a child with no stderr stream and reports through "error" on a later tick.
+	# That error is the one warning, and the process stays up.
+	plugin_run spawn-no-stdio
+	[[ ${plugin_status} == 0 ]] || fail "plugin with a child that has no stdio streams: exit ${plugin_status}, want 0"
+	cmp -s <(printf 'spawn bash EMFILE\n') "${work}/plugin-stderr" || fail 'plugin with a child that has no stdio streams: want the spawn error as the one warning'
+fi
+
 if ((failures > 0)); then
 	printf 'generate-local-adapters: %s failure(s)\n' "${failures}" >&2
 	exit 1
