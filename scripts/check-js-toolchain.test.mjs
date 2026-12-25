@@ -80,6 +80,19 @@ function compositeText(...lines) {
 }
 
 /**
+ * A workflow step that runs one npm install spelling, which rule 4 must refuse.
+ * @param {string} word
+ * @returns {[string, string, number]}
+ */
+function npmInstallCase(word) {
+  return [
+    `an npm ${word} install`,
+    workflowText(jobText("test", setupStep, retireStep, installStep, [`      - run: npm ${word} lodash`])),
+    1,
+  ];
+}
+
+/**
  * @param {(relative: string, text: string) => { status: number | null, stderr: string }} runChecker
  * @param {string} file
  * @param {[string, string, number][]} cases
@@ -347,6 +360,34 @@ function assertNodeProvisioning(runChecker) {
           "      - run: mise -j 4 exec -- pnpm install --frozen-lockfile",
         ])
       ),
+      0,
+    ],
+    ...[
+      "add",
+      "i",
+      "in",
+      "isntall",
+      "ins",
+      "isnt",
+      "inst",
+      "ic",
+      "ci",
+      "clean-install",
+      "install-clean",
+      "install-cl",
+      "isntall-clean",
+      "it",
+      "sit",
+      "install-test",
+      "install-ci-test",
+      "installClean",
+      "cleanInstall",
+      "installCi",
+      "installTest",
+    ].map((word) => npmInstallCase(word)),
+    [
+      "an npm test that installs nothing",
+      workflowText(jobText("test", setupStep, retireStep, installStep, ["      - run: npm test"])),
       0,
     ],
   ];
@@ -1034,7 +1075,66 @@ function actionNameMismatches(checkTrackedFile) {
   return errors;
 }
 
-await test("the toolchain checker accepts supported headings and rejects class f", () => {
+/**
+ * Mutations of the real oxlint configuration that the class heading checks judge: a class (b) or (d) rule under its
+ * heading, a class (c) rule inside a scoped override, and an unscoped class (c) rule.
+ * @param {string} original
+ * @returns {[string, string, number, RegExp | null][]}
+ */
+function headingCases(original) {
+  /**
+   * @param {string} letter
+   * @param {string} rule
+   * @returns {string}
+   */
+  const topLevelRule = (letter, rule) =>
+    original.replace(
+      '\n  "rules": {\n',
+      `\n  "rules": {\n    // (${letter}) fixture heading for the rule below.\n    // Fixture reason for the rule below.\n    "${rule}": "off",\n`
+    );
+  return [
+    ["a class (b) rule", topLevelRule("b", "fixture/rule-b"), 0, null],
+    ["a class (d) rule", topLevelRule("d", "fixture/rule-d"), 0, null],
+    [
+      "a class (c) rule inside a scoped override",
+      original.replace(
+        '"import/no-nodejs-modules": "off",',
+        '"import/no-nodejs-modules": "off",\n        // Fixture reason for the class (c) rule.\n        "fixture/rule-c": "off",'
+      ),
+      0,
+      null,
+    ],
+    [
+      "a class (c) rule outside a scoped override",
+      topLevelRule("c", "fixture/rule-c"),
+      1,
+      /is a class \(c\) rule outside a scoped override/u,
+    ],
+  ];
+}
+
+/**
+ * @param {string} fixture
+ * @param {Record<string, string | undefined>} env
+ * @param {string} original
+ */
+function assertHeadingCases(fixture, env, original) {
+  const config = path.join(fixture, ".oxlintrc.json");
+  for (const [label, text, expected, message] of headingCases(original)) {
+    writeFileSync(config, text);
+    const run = spawnSync(process.execPath, ["scripts/check-js-toolchain.mjs"], {
+      cwd: fixture,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(run.status, expected, `${label}: ${run.stderr}`);
+    if (message !== null) {
+      assert.match(run.stderr, message);
+    }
+  }
+}
+
+await test("the toolchain checker accepts supported headings, scopes class (c), and rejects class f", () => {
   const fixture = mkdtempSync(path.join(os.tmpdir(), "toolchain-test-"));
   const templates = path.join(fixture, "empty-templates");
   mkdirSync(templates);
@@ -1126,6 +1226,7 @@ await test("the toolchain checker accepts supported headings and rejects class f
         assert.match(run.stderr, /heading that is not one of the classes/u);
       }
     }
+    assertHeadingCases(fixture, env, original);
     writeFileSync(config, original);
     const action = path.join(fixture, ".github/actions/setup-node/action.yml");
     mkdirSync(path.dirname(action), { recursive: true });

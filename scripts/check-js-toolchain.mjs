@@ -622,8 +622,65 @@ const PNPM_EXEC_SUBCOMMANDS = new Set(["exec", "x", "dlx"]);
 // The pnpm command names that a frozen install starts with, and any spelling of them that a shell word may name.
 const PNPM_COMMANDS = new Set(["pnpm", "pn"]);
 const PNPM_LAUNCHER = /^(?:pnpm|pn)(?:@.*)?$/u;
-// The npm words that install packages: ci, install, and the i alias.
-const NPM_INSTALL_WORDS = new Set(["ci", "install", "i"]);
+// The npm words that install packages, as npm 11's cmd-list.js resolves them: every spelling it maps to the install or
+// ci command, and install-test and install-ci-test, which run an install before their test. The list holds the full
+// names, the aliases, and each unambiguous abbreviation that npm's deref accepts.
+const NPM_INSTALL_WORDS = new Set([
+  "add",
+  "i",
+  "in",
+  "ins",
+  "inst",
+  "insta",
+  "instal",
+  "install",
+  "isnt",
+  "isnta",
+  "isntal",
+  "isntall",
+  "ci",
+  "ic",
+  "clean-install",
+  "install-cl",
+  "install-cle",
+  "install-clea",
+  "install-clean",
+  "isntall-",
+  "isntall-c",
+  "isntall-cl",
+  "isntall-cle",
+  "isntall-clea",
+  "isntall-clean",
+  "it",
+  "si",
+  "sit",
+  "cit",
+  "install-t",
+  "install-te",
+  "install-tes",
+  "install-test",
+  "install-ci",
+  "install-ci-",
+  "install-ci-t",
+  "install-ci-te",
+  "install-ci-tes",
+  "install-ci-test",
+  "clean-install-",
+  "clean-install-t",
+  "clean-install-te",
+  "clean-install-tes",
+  "clean-install-test",
+]);
+
+/**
+ * The spelling npm's command lookup reads: each capital letter becomes a hyphen and its lowercase letter, so
+ * `installTest` reads as `install-test`.
+ * @param {string} word
+ * @returns {string}
+ */
+function npmSpelling(word) {
+  return word.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+}
 
 /**
  * A command word: its text with quotes removed, and whether an expansion supplies part of it.
@@ -2230,7 +2287,9 @@ function checkInstallCommand(step, where) {
     return status !== undefined && status.install && !status.informational;
   });
   const unfrozen = parts.some((part) => PNPM_LAUNCHER.test(part[0] ?? "") && pnpmUnfrozenInstall(part));
-  const npm = parts.some((part) => part[0] === "npm" && part.slice(1).some((word) => NPM_INSTALL_WORDS.has(word)));
+  const npm = parts.some(
+    (part) => part[0] === "npm" && part.slice(1).some((word) => NPM_INSTALL_WORDS.has(npmSpelling(word)))
+  );
   const yarn = parts.some((part) => part[0] === "yarn" || part[0] === "yarnpkg");
   if (unfrozen) {
     fail("4", `${where} installs without --frozen-lockfile`);
