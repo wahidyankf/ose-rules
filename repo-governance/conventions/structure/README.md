@@ -24,6 +24,7 @@ before opening it and a validator can check that prediction mechanically.
 | [CI Workflow File Naming](ci-workflow-file-naming.md)       | deriving a CI workflow's filename from its declared name                                 |
 | [Command-Line Interface](command-line-interface.md)         | exit vocabulary, streams, and output a tool owes callers                                 |
 | [Coordination Repository](coordination-repository.md)       | routing work to owning repositories without transferring ownership                       |
+| [Design Documents](design-documents.md)                     | design-document views, System Landscapes, and updating them before a plan closes         |
 | [Directory Indexes](directory-indexes.md)                   | the README index of every indexed directory                                              |
 | [Document Word Budget](document-word-budget.md)             | the instruction and governance document word ceiling, and repair                         |
 | [Documentation Architecture](documentation-architecture.md) | where documentation lives and the one mode each page serves                              |
@@ -36,6 +37,7 @@ before opening it and a validator can check that prediction mechanically.
 | [Principle Traceability](principle-traceability.md)         | how each rule traces to the principles it implements                                     |
 | [Project READMEs](project-readmes.md)                       | what a project's root README covers and leaves to its specification                      |
 | [Related Repositories](related-repositories.md)             | parity, consumption, and knowledge-sharing relationships                                 |
+| [Repository Types](repository-types.md)                     | command center, rule source, and thin repository, and which rules win                    |
 | [Specification Tree](specification-tree.md)                 | one specification corpus per logical owner, fully specified for Gherkin, C4, and OpenAPI |
 | [Stack Packs](stack-packs.md)                               | stack standard and skill paths, stack IDs, the inventory, and the repository adapter     |
 | [Temporary Files](temporary-files.md)                       | where scratch files and reports go, and their naming and writing                         |
@@ -63,6 +65,7 @@ before opening it and a validator can check that prediction mechanically.
 - [Command-Line Interface](command-line-interface.md)
 - [Command-Line Interface Modules](command-line-interface-details/README.md) — the seven interface modules
 - [Coordination Repository](coordination-repository.md)
+- [Design Documents](design-documents.md)
 - [Directory Indexes](directory-indexes.md)
 - [Document Word Budget](document-word-budget.md)
 - [Documentation Architecture](documentation-architecture.md)
@@ -77,6 +80,7 @@ before opening it and a validator can check that prediction mechanically.
 - [Principle Traceability](principle-traceability.md)
 - [Project READMEs](project-readmes.md)
 - [Related Repositories](related-repositories.md)
+- [Repository Types](repository-types.md)
 - [Specification Tree](specification-tree.md)
 - [Stack Packs](stack-packs.md)
 - [Stack Packs Modules](stack-packs/README.md) — the repository adapter template and inventory extension

@@ -41,6 +41,12 @@ Update a diagram in the same change as the structure it depicts.
 A diagram shows one idea. Split distinct concepts, side-by-side comparisons, or content exceeding a declared size limit,
 and give each part a short heading. Oversized diagrams become unreadable on narrow screens and dense elsewhere.
 
+## Direction
+
+A rendered diagram **must** flow top to bottom: a flowchart is declared `flowchart TD`, and no diagram sets a horizontal
+or bottom-up direction. Reason: a horizontal diagram shrinks until it cannot be read on a phone. The adopter's diagram
+validator checks this; where it reads no direction, review does.
+
 ## Declared Size Limits
 
 A repository using the rendered rule declares two limits in configuration, nodes per level and label-line length, and
@@ -75,7 +81,7 @@ Before a conceptual-diagram rewrite, screen every source line the rewrite will r
 outbound-safety boundary. An edited line returns on the added side even when its sensitive text already existed. The
 outbound screen over the frozen pre-rewrite selection covers this rule.
 
-Palette-naming comments and default flow direction remain adopter decisions because neither changes meaning.
+Palette-naming comments remain an adopter decision because they change no meaning.
 
 ## What Is Excluded
 

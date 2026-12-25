@@ -23,6 +23,8 @@ Two entry points share one judgement:
 
 - **Push.** The outgoing range is reviewed privately before every agent push, in every repository, and before any other
   push to a remote, per [Push Review](pr-leak-review/002-push-review.md). Nothing is posted; a finding blocks the push.
+  For a thin public repository the semantic review runs from a command center, per
+  [Repository Types](../../conventions/structure/repository-types.md).
 - **Merge.** A pull request is about to merge, and the harness holds no `pass` verdict for its current head. The
   delivery harness runs this workflow for that head before merge. `pull-request` (`string`, required): its number or
   address.

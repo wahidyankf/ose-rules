@@ -69,5 +69,10 @@ holds only when all of these do:
 Closing is one transaction, in this order:
 
 1. confirm the recorded execution verdict permits it;
-2. set the PP's status line to `Status: Done`; and
-3. correct every live statement that still describes the plan as active.
+2. bring the design documents and System Landscape of what the plan changed up to date, or record that nothing in them
+   changed, per [Design Documents](../design-documents.md);
+3. set the PP's status line to `Status: Done`; and
+4. correct every live statement that still describes the plan as active.
+
+A local plan file closes by the same sequence, run by whoever closes it: the design-document check in step 2 and the
+read-back apply to it alike.
