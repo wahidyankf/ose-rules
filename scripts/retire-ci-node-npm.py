@@ -35,6 +35,7 @@ def refuse(reason: str) -> NoReturn:
 
 def selected_node(mise: str) -> tuple[str, Path]:
     """Return the exact installed Node version that mise selects for this project, and its install path."""
+    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
     records = json.loads(subprocess.check_output([mise, "ls", "--current", "--json", "node"], text=True))  # noqa: S603
     if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
         refuse("one active Node selection required")
@@ -145,6 +146,7 @@ def verify_install(data: Path, version: str, expected: Path) -> None:
     info = node.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
         refuse("unsafe Node binary")
+    # An argument list with no shell; the checks above verified node as owned and not writable by group or others.
     if subprocess.check_output([str(node), "--version"], text=True).strip() != "v" + version:  # noqa: S603
         refuse("unexpected Node version")
 
@@ -233,6 +235,7 @@ def retire(mise: str, data: Path, expected: Path, launchers: list[Path]) -> None
         package.rename(quarantine)
     if quarantine.exists():
         shutil.rmtree(quarantine)
+    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
     subprocess.run([mise, "reshim"], check=True, timeout=60)  # noqa: S603
     for shim in inspect_shims(data, mise):
         shim.unlink()
@@ -250,6 +253,7 @@ def main() -> None:
     data = data_directory(home)
     version, install_path = selected_node(mise)
     expected = data / "installs/node" / version
+    # An argument list with no shell; mise is the absolute path that main checks, and the rest are literals.
     selected = Path(subprocess.check_output([mise, "where", "node"], text=True).strip())  # noqa: S603
     if install_path.resolve(strict=True) != expected or selected.resolve(strict=True) != expected:
         refuse("unexpected Node install path")

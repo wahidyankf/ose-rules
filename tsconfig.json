@@ -1,5 +1,5 @@
 {
-  "$comment": "Type scope for ose-rules: oxlint reads this file to resolve Node types, and the js-typecheck gate runs tsc -p tsconfig.json with checkJs over the same included paths.",
+  "$comment": "Type scope for ose-rules: oxlint reads this file to resolve Node types, and the js-typecheck gate runs tsc -p tsconfig.json with checkJs over the same included paths. The exclude entries skip scripts/security-scanners/.venv, which is installed third-party code, and the semgrep tests, which are intentionally insecure rule inputs.",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
