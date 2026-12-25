@@ -121,6 +121,107 @@ await test("the finding names the line of the bad diagram when a document has tw
   assert.match(result.stdout + result.stderr, /doc\.md:9:/u);
 });
 
+// Shapes that hide a horizontal header from the check, and their close relatives. A refused diagram must be reported
+// on the line that holds the given text.
+/**
+ * Asserts that the checker refuses a document and names the line that holds the given text.
+ * @param {string} body
+ * @param {string} text - a text the finding's line must contain
+ * @returns {void}
+ */
+const refusedAt = (body, text) => {
+  const result = runOver({ "doc.md": body });
+  const line = body.split("\n").findIndex((candidate) => candidate.includes(text)) + 1;
+  assert.ok(line > 0, `no line holds ${text}`);
+  assert.equal(result.status, 1, body + result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, new RegExp(`doc\\.md:${line}:`, "u"), body);
+};
+
+/**
+ * Asserts that the checker accepts a document.
+ * @param {string} body
+ * @returns {void}
+ */
+const passes = (body) => assert.equal(statusOf(body), 0, body);
+
+await test("a fence that opens on a list marker line is checked", () => {
+  refusedAt("- ```mermaid\n  flowchart LR\n  A --> B\n  ```\n", "flowchart LR");
+});
+
+await test("front matter in an indented list-item fence is read, so its header is checked", () => {
+  refusedAt(
+    "- step\n\n  ```mermaid\n  ---\n  title: sample\n  ---\n  flowchart LR\n    A --> B\n  ```\n",
+    "flowchart LR"
+  );
+});
+
+await test("front matter at the column of its fence is read, so its header is checked", () => {
+  refusedAt(mermaid("---\ntitle: sample\n---\nflowchart LR\n  A --> B"), "flowchart LR");
+});
+
+await test("front matter that never closes is refused, because the header cannot be read", () => {
+  refusedAt(mermaid("---\ntitle: sample\nflowchart LR\n  A --> B"), "---");
+});
+
+await test("a multi-line %%{init} directive before the header is skipped, so the header is still read", () => {
+  refusedAt(mermaid('%%{init: {\n  "theme": "base"\n}}%%\nflowchart LR\n  A --> B'), "flowchart LR");
+  passes(mermaid('%%{init: {\n  "theme": "base"\n}}%%\nflowchart TD\n  A --> B'));
+});
+
+await test("a directive on the same line as the header does not hide the header", () => {
+  refusedAt(mermaid('%%{init: {"theme": "base"}}%% flowchart LR\n  A --> B'), "flowchart LR");
+  refusedAt(mermaid('flowchart LR %%{init: {"theme": "base"}}%%\n  A --> B'), "flowchart LR");
+  passes(mermaid('%%{init: {"theme": "base"}}%% flowchart TD\n  A --> B'));
+});
+
+await test("front matter followed by a multi-line directive still reaches the header", () => {
+  refusedAt(
+    mermaid('---\ntitle: sample\n---\n%%{init: {\n  "theme": "base"\n}}%%\nflowchart LR\n  A --> B'),
+    "flowchart LR"
+  );
+});
+
+await test("a multi-line directive that never closes is refused, because the header after it cannot be read", () => {
+  refusedAt(mermaid('%%{init: {\n  "theme": "base"\nflowchart LR\n  A --> B'), "%%{init");
+});
+
+await test("a blockquoted fence is checked, at any quote depth, inside a list item, and with tildes", () => {
+  refusedAt("> ```mermaid\n> flowchart LR\n>   A --> B\n> ```\n", "flowchart LR");
+  refusedAt("> > ```mermaid\n> > flowchart LR\n> >   A --> B\n> > ```\n", "flowchart LR");
+  refusedAt("- > ```mermaid\n  > flowchart LR\n  >   A --> B\n  > ```\n", "flowchart LR");
+  refusedAt("- item\n\n  > ```mermaid\n  > flowchart LR\n  > ```\n", "flowchart LR");
+  refusedAt("> ~~~mermaid\n> flowchart LR\n> ~~~\n", "flowchart LR");
+});
+
+await test("a direction line inside a blockquoted diagram fails, at any quote depth", () => {
+  refusedAt("> ```mermaid\n> stateDiagram-v2\n>   direction LR\n>   [*] --> A\n> ```\n", "direction LR");
+  refusedAt(
+    "> > ```mermaid\n> > flowchart TD\n> >   subgraph one\n> >     direction RL\n> >   end\n> > ```\n",
+    "direction RL"
+  );
+  passes("> ```mermaid\n> stateDiagram-v2\n>   direction TD\n>   [*] --> A\n> ```\n");
+});
+
+await test("a rankDir set by front matter or by a directive fails unless it is TD", () => {
+  refusedAt(mermaid("---\nconfig:\n  flowchart:\n    rankDir: LR\n---\nflowchart TD\n  A --> B"), "rankDir");
+  refusedAt(mermaid('%%{init: {"flowchart": {"rankDir": "LR"}}}%%\nflowchart TD\n  A --> B'), "rankDir");
+  passes(mermaid('%%{init: {"flowchart": {"rankDir": "TD"}}}%%\nflowchart TD\n  A --> B'));
+});
+
+await test("a flowchart-elk header is read as its own keyword", () => {
+  passes(mermaid("flowchart-elk TD\n  A --> B"));
+  refusedAt(mermaid("flowchart-elk LR\n  A --> B"), "flowchart-elk LR");
+});
+
+await test("a diagram quoted inside an outer non-Mermaid fence is not checked, plain or blockquoted", () => {
+  passes("```md\n> ```mermaid\n> flowchart LR\n> ```\n```\n");
+  passes("> ```md\n> ```mermaid\n> flowchart LR\n> ```\n");
+});
+
+await test("a blockquoted fence that the quote ends does not hide the diagram after it", () => {
+  refusedAt("> ```\n> quote\n\n```mermaid\nflowchart LR\n  A --> B\n```\n", "flowchart LR");
+});
+
 await test("the repository's own documents pass", () => {
   const result = spawnSync(process.execPath, [CHECKER], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stdout + result.stderr);
