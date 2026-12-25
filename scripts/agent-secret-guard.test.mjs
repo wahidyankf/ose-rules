@@ -7,7 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { decide } from "./agent-secret-guard.mjs";
+import { decide, decideMain } from "./agent-secret-guard.mjs";
 
 /** @typedef {{ allowed_paths: string[], protected_paths: string[] }} Policy */
 /**
@@ -82,6 +82,25 @@ const refused = [
   ["metadata: long exclude-from with a value", "git ls-files --exclude-from=secrets/key"],
   ["metadata: abbreviated exclude-from option", "git ls-files --exclude-f secrets/key"],
   ["metadata: rtk-wrapped exclude-from option", "rtk git ls-files --exclude-from secrets/key"],
+  ["metadata: attached option in an env -S command line", 'env -S "git ls-files -Xbenign.key"'],
+  ["metadata: attached option in an env -S escaped command line", String.raw`env -S git\ ls-files\ -Xbenign.key`],
+  [
+    "metadata: a quoted metadata word after a closed substitution is refused as base refuses it",
+    "echo \"$(echo hi)\" 'git ls-files -Xsecrets/key'",
+  ],
+  ["metadata: attached option in a quoted command word", '"git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after sudo in a quoted command word", 'sudo "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after sudo and sh -c", 'sudo sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after xargs and sh -c", 'xargs sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after env and bash -c", 'env FOO=1 bash -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after command and zsh -c", 'command zsh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after nohup and dash -c", 'nohup dash -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after time and sh -c", 'time sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after nice and sh -c", 'nice -n 1 sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after exec and sh -c", 'exec sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after rtk and sh -c", 'rtk sh -c "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option after sudo and eval", 'sudo eval "git ls-files -Xsecrets/key"'],
+  ["metadata: attached option in unquoted eval arguments", "eval git ls-files -Xsecrets/key"],
   ["metadata: attached option in a shell -c argument", 'sh -c "git ls-files -Xsecrets/key"'],
   ["metadata: attached option in a bash -c argument", "bash -c 'git ls-files -Xsecrets/key'"],
   ["metadata: attached option in an eval argument", 'eval "git ls-files -Xsecrets/key"'],
@@ -169,11 +188,13 @@ const allowed = [
   ["metadata: a short option outside a git metadata command is allowed", "echo -X hi && git status"],
   ["metadata: an option inside a comment is not read", "git status # -Xsecrets/key"],
   ["metadata: a comment line before a plain metadata command is allowed", "# note\ngit status"],
-  ["metadata: a quoted mention after a closed substitution", "echo \"$(echo hi)\" 'git ls-files -Xsecrets/key'"],
   ["metadata: hash-object reads no protected file", "git hash-object --stdin"],
   ["metadata: a metadata word as a message is not a metadata subcommand", "git commit -m status README.md"],
   ["metadata: sudo around an ordinary command is unchanged", "sudo echo hi"],
   ["metadata: a quoted metadata command as a message is not read as one", 'git commit -m "git ls-files -Xsecrets/key"'],
+  ["metadata: a metadata word after diff is an argument", "git diff -X status"],
+  ["metadata: a metadata word after log is an argument", "git log -X status"],
+  ["metadata: a metadata word after diff with a path is an argument", "git diff -X status README.md"],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
@@ -307,5 +328,22 @@ check("an allowed basename wildcard does not cross a line terminator", () => {
 check("a backslash-continued metadata command is joined before the carve-out", () => {
   const policy = { allowed_paths: [], protected_paths: ["sample.fixture"] };
   assert.equal(decide(bash("git status -- \\\n sample.fixture"), policy, root), undefined);
+});
+check("the guard refuses whatever the origin/main decision refuses, with the same reason", () => {
+  const wrappers = ["", "sudo ", "env -S ", "env ", "xargs ", "nice -n 1 ", "command ", "sh -c ", "eval "];
+  const payloads = ["git ls-files -Xbenign.key", "git status", "git diff -X status", "echo hi"];
+  /** @type {((text: string) => string)[]} */
+  const quotes = [(text) => text, (text) => `"${text}"`, (text) => `'${text}'`];
+  for (const wrapper of wrappers) {
+    for (const payload of payloads) {
+      for (const quote of quotes) {
+        const command = wrapper + quote(payload);
+        const mainDecision = decideMain(bash(command), repoPolicy, root);
+        if (mainDecision !== undefined) {
+          assert.deepEqual(decide(bash(command), repoPolicy, root), mainDecision, command);
+        }
+      }
+    }
+  }
 });
 await Promise.all(pending);
