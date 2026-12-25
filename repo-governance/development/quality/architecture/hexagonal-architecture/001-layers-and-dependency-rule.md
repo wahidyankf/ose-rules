@@ -19,7 +19,7 @@ when_to_use: >-
 ## The Dependency Rule
 
 ```mermaid
-flowchart LR
+flowchart TD
     accTitle: Hexagonal dependency direction
     accDescr: Inbound adapters and outbound adapters each depend on the application layer, and the application layer depends on the domain.
     classDef default fill:#CA9161,stroke:#000000,color:#000000,stroke-width:2px

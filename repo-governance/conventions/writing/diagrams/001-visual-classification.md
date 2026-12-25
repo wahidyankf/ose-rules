@@ -17,7 +17,7 @@ plain-text rule is unchanged and needs no classification: every conceptual diagr
 
 | Visual                                                         | Form                   | Mermaid type      |
 | -------------------------------------------------------------- | ---------------------- | ----------------- |
-| flows and pipelines: gate surfaces, delivery steps, data flow  | Mermaid                | `flowchart`       |
+| flows and pipelines: gate surfaces, delivery steps, data flow  | Mermaid                | `flowchart TD`    |
 | interactions over time: a hook, a runner, a hosted job         | Mermaid                | `sequenceDiagram` |
 | states and transitions, such as a document lifecycle           | Mermaid                | `stateDiagram-v2` |
 | conceptual hierarchy or ownership: groups, layers              | Mermaid                | `flowchart TD`    |
