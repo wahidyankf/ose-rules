@@ -150,6 +150,7 @@ bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
 | `160-range-history`                      | each commit in a range is screened; a value added then deleted still blocks    |
 | `170-canary-fails-closed`                | missing detection, disclosure, or scanner failure blocks and cleans up         |
 | `190-failing-producer-fails-closed`      | a failing git producer is a scan error, never a pass                           |
+| `200-empty-range-and-failed-listing`     | an empty pre-push range passes; a failing rev-list on a range is a scan error  |
 
 Every probe value is assembled at run time from fragments, so no string this repository's own gate would flag exists in
 any test file — a test that hardcoded one would block the commit that added it. `assert_absent` reports only a length on

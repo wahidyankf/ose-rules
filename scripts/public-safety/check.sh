@@ -180,6 +180,8 @@ add_range_history() {
 	: >"${names}"
 
 	while IFS= read -r commit || [[ -n ${commit} ]]; do
+		# An empty range lists no commits, yet the here-string above still hands the loop one empty line.
+		[[ -n "${commit}" ]] || continue
 		if git rev-parse --quiet --verify "${commit}^2" >/dev/null; then
 			diff_cmd=(show --format= --remerge-diff "${commit}")
 		else
