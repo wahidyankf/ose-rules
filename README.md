@@ -220,7 +220,7 @@ GitHub Releases. A correction is another commit on `main`; prior commits remain 
 
 ## Related Repositories
 
-`ose-rules` is one of the seven `ose-projects` repositories. The label is navigation only: it is not an organization, a
+`ose-rules` is one of the eight `ose-projects` repositories. The label is navigation only: it is not an organization, a
 parent repository, a parity group, or a shared release, and each member versions, gates, and releases independently. The
 [Related Repositories](repo-governance/conventions/structure/related-repositories.md) convention holds the rules. This
 catalogue is specific to this repository and is never copied with a catalog artifact, which names no repository.
@@ -244,6 +244,8 @@ catalogue is specific to this repository and is never copied with a catalog arti
   for Python. Knowledge sharing: it adopts artifacts from here by explicit copy. Start there to change py-typekit.
 - [`ex-bdd`](https://github.com/wahidyankf/ex-bdd) — public, MIT. Owns behaviour-driven development testing for Elixir.
   Knowledge sharing: it adopts artifacts from here by explicit copy. Start there to change ex-bdd.
+- [`super-agent`](https://github.com/wahidyankf/super-agent) — public, MIT. Owns source connectors, a command-line tool,
+  and an MCP server that connect harnesses and people to data sources. Start there to change super-agent.
 
 No member is a parity sibling, and adoption never syncs: an adopter owns its copy, as [Adoption](#adoption) describes.
 

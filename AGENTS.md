@@ -12,7 +12,7 @@ Everything here is copied elsewhere, so an artifact meaningful only in its origi
 
 ## Related Repositories
 
-This repository is one of the seven `ose-projects` repositories, a navigation label only: not an organization, parent,
+This repository is one of the eight `ose-projects` repositories, a navigation label only: not an organization, parent,
 parity group, or shared release; members version, gate, and release independently. Upstream consumption: pinned
 [hippo](https://github.com/wahidyankf/hippo) and [rhino](https://github.com/wahidyankf/rhino) releases, and FERRET from
 [ose-public](https://github.com/wahidyankf/ose-public). Knowledge sharing: those three, the private sibling
