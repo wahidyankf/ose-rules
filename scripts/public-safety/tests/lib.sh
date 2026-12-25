@@ -54,6 +54,45 @@ write_inert_credential() {
 	printf '%s%s%s%s%s%s\n' 'ghp' '_' '8nW3cP6aB' '4yL9dU2xD' '7eS0qJ5rG' '1tM8vK3fZ' >"$1"
 }
 
+# read: the builtin, forwarded with -r. Every read the scripts under test make passes -r, so forwarding it changes no
+# read. While a case has armed a read fault (arm_read_fault), this wrapper reports end of input for one named read.
+read() {
+	local __rf_caller="${FUNCNAME[1]:-}" __rf_outer="${FUNCNAME[2]:-}" __rf_last __rf_seen=0
+	# Bash names the top level `main` in FUNCNAME; the top level is an empty caller here.
+	[[ "${__rf_caller}" == main ]] && __rf_caller=""
+	[[ "${__rf_outer}" == main ]] && __rf_outer=""
+	if [[ -n "${READ_FAULT_VARIABLE:-}" ]]; then
+		__rf_last=${*: -1}
+		if [[ "${__rf_last}" == "${READ_FAULT_VARIABLE}" && "${__rf_caller}" == "${READ_FAULT_CALLER:-}" &&
+			"${__rf_outer}" == "${READ_FAULT_OUTER:-}" ]]; then
+			[[ -s "${READ_FAULT_COUNTER}" ]] && __rf_seen=$(<"${READ_FAULT_COUNTER}")
+			__rf_seen=$((__rf_seen + 1))
+			printf '%s\n' "${__rf_seen}" >"${READ_FAULT_COUNTER}"
+			if [[ ${__rf_seen} -eq ${READ_FAULT_AT} ]]; then
+				printf -v "${__rf_last}" '%s' ''
+				return 1
+			fi
+		fi
+	fi
+	builtin read -r "$@"
+}
+
+# arm_read_fault <variable> <caller> <outer> <occurrence>: from this call on, in this shell and in every child that
+# inherits it, the <occurrence>th `read` of <variable> made directly by function <caller> (empty: top level), under
+# function <outer> (empty: none), reports end of input without reading: it clears the variable, as end of input does,
+# and returns 1. Every other read is unchanged. Call it inside a command substitution, so the fault ends with that
+# substitution.
+arm_read_fault() {
+	READ_FAULT_VARIABLE=$1
+	READ_FAULT_CALLER=$2
+	READ_FAULT_OUTER=$3
+	READ_FAULT_AT=$4
+	READ_FAULT_COUNTER="${CASE_TMP:?set by the runner before it runs this case}/read-fault-count"
+	: >"${READ_FAULT_COUNTER}" || return 1
+	export READ_FAULT_VARIABLE READ_FAULT_CALLER READ_FAULT_OUTER READ_FAULT_AT READ_FAULT_COUNTER
+	export -f read
+}
+
 # run_case is the last line of every case file. It calls the case's run function, and
 # records that run returned 0 by creating CASE_RUN_MARKER, which the runner checks. Only a
 # run that returns 0 creates it, so a case that defines no run, fails inside run, exits 0

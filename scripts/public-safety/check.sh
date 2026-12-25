@@ -78,17 +78,21 @@ add_paths() {
 	# existing file is content, and every path is a name: a name is outbound
 	# material too, and a directory named after something private leaks whether
 	# or not any file inside it does. A command that exits non-zero is a scan
-	# error: the paths it printed before failing are not the whole list.
-	local files names stream f
+	# error: the paths it printed before failing are not the whole list. So is a
+	# loop that reads fewer paths than the listing holds.
+	local files names stream f nul_total seen=0
 	list_count=$((list_count + 1))
 	files="${lists}/files-${list_count}"
 	names="${lists}/names-${list_count}"
 	stream="${lists}/paths-${list_count}"
 	"$@" >"${stream}" || scan_error "cannot list the paths to scan"
+	nul_total=$(count_nuls "${stream}") || scan_error "cannot count the listed paths"
 	while IFS= read -r -d '' f; do
+		seen=$((seen + 1))
 		[[ -f "${f}" ]] && printf '%s\0' "${f}" >&3
 		printf '%s\0' "${f}" >&4
-	done <"${stream}" 3>"${files}" 4>"${names}"
+	done <"${stream}" 3>"${files}" 4>"${names}" || scan_error "cannot read the listed paths"
+	[[ ${seen} -eq ${nul_total} ]] || scan_error "the path listing ends before its last path"
 	[[ -s "${files}" ]] && args+=(--file-list "${files}")
 	[[ -s "${names}" ]] && args+=(--names-list "${names}")
 }
@@ -98,6 +102,15 @@ scan_error() {
 	# scan error, never as a pass over the inputs that remain.
 	printf '[public-safety] blocked scan-error %s\n' "$1" >&2
 	exit 2
+}
+
+count_nuls() {
+	# count_nuls <file>: prints how many NUL bytes the file holds, one per record of a NUL-delimited list. A reader of
+	# the list counts the records it reads, and the two counts must agree before the list is trusted.
+	local count
+	count=$(tr -cd '\000' <"$1" | wc -c) || return 1
+	count=${count//[[:space:]]/}
+	printf '%s\n' "${count}"
 }
 
 range_text() {
@@ -166,11 +179,15 @@ add_range_history() {
 	# added, staged as `<commit>/<path>` under `$history`; content the range did
 	# not touch is never rescreened, so the rule binds from its adoption onward.
 	# A merge contributes only what it resolved beyond the automatic merge.
-	local base=$1 head=$2 commits commit parent empty_tree status old new out
+	# Both lists are read to their end, and each loop's count of what it read
+	# must match the count the list holds, so a list that stops early is a scan
+	# error and never a smaller scan.
+	local base=$1 head=$2 commits commit parent empty_tree status old new out expected handled=0 nul_total nul_seen
 	local -a diff_cmd statuses
 	[[ "${base}" =~ ^[0-9a-fA-F]{7,64}$ && "${head}" =~ ^[0-9a-fA-F]{7,64}$ ]] ||
 		range_error "range input is not a commit ID"
 	commits=$(git rev-list --reverse "${base}..${head}") || range_error "cannot list the range's commits"
+	expected=$(git rev-list --count "${base}..${head}") || range_error "cannot count the range's commits"
 	empty_tree=$(git hash-object -t tree /dev/null) || range_error "cannot resolve the empty tree"
 
 	history="${lists}/history"
@@ -182,6 +199,7 @@ add_range_history() {
 	while IFS= read -r commit || [[ -n ${commit} ]]; do
 		# An empty range lists no commits, yet the here-string above still hands the loop one empty line.
 		[[ -n "${commit}" ]] || continue
+		handled=$((handled + 1))
 		if git rev-parse --quiet --verify "${commit}^2" >/dev/null; then
 			diff_cmd=(show --format= --remerge-diff "${commit}")
 		else
@@ -190,11 +208,16 @@ add_range_history() {
 		fi
 		git "${diff_cmd[@]}" -M --name-status -z --diff-filter=ACMR >"${lists}/changed" ||
 			range_error "cannot list a commit's changes"
-		while IFS= read -r -d '' status; do
+		nul_total=$(count_nuls "${lists}/changed") || range_error "cannot count a commit's change records"
+		nul_seen=0
+		while IFS= read -r -d '' status || [[ -n ${status} ]]; do
+			nul_seen=$((nul_seen + 1))
 			IFS= read -r -d '' old || range_error "a commit's change list is truncated"
+			nul_seen=$((nul_seen + 1))
 			new=${old}
 			if [[ "${status}" == R* ]]; then
 				IFS= read -r -d '' new || range_error "a commit's change list is truncated"
+				nul_seen=$((nul_seen + 1))
 			fi
 			printf '%s\0%s\0' "${old}" "${new}" >>"${names}"
 			out="${history}/${commit:0:12}/${new}"
@@ -213,8 +236,10 @@ add_range_history() {
 			else
 				rm -f -- "${out}"
 			fi
-		done <"${lists}/changed"
-	done <<<"${commits}"
+		done <"${lists}/changed" || range_error "cannot read a commit's change list"
+		[[ ${nul_seen} -eq ${nul_total} ]] || range_error "a commit's change list ends before its last record"
+	done <<<"${commits}" || range_error "cannot read the range's commit list"
+	[[ ${handled} -eq ${expected} ]] || range_error "the range's commit list ends before its last commit"
 
 	[[ -s "${files}" ]] && history_args+=(--file-list "${files}")
 	[[ -s "${names}" ]] && args+=(--names-list "${names}")

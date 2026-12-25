@@ -151,6 +151,9 @@ bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
 | `170-canary-fails-closed`                | missing detection, disclosure, or scanner failure blocks and cleans up         |
 | `190-failing-producer-fails-closed`      | a failing git producer is a scan error, never a pass                           |
 | `200-empty-range-and-failed-listing`     | an empty pre-push range passes; a failing rev-list on a range is a scan error  |
+| `210-range-loops-fail-closed`            | a commit or change list that ends early, or a path list never read, blocks     |
+| `220-leaf-loops-fail-closed`             | a file, term, match, or scanner-record list that ends early blocks             |
+| `230-verdict-ledger-fails-closed`        | a ledger that cannot be counted or appended to is a scan error, never clean    |
 
 A new case is a file `NNN-<behaviour>.sh` in `cases/`, numbered after the last one, shaped like this:
 

@@ -82,13 +82,30 @@ emit_finding() {
 	#
 	# Findings land in a file rather than a counter. Some producers run inside a
 	# command substitution, and a subshell's increment would be lost on return.
-	printf '[public-safety] finding %s %s:%s\n' "$1" "$2" "$3" >>"${FINDINGS_FILE}"
+	# A finding that cannot be appended is lost, and a lost finding must not leave the verdict clean.
+	printf '[public-safety] finding %s %s:%s\n' "$1" "$2" "$3" >>"${FINDINGS_FILE}" ||
+		scan_error "cannot record a finding in the findings ledger"
 }
 
 scan_error() {
 	# A scan error blocks. It names what could not be trusted, never the value.
 	printf '[public-safety] blocked scan-error %s\n' "$*" >&2
 	exit 2
+}
+
+count_nuls() {
+	# count_nuls <file>: prints how many NUL bytes a NUL-delimited list holds, one per record. A loop that reads the
+	# list counts the records it reads, and the two counts must agree before the list is trusted.
+	local count
+	count=$(tr -cd '\000' <"$1" | wc -c) || return 1
+	count=${count//[[:space:]]/}
+	printf '%s\n' "${count}"
+}
+
+count_lines() {
+	# count_lines <text>: prints how many lines a here-string of the text hands its loop. The here-string ends in a
+	# newline, so an empty text is one empty line, and the loop reads that line.
+	printf '%s\n' "$1" | awk 'END { print NR }'
 }
 
 # ------------------------------------------------------------------------------
@@ -154,12 +171,16 @@ while [[ $# -gt 0 ]]; do
 	--file-list)
 		[[ $# -ge 2 ]] || scan_error "--file-list needs a value"
 		[[ -r "$2" ]] || scan_error "input list is not readable"
+		list_records=$(count_nuls "$2") || scan_error "cannot count the input list"
+		list_seen=0
 		while IFS= read -r -d '' entry || [[ -n "${entry:-}" ]]; do
+			list_seen=$((list_seen + 1))
 			[[ -z "${entry}" ]] && continue
 			[[ -r "${entry}" ]] || scan_error "input file is not readable"
 			input_labels+=("${entry}")
 			input_files+=("${entry}")
-		done <"$2"
+		done <"$2" || scan_error "cannot read the input list"
+		[[ ${list_seen} -eq ${list_records} ]] || scan_error "the input list ends before its last entry"
 		shift 2
 		;;
 	--names-list)
@@ -225,6 +246,8 @@ reject_credential_shaped_term() {
 normalized="${WORK}/terms.tsv"
 : >"${normalized}"
 
+term_lines=$(awk 'END { print NR }' "${terms_file}") || scan_error "cannot count the term set"
+term_count=0
 lineno=0
 while IFS= read -r raw || [[ -n "${raw}" ]]; do
 	lineno=$((lineno + 1))
@@ -247,7 +270,9 @@ while IFS= read -r raw || [[ -n "${raw}" ]]; do
 	reject_credential_shaped_term "${value}" "${lineno}"
 
 	printf '%s\t%s\t%s\n' "${cls}" "${kind}" "${value}" >>"${normalized}"
-done <"${terms_file}"
+	term_count=$((term_count + 1))
+done <"${terms_file}" || scan_error "cannot read the term set"
+[[ ${lineno} -eq ${term_lines} ]] || scan_error "the term set ends before its last line"
 
 [[ -s "${normalized}" ]] ||
 	scan_error "term set is empty: an empty set cannot be distinguished from having no private terms, so publication is ineligible"
@@ -293,7 +318,7 @@ screen_all_terms() {
 	# grep per input per term, which on a large tracked tree is hundreds of
 	# thousands of processes.
 	local list="${WORK}/screen.list" matched="${WORK}/screen.matched" screen_program screen_expected
-	local cls kind value mode file path hits n
+	local cls kind value mode file path hits n terms_seen=0 matched_records matched_seen hit_lines hit_seen
 	printf '%s\0' "${input_files[@]}" >"${list}"
 	# The inner sh reads its own positional parameters, so its program is a quoted heredoc.
 	screen_program=$(
@@ -306,6 +331,7 @@ PROGRAM
 	[[ "${screen_program}" == "${screen_expected}" ]] ||
 		scan_error "the term-screening program is not the expected program"
 	while IFS=$'\t' read -r cls kind value; do
+		terms_seen=$((terms_seen + 1))
 		mode=F
 		[[ "${kind}" == regex ]] && mode=E
 		# grep exits 1 when a batch has no match, which is not a failure; anything
@@ -313,7 +339,10 @@ PROGRAM
 		xargs -0 sh -c "${screen_program}" sh "${mode}" "${value}" \
 			<"${list}" >"${matched}" 2>/dev/null ||
 			scan_error "term screening did not run"
+		matched_records=$(count_nuls "${matched}") || scan_error "cannot count the matched inputs"
+		matched_seen=0
 		while IFS= read -r -d '' file; do
+			matched_seen=$((matched_seen + 1))
 			file_label=$(label_for_file "${file}")
 			path=$(screen_path "${file_label}")
 			# Digits only: a match in a binary file yields a notice rather than a line
@@ -323,11 +352,17 @@ PROGRAM
 				emit_finding "${cls}" "${path}" 0
 				continue
 			fi
+			hit_lines=$(count_lines "${hits}")
+			hit_seen=0
 			while IFS= read -r n; do
+				hit_seen=$((hit_seen + 1))
 				[[ -n "${n}" ]] && emit_finding "${cls}" "${path}" "${n}"
-			done <<<"${hits}"
-		done <"${matched}"
-	done <"${normalized}"
+			done <<<"${hits}" || scan_error "cannot read a matched input's line numbers"
+			[[ ${hit_seen} -eq ${hit_lines} ]] || scan_error "a matched input's line numbers end before the last one"
+		done <"${matched}" || scan_error "cannot read the matched inputs"
+		[[ ${matched_seen} -eq ${matched_records} ]] || scan_error "the matched inputs end before the last one"
+	done <"${normalized}" || scan_error "cannot read the term set"
+	[[ ${terms_seen} -eq ${term_count} ]] || scan_error "the term set ends before its last term"
 }
 
 # ------------------------------------------------------------------------------
@@ -471,7 +506,7 @@ input_label() {
 # artifact, no debug log. jq emits three fields; nothing else survives.
 credential_scan() {
 	# credential_scan <directory>
-	local dir=$1 raw_err rc records detector path n
+	local dir=$1 raw_err rc records detector path n record_lines record_seen=0
 	raw_err="${WORK}/scanner.err"
 
 	records=$("${TRUFFLEHOG_BIN}" filesystem "${dir}" \
@@ -497,12 +532,16 @@ credential_scan() {
 		scan_error "the credential scan did not complete"
 	fi
 
+	record_lines=$(count_lines "${records}")
+	record_seen=0
 	while IFS=$'\t' read -r detector path n; do
+		record_seen=$((record_seen + 1))
 		[[ -z "${detector:-}" ]] && continue
 		input_label_text=$(input_label "${path}")
 		shown_path=$(screen_path "${input_label_text}")
 		emit_finding "${detector}" "${shown_path}" "${n:-0}"
-	done <<<"${records}"
+	done <<<"${records}" || scan_error "cannot read the scanner records"
+	[[ ${record_seen} -eq ${record_lines} ]] || scan_error "the scanner records end before the last one"
 }
 
 # ------------------------------------------------------------------------------
@@ -579,7 +618,10 @@ done
 credential_scan "${scan_dir}"
 
 sort -u "${FINDINGS_FILE}" >"${WORK}/findings-unique.txt" && mv "${WORK}/findings-unique.txt" "${FINDINGS_FILE}"
-findings=$(wc -l <"${FINDINGS_FILE}" | tr -d ' ')
+# A count that cannot be read is empty, and an empty count must not read as zero: it is a scan error.
+findings=$(wc -l <"${FINDINGS_FILE}") || scan_error "cannot count the findings ledger"
+findings=${findings//[[:space:]]/}
+[[ "${findings}" =~ ^[0-9]+$ ]] || scan_error "the findings count is not a number"
 if [[ "${findings}" -gt 0 ]]; then
 	cat "${FINDINGS_FILE}"
 	printf '[public-safety] %s: blocked, %s finding(s); publication must not proceed\n' "${surface}" "${findings}" >&2
