@@ -191,7 +191,7 @@ const allowed = [
   ["metadata: a metadata word after diff is an argument", "git diff -X status"],
   ["metadata: a metadata word after log is an argument", "git log -X status"],
   ["metadata: a metadata word after diff with a path is an argument", "git diff -X status README.md"],
-  "metadata: a quoted mention after a closed substitution",
+  ["metadata: a quoted mention after a closed substitution", `echo "$(echo hi)" 'git ls-files -Xsecrets/key'`],
   ["plain git status", "git status"],
   ["git status with porcelain flags", "git status --porcelain=v2 -b"],
   ["git check-ignore by absolute path", "/usr/bin/git check-ignore -v README.md"],
@@ -411,5 +411,14 @@ check("a deeply nested shell line is refused in linear time", () => {
   const result = decide(bash(`${"eval ".repeat(NESTING_TEST_DEPTH)}true`), repoPolicy, root);
   assert.ok(denied(result));
   assert.ok(Date.now() - started < TIME_LIMIT_MS, "nested interpreter reading took too long");
+});
+const PAIR_LENGTH = 2;
+check("every refused and allowed fixture is a title and command pair", () => {
+  for (const entry of [...refused, ...allowed]) {
+    assert.ok(
+      Array.isArray(entry) && entry.length === PAIR_LENGTH && entry.every((part) => typeof part === "string"),
+      JSON.stringify(entry)
+    );
+  }
 });
 await Promise.all(pending);
