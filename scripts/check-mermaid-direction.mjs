@@ -14,10 +14,12 @@ const BODY_OFFSET = 1;
 // A container marker is a blockquote ">" or a list marker followed by a space, after any indentation. A fence inside a
 // blockquote or a list item carries its markers on every line, so each line's markers are removed before it is read.
 const CONTAINER_MARKER = /^[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))/u;
+// A blockquote marker, with the one optional space that follows it.
+const QUOTE_MARKER = /^[ \t]*>[ \t]?/u;
 // A fence opens with three or more backticks or tildes; its info string names the language.
 const FENCE_OPEN = /^(?<fence>`{3,}|~{3,})(?<info>.*)$/u;
 // A flowchart or graph header. A flowchart may carry a layout suffix, as in flowchart-elk.
-const FLOW_HEADER = /^(?<kind>flowchart(?:-[a-z0-9]+)?|graph)(?=[\s;%]|$)\s*(?<direction>[^\s;%]*)/u;
+const FLOW_HEADER = /^(?<kind>flowchart(?:-[a-z0-9]+)?|graph)(?=[\s;%<>^]|$)\s*(?<direction>[^\s;%]*)/u;
 const DIRECTION_LINE = /^direction\s+(?<direction>\S+)/u;
 // A layout direction set by configuration, in a directive or in front matter, such as rankDir.
 const RANK_DIR = /"?rankDir"?\s*:\s*"?(?<direction>[A-Za-z]+)"?/u;
@@ -38,29 +40,54 @@ function trackedDocuments() {
  * Removes up to the given number of container markers from the start of a line.
  * @param {string} line
  * @param {number} limit
- * @returns {{ rest: string, markers: number, quotes: number }} the rest of the line, with leading space removed, and
- *   how many markers and blockquote markers were removed
+ * @returns {{ rest: string, markers: number, quotes: number, lists: number }} the rest of the line, with leading space
+ *   removed, and how many markers, blockquote markers, and list markers were removed
  */
 function stripMarkers(line, limit) {
   let rest = line;
   let markers = 0;
   let quotes = 0;
+  let lists = 0;
   let match = CONTAINER_MARKER.exec(rest);
   while (match && markers < limit) {
     if (match[0].includes(">")) {
       quotes += 1;
+    } else {
+      lists += 1;
     }
     markers += 1;
     rest = rest.slice(match[0].length);
     match = CONTAINER_MARKER.exec(rest);
   }
-  return { markers, quotes, rest: rest.trimStart() };
+  return { lists, markers, quotes, rest: rest.trimStart() };
+}
+
+/**
+ * Measures where a line's content starts once the given number of blockquote markers is removed. Columns count from
+ * the start of the raw line, so they compare with the column of a fence opened on a list item.
+ * @param {string} line
+ * @param {number} quotes
+ * @returns {{ blank: boolean, column: number }}
+ */
+function contentOf(line, quotes) {
+  let rest = line;
+  let column = 0;
+  for (let depth = 0; depth < quotes; depth += 1) {
+    const marker = QUOTE_MARKER.exec(rest);
+    if (!marker) {
+      break;
+    }
+    column += marker[0].length;
+    rest = rest.slice(marker[0].length);
+  }
+  return { blank: rest.trim() === "", column: column + (rest.length - rest.trimStart().length) };
 }
 
 /**
  * Reads a fence's opening line: its container markers, then its fence and info string.
  * @param {string} line
- * @returns {{ fence: string, info: string, markers: number, quotes: number } | null}
+ * @returns {{ column: number, fence: string, info: string, lists: number, markers: number, quotes: number } | null}
+ *   column is where the fence starts in the raw line
  */
 function openingOf(line) {
   const stripped = stripMarkers(line, Number.POSITIVE_INFINITY);
@@ -69,8 +96,10 @@ function openingOf(line) {
     return null;
   }
   return {
+    column: line.length - stripped.rest.length,
     fence: open.groups.fence ?? "",
     info: open.groups.info ?? "",
+    lists: stripped.lists,
     markers: stripped.markers,
     quotes: stripped.quotes,
   };
@@ -254,13 +283,23 @@ function checkDocument(file, text) {
       continue;
     }
     // A fence inside a blockquote ends when the quote does: a line without its marker ends the block unclosed.
+    // A fence opened on a list item ends with that item: a non-blank line indented less than the item's content
+    // column ends it unclosed, and scanning resumes on that line, as CommonMark does.
     let close = index + BODY_OFFSET;
     let ended = false;
     while (close < lines.length) {
-      const inner = stripMarkers(lines[close] ?? "", open.markers);
+      const line = lines[close] ?? "";
+      const inner = stripMarkers(line, open.markers);
       if (open.quotes > 0 && inner.quotes < open.quotes) {
         ended = true;
         break;
+      }
+      if (open.lists > 0) {
+        const content = contentOf(line, open.quotes);
+        if (!content.blank && content.column < open.column) {
+          ended = true;
+          break;
+        }
       }
       if (closesFence(inner.rest, open.fence.charAt(0), open.fence.length)) {
         break;

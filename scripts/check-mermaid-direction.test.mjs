@@ -222,6 +222,49 @@ await test("a blockquoted fence that the quote ends does not hide the diagram af
   refusedAt("> ```\n> quote\n\n```mermaid\nflowchart LR\n  A --> B\n```\n", "flowchart LR");
 });
 
+await test("a flowchart or graph header with no space before a direction symbol is read and refused", () => {
+  refusedAt(mermaid("graph>\n  A --> B"), "graph>");
+  refusedAt(mermaid("flowchart<\n  A --> B"), "flowchart<");
+  refusedAt(mermaid("graph^\n  A --> B"), "graph^");
+});
+
+await test("a list-item fence with a bullet or ordered marker ends with its item, so a later diagram is checked", () => {
+  const ticks = "```";
+  for (const marker of ["-", "*", "+", "1.", "10)"]) {
+    const indent = " ".repeat(marker.length + 1);
+    refusedAt(
+      `${marker} ${ticks}sh\n${indent}echo hi\n\nText after the list.\n\n${ticks}mermaid\nflowchart LR\n  A --> B\n${ticks}\n`,
+      "flowchart LR"
+    );
+  }
+});
+
+await test("a list-item fence inside a blockquote ends with its item, so a later diagram in the quote is checked", () => {
+  refusedAt(
+    "> - ```sh\n>   echo hi\n>\n> Text after the list.\n>\n> ```mermaid\n> flowchart LR\n>   A --> B\n> ```\n",
+    "flowchart LR"
+  );
+});
+
+await test("a nested list-item fence ends at its own item's content column, so a later diagram is checked", () => {
+  refusedAt(
+    "- outer\n  - ```sh\n    echo hi\n  - next item\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+    "flowchart LR"
+  );
+  refusedAt(
+    "- outer\n  - ```sh\n    echo hi\n\nText after the outer item.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+    "flowchart LR"
+  );
+});
+
+await test("blank lines inside a properly indented list-item fence do not end it", () => {
+  refusedAt("- ```mermaid\n\n  flowchart LR\n  A --> B\n  ```\n", "flowchart LR");
+});
+
+await test("a list-item fence closed at its content column leaves a later diagram checked", () => {
+  refusedAt("- ```sh\n  echo hi\n  ```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n", "flowchart LR");
+});
+
 await test("the repository's own documents pass", () => {
   const result = spawnSync(process.execPath, [CHECKER], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stdout + result.stderr);
