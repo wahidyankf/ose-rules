@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
 # that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
-# shellcheck disable=SC2312
 # ==============================================================================
 # run.sh — the public-safety wrapper's own test suite
 # ==============================================================================
@@ -22,7 +21,7 @@ set -uo pipefail
 # variable Git itself names as repository-local before any case runs.
 while IFS= read -r variable; do
 	unset "${variable}"
-done < <(git rev-parse --local-env-vars 2>/dev/null)
+done < <(git rev-parse --local-env-vars 2>/dev/null || true)
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH='' cd -- "${here}/../../.." && pwd)

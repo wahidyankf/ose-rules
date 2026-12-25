@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Payload builders run inside command substitutions and feed the hook under test. A failed build hands the hook
 # an empty payload; the expectations read the hook's verdict, not the builder's status.
-# shellcheck disable=SC2312
 # Tests for agent-hippo-guard.sh. The guard always exits 0; what varies is whether a `deny`
 # payload is emitted. Both directions are asserted — a guard verified only on its denying cases
 # would pass while denying everything, which in a PreToolUse hook means the session cannot run any
@@ -72,8 +71,16 @@ expect() {
 	pass=$((pass + 1))
 }
 
-cmd_denies() { expect "$1" "$(bash_payload "$2")" denies; }
-cmd_allows() { expect "$1" "$(bash_payload "$2")" allows; }
+cmd_denies() {
+	local payload
+	payload=$(bash_payload "$2")
+	expect "$1" "${payload}" denies
+}
+cmd_allows() {
+	local payload
+	payload=$(bash_payload "$2")
+	expect "$1" "${payload}" allows
+}
 
 # --- Non-Bash and malformed input: never decide -----------------------------------------------
 expect "Edit tool is not matched" '{"tool_name":"Edit","tool_input":{"file_path":"AGENTS.md"}}' allows
@@ -547,7 +554,8 @@ cmd_denies "unguarded command in a semicolon chain" "cd apps/ose-id-web; npx nex
 # the pattern simply missed.
 consumer_case() {
 	local label="$1" dir="$2" out
-	out="$(cd "${dir}" && printf '%s' "$(bash_payload "rtk npm install")" | "${HOOK}" 2>/dev/null)"
+	rtk_payload=$(bash_payload "rtk npm install")
+	out="$(cd "${dir}" && printf '%s' "${rtk_payload}" | "${HOOK}" 2>/dev/null)"
 	if [[ -n "${out}" ]]; then
 		echo "FAIL: ${label} — expected silence outside a consuming repo, got a deny"
 		fail=$((fail + 1))
@@ -573,7 +581,8 @@ consumer_case "HIPPO source checkout with no hippo.lock" "${scratch}/source"
 
 # The same tree with the lock is a consumer again, which proves the lock is the deciding difference.
 : >"${scratch}/source/hippo.lock"
-out="$(cd "${scratch}/source" && printf '%s' "$(bash_payload "rtk npm install")" | "${HOOK}" 2>/dev/null)"
+scratch_payload=$(bash_payload "rtk npm install")
+out="$(cd "${scratch}/source" && printf '%s' "${scratch_payload}" | "${HOOK}" 2>/dev/null)"
 if printf '%s' "${out}" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
@@ -667,14 +676,16 @@ cmd_denies "backslash-escaped program" '\npm ci'
 cmd_denies "quoted cargo program" '"cargo" test'
 
 # --- The deny text tells the agent what to do, and no longer repeats the retired claim -----------------
-stale_out="$(printf '%s' "$(bash_payload "npm ci")" | "${HOOK}" 2>/dev/null)"
+stale_payload=$(bash_payload "npm ci")
+stale_out="$(printf '%s' "${stale_payload}" | "${HOOK}" 2>/dev/null)"
 if printf '%s' "${stale_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | (contains("already carry their own guard") | not) and contains("in a second boundary") and contains("\u0027pnpm run <script>\u0027") and (contains("\u0027npm run <script>\u0027") | not)' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
 	echo "FAIL: deny text still carries the retired claim or lacks the pnpm second-boundary correction: ${stale_out:-<empty>}"
 	fail=$((fail + 1))
 fi
-launcher_out="$(printf '%s' "$(bash_payload "git ls-files | xargs npm ci")" | "${HOOK}" 2>/dev/null)"
+launcher_payload=$(bash_payload "git ls-files | xargs npm ci")
+launcher_out="$(printf '%s' "${launcher_payload}" | "${HOOK}" 2>/dev/null)"
 if printf '%s' "${launcher_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | contains("xargs") and contains("Run the program itself inside the boundary")' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
@@ -682,7 +693,8 @@ else
 	fail=$((fail + 1))
 fi
 
-pn_out="$(printf '%s' "$(bash_payload "pn install")" | "${HOOK}" 2>/dev/null)"
+pn_payload=$(bash_payload "pn install")
+pn_out="$(printf '%s' "${pn_payload}" | "${HOOK}" 2>/dev/null)"
 if printf '%s' "${pn_out}" | jq -e '.hookSpecificOutput.permissionDecisionReason | startswith("Repo policy (resource-aware-development): '"'"'pn install'"'"' must run")' >/dev/null 2>&1; then
 	pass=$((pass + 1))
 else
@@ -694,7 +706,8 @@ fi
 # verdicts are repeated under /bin/bash where it exists.
 if [[ -x /bin/bash ]]; then
 	for system_case in "npm ci" "npm installTest" "mise -V x -- pnpm install" "corepack pnpm install"; do
-		system_out="$(printf '%s' "$(bash_payload "${system_case}")" | /bin/bash "${HOOK}" 2>/dev/null)"
+		system_payload=$(bash_payload "${system_case}")
+		system_out="$(printf '%s' "${system_payload}" | /bin/bash "${HOOK}" 2>/dev/null)"
 		if printf '%s' "${system_out}" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
 			pass=$((pass + 1))
 		else
@@ -702,7 +715,8 @@ if [[ -x /bin/bash ]]; then
 			fail=$((fail + 1))
 		fi
 	done
-	system_out="$(printf '%s' "$(bash_payload "npm run lint")" | /bin/bash "${HOOK}" 2>/dev/null)"
+	lint_payload=$(bash_payload "npm run lint")
+	system_out="$(printf '%s' "${lint_payload}" | /bin/bash "${HOOK}" 2>/dev/null)"
 	if [[ -z "${system_out}" ]]; then
 		pass=$((pass + 1))
 	else

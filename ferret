@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Predicates such as cached_is_valid are tested in conditions by design. A digest or version read that fails is
 # empty, which never equals the pinned value, so the binary is refused rather than trusted.
-# shellcheck disable=SC2310,SC2312
+# shellcheck disable=SC2310
 # The pinned FERRET this repository records its harness telemetry with.
 #
 # Every invocation dispatches through here rather than through whatever
@@ -62,7 +62,7 @@ artifact="ferret-cli_${version}.pyz"
 # verification.
 if [[ -n "${FERRET_INSTALL_CACHE:-}" ]]; then
 	cache_root=${FERRET_INSTALL_CACHE}
-elif [[ "$(uname -s)" == Darwin ]]; then
+elif [[ "$(uname -s || true)" == Darwin ]]; then
 	cache_root=${XDG_CACHE_HOME:-"${HOME}/Library/Caches"}/ose-ferret
 else
 	cache_root=${XDG_CACHE_HOME:-"${HOME}/.cache"}/ose-ferret
@@ -83,8 +83,8 @@ digest_of() {
 # second executable inside it to record separately.
 cached_is_valid() {
 	[[ -x "${binary}" ]] || return 1
-	[[ "$(digest_of "${binary}")" == "${digest}" ]] || return 1
-	[[ "$("${binary}" version 2>/dev/null)" == "ferret ${version#v}" ]]
+	[[ "$(digest_of "${binary}" || true)" == "${digest}" ]] || return 1
+	[[ "$("${binary}" version 2>/dev/null || true)" == "ferret ${version#v}" ]]
 }
 
 if ! cached_is_valid; then
@@ -113,7 +113,7 @@ if ! cached_is_valid; then
 		refuse "the fetched artifact does not match the pinned digest"
 
 	chmod 0755 "${staging}/${artifact}"
-	[[ "$("${staging}/${artifact}" version 2>/dev/null)" == "ferret ${version#v}" ]] ||
+	[[ "$("${staging}/${artifact}" version 2>/dev/null || true)" == "ferret ${version#v}" ]] ||
 		refuse "the pinned artifact reports a version the pin does not name"
 
 	# Publish atomically, so a concurrent invocation either sees no install or

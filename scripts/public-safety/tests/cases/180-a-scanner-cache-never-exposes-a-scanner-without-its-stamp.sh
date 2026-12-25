@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-# shellcheck disable=SC2312
 : "${PREFLIGHT:?set by the runner before it sources this case}"
 # A scanner cache never exposes a scanner without its stamp. The bootstrap extracts
 # and stamps the pinned scanner in a staging directory and publishes the whole entry
@@ -38,9 +37,11 @@ host_platform() {
 
 digest_file() {
 	if command -v shasum >/dev/null 2>&1; then
-		shasum -a 256 "$1" | cut -d' ' -f1
+		sha_out=$(shasum -a 256 "$1" || true)
+		printf '%s\n' "${sha_out%% *}"
 	else
-		sha256sum "$1" | cut -d' ' -f1
+		sha_out=$(sha256sum "$1" || true)
+		printf '%s\n' "${sha_out%% *}"
 	fi
 }
 
@@ -246,10 +247,12 @@ check_entry() {
 		note "${label}: the cache path does not hold a scanner with its stamp"
 		return 0
 	fi
-	if [[ "$(ls -A "${FINAL}")" != $'trufflehog\ntrufflehog.sha256' ]]; then
+	if [[ "$(ls -A "${FINAL}" || true)" != $'trufflehog\ntrufflehog.sha256' ]]; then
 		note "${label}: the published entry holds more than its scanner and stamp"
 	fi
-	if [[ "$(digest_file "${FINAL}/trufflehog")" != "$(cat "${FINAL}/trufflehog.sha256")" ]]; then
+	actual_digest=$(digest_file "${FINAL}/trufflehog")
+	expected_digest=$(cat "${FINAL}/trufflehog.sha256" || true)
+	if [[ "${actual_digest}" != "${expected_digest}" ]]; then
 		note "${label}: the stamp does not match the published scanner"
 	fi
 	return 0
@@ -265,7 +268,8 @@ expect_refused() {
 	if [[ -e "${FINAL}" ]]; then
 		note "$4 left an entry at the cache path"
 	fi
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "$4 left its staging directory"
 	fi
 }
@@ -281,11 +285,12 @@ first_run_scenario() {
 	rc=$?
 	expect_exit 0 "${rc}" "exit code of a first run"
 	if [[ "${rc}" -ne 0 ]]; then
-		printf '    the first run printed: %s\n' "$(tail -1 <<<"${out}")" >&2
+		printf '    the first run printed: %s\n' "$(tail -1 <<<"${out}" || true)" >&2
 	fi
 	[[ -e "${SCN}/curl-called" ]] || note "a first run did not download the pinned scanner"
 	check_entry first-run
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "a first run left a staging directory"
 	fi
 }
@@ -311,7 +316,7 @@ overlap_scenario() {
 	rc_b=$?
 	expect_exit 0 "${rc_b}" "exit code of the overlapping run"
 	if [[ "${rc_b}" -ne 0 ]]; then
-		printf '    the overlapping run printed: %s\n' "$(tail -1 <<<"${out}")" >&2
+		printf '    the overlapping run printed: %s\n' "$(tail -1 <<<"${out}" || true)" >&2
 	fi
 
 	: >"${SCN}/release"
@@ -320,10 +325,11 @@ overlap_scenario() {
 	expect_exit 0 "${rc_a}" "exit code of the paused run"
 
 	check_entry overlap
-	if [[ "$(ls -A "${PARENT}" 2>/dev/null)" != "${PLAT}" ]]; then
+	if [[ "$(ls -A "${PARENT}" 2>/dev/null || true)" != "${PLAT}" ]]; then
 		note "overlap: the version directory holds more than the one published entry"
 	fi
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "overlap: a staging directory was left behind"
 	fi
 }
@@ -346,14 +352,15 @@ rename_race_scenario() {
 	if [[ ! -e "${SCN}/mv-raced" ]]; then
 		note "rename race: the race was never injected, so the scenario proved nothing"
 	fi
-	if [[ "$(cat "${SCN}/winner-exit" 2>/dev/null)" != 0 ]]; then
+	if [[ "$(cat "${SCN}/winner-exit" 2>/dev/null || true)" != 0 ]]; then
 		note "rename race: the winning run did not complete"
 	fi
 	check_entry rename-race
-	if [[ "$(ls -A "${PARENT}" 2>/dev/null)" != "${PLAT}" ]]; then
+	if [[ "$(ls -A "${PARENT}" 2>/dev/null || true)" != "${PLAT}" ]]; then
 		note "rename race: the version directory holds more than the one published entry"
 	fi
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "rename race: a staging directory was left behind"
 	fi
 }
@@ -384,7 +391,7 @@ killed_scenario() {
 	rc=$?
 	expect_exit 0 "${rc}" "exit code of a fresh run after the killed run"
 	if [[ "${rc}" -ne 0 ]]; then
-		printf '    the fresh run printed: %s\n' "$(tail -1 <<<"${out}")" >&2
+		printf '    the fresh run printed: %s\n' "$(tail -1 <<<"${out}" || true)" >&2
 	fi
 	check_entry killed
 }
@@ -409,12 +416,13 @@ terminated_scenario() {
 	reap_bounded "${HELD_PID}"
 	rc=$?
 	expect_exit 2 "${rc}" "exit code of a terminated run"
-	assert_contains "scan-error interrupted" "$(cat "${SCN}/held-output")" "refusal of a terminated run" ||
+	assert_contains "scan-error interrupted" "$(cat "${SCN}/held-output" || true)" "refusal of a terminated run" ||
 		FAILS=$((FAILS + 1))
 	if [[ -e "${FINAL}" ]]; then
 		note "a terminated run published a scanner"
 	fi
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "a terminated run left its staging directory"
 	fi
 }
@@ -506,7 +514,7 @@ mismatched_stamp_scenario() {
 	if [[ -e "${SCN}/curl-called" ]]; then
 		note "a mismatched stamp sent the run to the network"
 	fi
-	if [[ "$(cat "${FINAL}/trufflehog.sha256")" != "$(printf '%064d' 0)" ]]; then
+	if [[ "$(cat "${FINAL}/trufflehog.sha256" || true)" != "$(printf '%064d' 0)" ]]; then
 		note "a mismatched stamp was rewritten by the run"
 	fi
 }
@@ -545,10 +553,11 @@ empty_leftover_scenario() {
 	rc=$?
 	expect_exit 0 "${rc}" "exit code with an empty leftover platform directory"
 	if [[ "${rc}" -ne 0 ]]; then
-		printf '    the run printed: %s\n' "$(tail -1 <<<"${out}")" >&2
+		printf '    the run printed: %s\n' "$(tail -1 <<<"${out}" || true)" >&2
 	fi
 	check_entry empty-leftover
-	if [[ -n "$(staged_entries "${PARENT}")" ]]; then
+	staged_now=$(staged_entries "${PARENT}")
+	if [[ -n "${staged_now}" ]]; then
 		note "an empty leftover left a staging directory"
 	fi
 }

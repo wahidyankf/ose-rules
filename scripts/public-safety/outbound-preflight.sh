@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Label and digest reads run inside command substitutions. A failed read yields an empty value that cannot match
 # the expected label or digest, and each path ends in a finding or a fail-closed scan error, not a pass.
-# shellcheck disable=SC2312
 # ==============================================================================
 # outbound-preflight.sh — the generic leaf wrapper every public gate calls
 # ==============================================================================
@@ -307,7 +306,8 @@ screen_all_terms() {
 			<"${list}" >"${matched}" 2>/dev/null ||
 			scan_error "term screening did not run"
 		while IFS= read -r -d '' file; do
-			path=$(screen_path "$(label_for_file "${file}")")
+			file_label=$(label_for_file "${file}")
+			path=$(screen_path "${file_label}")
 			# Digits only: a match in a binary file yields a notice rather than a line
 			# number, and that notice names the file. It is reported at line 0 instead.
 			hits=$(grep -n"${mode}" -- "${value}" "${file}" 2>/dev/null | cut -d: -f1 | grep -E '^[0-9]+$')
@@ -369,7 +369,7 @@ verify_cached_scanner() {
 	[[ -r "${stamp}" ]] ||
 		scan_error "the cached scanner carries no record of what was extracted: remove the scanner cache directory and run again"
 	actual=$(digest_of "${bin}") || scan_error "cannot digest the cached scanner"
-	[[ "${actual}" == "$(cat "${stamp}")" ]] ||
+	[[ "${actual}" == "$(cat "${stamp}" || true)" ]] ||
 		scan_error "the cached scanner does not match what was extracted: refusing to run it"
 }
 
@@ -491,7 +491,9 @@ credential_scan() {
 
 	while IFS=$'\t' read -r detector path n; do
 		[[ -z "${detector:-}" ]] && continue
-		emit_finding "${detector}" "$(screen_path "$(input_label "${path}")")" "${n:-0}"
+		input_label_text=$(input_label "${path}")
+		shown_path=$(screen_path "${input_label_text}")
+		emit_finding "${detector}" "${shown_path}" "${n:-0}"
 	done <<<"${records}"
 }
 

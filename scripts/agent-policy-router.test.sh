@@ -2,9 +2,10 @@
 # Regression: the router reads the multi-file directory with ?? semantics, as origin/main does. A null or numeric
 # fixture_git is a subshell helper that sets its own errexit, so a failed git call stops it even where the
 # caller's errexit is off. Each call site also ends in an explicit || exit 1 or an explicit status test.
-# shellcheck disable=SC2310,SC2311,SC2312
+# shellcheck disable=SC2310
 # targetDirectory is refused, and must not fall back to the session directory.
 set -u
+shopt -s inherit_errexit
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROUTER="${root}/scripts/agent-policy-router.mjs"
@@ -127,8 +128,12 @@ JS
 	if [[ "$2" != init ]]; then
 		top="$(git -C "${target}" rev-parse --show-toplevel)" || exit 1
 		git_dir="$(git -C "${target}" rev-parse --absolute-git-dir)" || exit 1
-		[[ "$(cd "${top}" && pwd -P)" = "$(cd "${target}" && pwd -P)" ]] || exit 1
-		[[ "$(cd "${git_dir}" && pwd -P)" = "$(cd "${target}/.git" && pwd -P)" ]] || exit 1
+		guard_top_real=$(cd "${top}" && pwd -P) || exit 1
+		guard_target_real=$(cd "${target}" && pwd -P) || exit 1
+		[[ "${guard_top_real}" = "${guard_target_real}" ]] || exit 1
+		guard_git_dir_real=$(cd "${git_dir}" && pwd -P) || exit 1
+		guard_dot_git_real=$(cd "${target}/.git" && pwd -P) || exit 1
+		[[ "${guard_git_dir_real}" = "${guard_dot_git_real}" ]] || exit 1
 		export GIT_DIR="${git_dir}"
 		if [[ "$4" = worktree ]]; then
 			case "${last}" in "${fixture_root}"/*) ;; *) exit 1 ;; esac
@@ -440,7 +445,8 @@ fi
 # so its root comes from its resolved path, not from the directory of the symlink.
 ln -s "${root}/scripts/agent-secret-guard.mjs" "${link_fixture}/secret-guard-link.mjs"
 read_payload() { printf '{"tool_name":"Read","tool_input":{"file_path":"%s"},"requested_path":"%s"}' "$1" "$1"; }
-guard_allowed="$(cd "${root}" && "${node_bin}" "${link_fixture}/secret-guard-link.mjs" <<<"$(read_payload README.md)" 2>&1)"
+guard_payload=$(read_payload README.md)
+guard_allowed="$(cd "${root}" && "${node_bin}" "${link_fixture}/secret-guard-link.mjs" <<<"${guard_payload}" 2>&1)"
 guard_allowed_code=$?
 if [[ "${guard_allowed_code}" -ne 0 ]] || [[ -n "${guard_allowed}" ]]; then
 	echo "FAIL: secret guard through a symlink, unprotected path: expected silence, got exit ${guard_allowed_code}: ${guard_allowed}"
@@ -448,7 +454,8 @@ if [[ "${guard_allowed_code}" -ne 0 ]] || [[ -n "${guard_allowed}" ]]; then
 else
 	echo "ok: secret guard through a symlink allows an unprotected path"
 fi
-guard_denied="$(cd "${root}" && "${node_bin}" "${link_fixture}/secret-guard-link.mjs" <<<"$(read_payload .env)" 2>&1)"
+guard_denied_payload=$(read_payload .env)
+guard_denied="$(cd "${root}" && "${node_bin}" "${link_fixture}/secret-guard-link.mjs" <<<"${guard_denied_payload}" 2>&1)"
 if ! printf '%s' "${guard_denied}" | grep -q '"permissionDecision":"deny"' ||
 	printf '%s' "${guard_denied}" | grep -q 'could not be loaded'; then
 	echo "FAIL: secret guard through a symlink, protected path: expected a policy deny, got: ${guard_denied}"

@@ -2,7 +2,7 @@
 # Behaviour of the adapter generation hooks: the script never fails its caller, holds one HIPPO boundary, and every
 # alive is a predicate the tests call in conditions by design, and ran prints a count that each assertion compares.
 # Every failure path is an explicit fail call. The listing below is read without an exit-status check, as GIT_LISTING above.
-# shellcheck disable=SC2310,SC2312
+# shellcheck disable=SC2310
 # declared Git, install, and session-start binding reaches it. Each case runs in a fixture it creates and removes, with
 # stub `hippo` and `rhino` programs, so nothing is fetched or generated and the checkout is never written.
 set -euo pipefail
@@ -10,7 +10,7 @@ set -euo pipefail
 # Git hooks export selectors; drop them before any fixture Git operation.
 while IFS= read -r name; do
 	unset "${name}"
-done < <(git rev-parse --local-env-vars)
+done < <(git rev-parse --local-env-vars || true)
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 work=$(mktemp -d "${TMPDIR:-/tmp}/generate-adapters.XXXXXX")
@@ -63,7 +63,7 @@ silent_success() {
 one_warning() {
 	[[ ${status} == 0 ]] || fail "$1: exit ${status}, want 0"
 	[[ ! -s "${work}/stdout" ]] || fail "$1: wrote to stdout"
-	[[ $(wc -l <"${work}/stderr" | tr -d ' ') == 1 ]] || fail "$1: want exactly one stderr line"
+	[[ $(wc -l <"${work}/stderr" | tr -d ' ' || true) == 1 ]] || fail "$1: want exactly one stderr line"
 	grep -q '^warning: ' "${work}/stderr" || fail "$1: stderr is not a warning"
 	grep -Fq -- "run: ./hippo run --class ephemeral --resource-tier standard --disk-path . -- ${command_line}" \
 		"${work}/stderr" || fail "$1: the warning does not give the manual command"
@@ -204,11 +204,11 @@ hook() {
 }
 if [[ -f "${repo}/.husky/post-merge" && -f "${repo}/.husky/post-checkout" ]]; then
 	hook post-merge 0
-	[[ $(ran) == 1 ]] || fail 'post-merge does not generate'
+	[[ $(ran || true) == 1 ]] || fail 'post-merge does not generate'
 	hook post-checkout old new 1
-	[[ $(ran) == 1 ]] || fail 'a branch checkout does not generate'
+	[[ $(ran || true) == 1 ]] || fail 'a branch checkout does not generate'
 	hook post-checkout old new 0
-	[[ $(ran) == 0 ]] || fail 'a file checkout generates'
+	[[ $(ran || true) == 0 ]] || fail 'a file checkout generates'
 else
 	fail 'post-merge and post-checkout hooks are missing'
 fi
@@ -232,7 +232,7 @@ for settings in .claude/settings.json .codex/hooks.json .commandcode/settings.js
 	: >"${STUB_LOG}"
 	(cd "${bound}" && CLAUDE_PROJECT_DIR="${bound}" bash -c "${registered}") </dev/null >/dev/null 2>&1 ||
 		fail "${settings}: the SessionStart command failed"
-	[[ $(ran) == 1 ]] || fail "${settings}: the SessionStart command does not generate"
+	[[ $(ran || true) == 1 ]] || fail "${settings}: the SessionStart command does not generate"
 done
 
 extension="${repo}/.pi/extensions/generate-adapters.js"
@@ -246,7 +246,7 @@ const handlers = new Map();
 register({ on: (event, handler) => handlers.set(event, handler) });
 await handlers.get("session_start")({ type: "session_start" }, { cwd: process.argv[2] });
 ' "${bound}/.pi/extensions/generate-adapters.js" "${bound}") >/dev/null 2>&1 || fail 'Pi session start failed'
-	[[ $(ran) == 1 ]] || fail 'Pi session start does not generate'
+	[[ $(ran || true) == 1 ]] || fail 'Pi session start does not generate'
 else
 	fail 'Pi session-start extension is missing'
 fi
@@ -257,7 +257,7 @@ if [[ ! -f ${plugin} ]]; then
 	fail 'OpenCode session-start plugin is missing'
 elif ! node -e 'process.exit(process.features.typescript ? 0 : 1)'; then
 	printf 'SKIP: node %s cannot load TypeScript (22.18 or later can); the OpenCode plugin case did not run\n' \
-		"$(node --version)"
+		"$(node --version || true)"
 else
 	cp "${plugin}" "${bound}/.opencode/plugins/"
 	printf '{"type":"module"}\n' >"${bound}/.opencode/package.json"
@@ -292,7 +292,7 @@ created();
 await until(2);
 if (JSON.stringify(filter) !== JSON.stringify({ types: ["session.created"] })) throw new Error("wrong event filter");
 ' "${bound}/.opencode/plugins/generate-adapters.ts") >"${work}/opencode.log" 2>&1 ||
-		fail "OpenCode load and session creation do not generate: $(grep -m1 Error "${work}/opencode.log")"
+		fail "OpenCode load and session creation do not generate: $(grep -m1 Error "${work}/opencode.log" || true)"
 fi
 
 # core.hooksPath is relative, so a checkout with active hooks runs its own post-checkout hook inside a new worktree.

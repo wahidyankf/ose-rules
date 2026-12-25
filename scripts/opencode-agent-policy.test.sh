@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
 # that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
-# shellcheck disable=SC2312
 # Verify the OpenCode policy plugin against the host contract: setup registers one execute.before hook; a call that the
 # repository policy endpoint denies throws before the tool runs; an allowed call runs; a call the endpoint cannot answer
 # for is refused; and a copy outside the checkout judges the session directory the host reports, refusing every call
@@ -11,7 +10,7 @@ set -euo pipefail
 
 while IFS= read -r name; do
 	unset "${name}"
-done < <(git rev-parse --local-env-vars)
+done < <(git rev-parse --local-env-vars || true)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)

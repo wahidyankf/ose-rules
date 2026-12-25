@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-# shellcheck disable=SC2312
 : "${CASE_TMP:?set by the runner before it sources this case}"
 : "${PREFLIGHT:?set by the runner before it sources this case}"
 # Actual detection must precede clean publication. Faults must refuse without
@@ -89,9 +88,11 @@ SH
 	# The wrapper accepts a cache entry only with the stamp a real extraction writes,
 	# so the fixture carries the digest of the fault scanner it stands in for.
 	if command -v shasum >/dev/null 2>&1; then
-		scanner_digest=$(shasum -a 256 "${scanner}" | cut -d' ' -f1)
+		scanner_sha=$(shasum -a 256 "${scanner}" || true)
+		scanner_digest=${scanner_sha%% *}
 	else
-		scanner_digest=$(sha256sum "${scanner}" | cut -d' ' -f1)
+		scanner_sha=$(sha256sum "${scanner}" || true)
+		scanner_digest=${scanner_sha%% *}
 	fi
 	printf '%s\n' "${scanner_digest}" >"${scanner}.sha256" || return 1
 	real_jq=$(command -v jq)

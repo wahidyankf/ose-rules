@@ -2,7 +2,6 @@
 # The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
 # that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
 # The captured output in the failure message is only printed; a failed capture leaves that message blank.
-# shellcheck disable=SC2312
 # Verify the tracked-path guard against the repository's own declared policy: a forbidden path anywhere in the Git index
 # is refused, whether it is staged or already committed, as a pull-request checkout has it. Each case runs in a fixture
 # repository it creates and removes; the checkout under test is never written.
@@ -10,7 +9,7 @@ set -euo pipefail
 
 while IFS= read -r name; do
 	unset "${name}"
-done < <(git rev-parse --local-env-vars)
+done < <(git rev-parse --local-env-vars || true)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -67,7 +66,7 @@ run_guard() {
 }
 allows() {
 	run_guard "${@:2}"
-	[[ ${status} == 0 ]] || fail "$1: refused with ${status}: $(head -n 3 "${work}/output")"
+	[[ ${status} == 0 ]] || fail "$1: refused with ${status}: $(head -n 3 "${work}/output" || true)"
 }
 # refuses CASE PATH [ENV=VALUE...]: the guard must exit 1 and name PATH.
 refuses() {

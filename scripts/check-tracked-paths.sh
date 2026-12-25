@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
 # that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
-# shellcheck disable=SC2312
 # Refuse a forbidden path anywhere in the Git index. `env validate` judges the changes staged against HEAD, and a
 # pull-request checkout stages nothing, so it is shown the whole index instead: a copy of it beside an empty Git
 # directory, where every path is new. The patterns stay in `environment.staged` in repo-config.yml. Only names are
@@ -23,7 +22,7 @@ trap 'exit 143' TERM
 cp -- "${index}" "${scratch}/index"
 while IFS= read -r name; do
 	unset "${name}"
-done < <(git rev-parse --local-env-vars)
+done < <(git rev-parse --local-env-vars || true)
 # `allowed` takes exact paths only, so the one template each consumer may keep leaves the copy first. A template in a
 # protected folder stays, as the agent policy protects the whole folder.
 GIT_INDEX_FILE="${scratch}/index" git ls-files -z -- ':(glob)**/.env.example' \

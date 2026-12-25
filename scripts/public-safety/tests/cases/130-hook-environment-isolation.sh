@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 # Assertions capture command output inside command substitutions. A failed capture yields an empty value that
 # cannot match the expected text, so the assertion fails rather than passes.
-# shellcheck disable=SC2312
 : "${CASE_TMP:?set by the runner before it sources this case}"
 : "${PUBLIC_SAFETY_ROOT:?set by the runner before it sources this case}"
 # A Git hook hands its repository's location to every child process: a hook in
@@ -42,11 +41,11 @@ run() {
 	assert_exit 0 "${rc}" "exit code for a suite run under a hook's Git variables" || return 1
 	assert_contains "1 passed, 0 failed" "${out}" "summary" || return 1
 
-	if [[ "$(git config --file "${host}/.git/config" --get core.bare)" != false ]]; then
+	if [[ "$(git config --file "${host}/.git/config" --get core.bare || true)" != false ]]; then
 		echo "    the suite reconfigured the repository whose hook started it" >&2
 		return 1
 	fi
-	if [[ "$(cksum <"${gitdir}/index")" != "${before}" ]]; then
+	if [[ "$(cksum <"${gitdir}/index" || true)" != "${before}" ]]; then
 		echo "    the suite staged a fixture into the repository whose hook started it" >&2
 		return 1
 	fi

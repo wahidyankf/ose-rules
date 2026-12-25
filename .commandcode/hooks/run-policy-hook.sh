@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # A failed jq read leaves its value empty, which matches no *.md pattern, so no formatter admission is granted
 # for that call. This records the behaviour; the status is not checked.
-# shellcheck disable=SC2312
 # Adapt native Command Code payloads to existing repository policy hooks without copying their enforcement logic.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -55,7 +54,7 @@ while IFS= read -r payload; do
 		jq -r '.tool_input.command // empty' <<<"${payload}" | grep -qE '^\s*git\s+push\b'; then
 		admission_class=ephemeral
 	elif [[ ${policy} == format-lint-markdown ]] &&
-		[[ $(jq -r '.tool_input.file_path // empty' <<<"${payload}") == *.md ]]; then
+		[[ $(jq -r '.tool_input.file_path // empty' <<<"${payload}" || true) == *.md ]]; then
 		admission_class=transactional
 	fi
 	output=$(

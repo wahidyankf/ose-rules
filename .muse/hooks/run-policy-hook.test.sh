@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # payload prints one fixed JSON document with printf, so its command substitutions cannot fail in practice.
 # Each check asserts the hook's verdict, not the substitution's status.
-# shellcheck disable=SC2312
 # Verify the Muse policy adapter: allow stays silent with exit 0, every deny
 # and every failure becomes stderr plus exit 2, because Muse honors exit
 # statuses and ignores Claude-style stdout JSON decisions.
@@ -37,11 +36,14 @@ payload() {
 check 'rejects wrong args' 2 bash "${wrapper}" bogus </dev/null
 check 'fails closed on empty stdin' 2 bash "${wrapper}" agent-policy </dev/null
 check 'fails closed on garbage stdin' 2 bash "${wrapper}" agent-policy <<<"not json"
+doc_read=$(payload read_file '{"path":"AGENTS.md"}')
 check 'allows a plain repo read' 0 bash "${wrapper}" agent-policy \
-	<<<"$(payload read_file '{"path":"AGENTS.md"}')"
+	<<<"${doc_read}"
+doc_write=$(payload write_file '{"content":"x","path":".env"}')
 check 'denies a Muse write to .env' 2 bash "${wrapper}" agent-policy \
-	<<<"$(payload write_file '{"content":"x","path":".env"}')"
+	<<<"${doc_write}"
+doc_bash=$(payload bash '{"command":"cat .env"}')
 check 'denies a Muse shell reference to .env' 2 bash "${wrapper}" agent-policy \
-	<<<"$(payload bash '{"command":"cat .env"}')"
+	<<<"${doc_bash}"
 if [[ ${fail} != 0 ]]; then exit 1; fi
 printf 'muse policy adapter: all cases pass\n'

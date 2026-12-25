@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The loop reads git's list of local variables to unset them. git's exit status is not checked: a listing
 # that fails leaves nothing to unset, so the loop has no effect rather than aborting the run.
-# shellcheck disable=SC2312
 # Verify the Pi policy extension: each model tool call is allowed only when the repository policy endpoint allows it,
 # protected files and unguarded compute are refused, and a missing or failing endpoint refuses. The fixture is a
 # disposable checkout holding copies of the repository's own policy files; the checkout under test is never written.
@@ -9,7 +8,7 @@ set -euo pipefail
 
 while IFS= read -r name; do
 	unset "${name}"
-done < <(git rev-parse --local-env-vars)
+done < <(git rev-parse --local-env-vars || true)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)

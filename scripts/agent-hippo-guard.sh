@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The classifiers report their verdict through their exit status and are tested in conditions by design. Each
 # false path reaches an explicit deny, return, or continue; a failed command substitution is an empty verb that admits nothing.
-# shellcheck disable=SC2310,SC2312
+# shellcheck disable=SC2310
 # PreToolUse guard: refuses compute verbs run outside one HIPPO boundary, in a repository that ships a pinned ./hippo.
 set -euo pipefail
 
@@ -170,7 +170,7 @@ launched_safe() {
 	case "${1:-}" in
 	echo | oxfmt | markdownlint-cli2) return 0 ;;
 	npx) unadmitted_tool --no-install no "${@:2}" ;;
-	npm) [[ "$(npm_command "${2:-}")" = exec ]] && unadmitted_tool --no yes "${@:3}" ;;
+	npm) [[ "$(npm_command "${2:-}" || true)" = exec ]] && unadmitted_tool --no yes "${@:3}" ;;
 	pnpm) [[ "${2:-}" = exec ]] && pnpm_exec_admitted "${@:3}" ;;
 	*) return 1 ;;
 	esac

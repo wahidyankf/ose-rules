@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Predicates such as cached_is_valid are tested in conditions by design. A digest that cannot be computed is
 # empty, which never equals the recorded digest, so the cache is refused rather than trusted.
-# shellcheck disable=SC2310,SC2312
+# shellcheck disable=SC2310
 # The pinned RHINO this repository's gates run.
 #
 # Every gate surface dispatches through here rather than through whatever
@@ -111,7 +111,7 @@ cached_is_valid() {
 	local recorded
 	recorded=$(cat "${stamp}")
 	[[ "${recorded}" =~ ^[0-9a-f]{64}$ ]] || return 1
-	[[ "$(digest_of "${binary}")" == "${recorded}" ]] || return 1
+	[[ "$(digest_of "${binary}" || true)" == "${recorded}" ]] || return 1
 	identity_matches "${binary}"
 }
 
@@ -149,7 +149,7 @@ if ! cached_is_valid; then
 	published=$(mktemp "${install_dir}/.rhino.XXXXXX")
 	cp "${staging}/rhino" "${published}"
 	chmod 0755 "${published}"
-	printf '%s\n' "$(digest_of "${published}")" >"${stamp}.$$"
+	printf '%s\n' "$(digest_of "${published}" || true)" >"${stamp}.$$"
 	mv -f "${stamp}.$$" "${stamp}"
 	mv -f "${published}" "${binary}"
 
