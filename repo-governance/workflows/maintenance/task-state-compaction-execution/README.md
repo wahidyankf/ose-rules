@@ -16,3 +16,4 @@ Read with the [Task State Compaction](../task-state-compaction-execution.md) ent
 
 - [001 Decisions, Resume, and Writes](001-decisions-resume-and-writes.md)
 - [002 Layout, Keep Rules, and Plan Boundary](002-layout-keep-rules-and-plan-boundary.md)
+- [003 Automatic Trigger](003-automatic-trigger.md)

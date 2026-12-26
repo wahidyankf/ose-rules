@@ -13,16 +13,17 @@ when_to_use: >-
 ## Entry
 
 This workflow rewrites one task's state folder, `local-tmp/<slug>/`, so a resumed session reads less and loses nothing.
-It starts when one trigger holds: a state file exceeds `limit` lines, a handoff is about to start, or the owner asks for
-compaction.
+It starts, unasked, when one trigger holds: a state file exceeds `limit` lines, the state has
+[grown enough](task-state-compaction-execution/003-automatic-trigger.md), a handoff is about to start, or the owner
+asks.
 
 Inputs:
 
 - `folder` (`directory`, required): the task's state folder, `local-tmp/<slug>/`. No default.
 - `limit` (`number`, optional, default `1000`): the line count a state file must exceed to trigger, and the ceiling for
   each staged file, unless step 6 allows otherwise. An adopter may set another limit.
-- `trigger` (`enum`: `size`, `handoff`, `request`; optional): the trigger that holds. `size` holds only when step 2
-  counts a file above `limit`. When omitted, step 2 finds it.
+- `trigger` (`enum`: `size`, `growth`, `handoff`, `request`; optional): the trigger that holds. `size` and `growth` hold
+  only when step 2 measures them. When omitted, step 2 finds it.
 - `scanner` (`command`, optional, default
   `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`): the secret scanner and its exit
   mapping. An adopter with another scanner names it here, keeping the same mapping.
@@ -50,9 +51,9 @@ No agent is dispatched; the writer session runs every step.
    repository root, with its NUL-delimited list in a temporary file outside the folder that the run removes on every
    exit. Apply that module's exit rules. The writer also reads each scanned file, and secret-shaped text it recognises
    is a credential hit. Nothing is copied unless every check passes. Otherwise record each file's SHA-256 for step 7.
-2. **Measure** (sequential): count the lines of each state file, and of the progress file when one exists. A `size`
-   trigger holds only when a count exceeds `limit`. With no trigger holding, no handoff, and no request, stop with the
-   outcome `not-due`.
+2. **Measure** (sequential): count the lines of each state file, and of the progress file when one exists. `size` and
+   `growth` hold only by these counts. With no trigger holding, no handoff, and no request, stop with the outcome
+   `not-due`.
 3. **Archive** (sequential): copy each original to `archive/<stamp>--<name>`. Compare each copy byte for byte with its
    source. Never overwrite an archive file.
 4. **Ledger** (sequential): from the archive copies, write `archive/<stamp>--ledger.tsv` with one row per record: ID,
@@ -109,3 +110,4 @@ Run task-state-compaction-execution on local-tmp/<task-slug>/, because TODO.md p
 
 1. [Decisions, Resume, and Writes](task-state-compaction-execution/001-decisions-resume-and-writes.md)
 2. [Layout, Keep Rules, and Plan Boundary](task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md)
+3. [Automatic Trigger](task-state-compaction-execution/003-automatic-trigger.md)
