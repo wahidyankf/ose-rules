@@ -19,7 +19,7 @@ through.
 - A **phase** reaches one outcome. It states **Entry criteria**, **Invariants**, and **Exit criteria**, each a tickable
   box.
 - A **wave** only groups the steps of one phase that do not depend on each other. It carries no criteria. Steps in one
-  wave may run in parallel, but never two writers in one repository.
+  wave may run in parallel, but never two writers in one worktree.
 - A **step** is one delivery unit, numbered `Phase.Wave.Step`, such as `2.1.3`. It states its own Entry criteria,
   Invariants, and Exit criteria, its `Depends on` steps, its worktree or checkout, and its **Checkpoints**.
 

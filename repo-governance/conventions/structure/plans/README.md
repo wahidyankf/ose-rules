@@ -25,7 +25,7 @@ Each module is a self-contained part of the rule the [Project Plan Convention](.
 | [012 Revisions](012-revisions.md)                                                         | the page revision protocol for every writer                            |
 | [013 File Impact](013-file-impact.md)                                                     | the annotated tree of every planned path                               |
 | [014 Dependency Graph and Recovery](014-dependency-graph-and-recovery.md)                 | real dependencies, cleanup, inter-plan order, and conditional recovery |
-| [015 Execution Graph and Worktrees](015-execution-graph-and-worktrees.md)                 | the one diagram, degree of parallelism, and worktrees                  |
+| [015 Execution Graph and Worktrees](015-execution-graph-and-worktrees.md)                 | the one diagram, concurrency width, and worktree limits                |
 | [016 Evidence Files](016-evidence-files.md)                                               | where evidence lives and how captures are named                        |
 | [017 Learning Triage](017-learning-triage.md)                                             | the gates a learning passes before promotion                           |
 | [018 Learning Routing](018-learning-routing.md)                                           | why a code-changing learning leaves the plan                           |

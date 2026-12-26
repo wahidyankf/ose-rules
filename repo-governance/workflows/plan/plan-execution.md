@@ -2,7 +2,7 @@
 name: plan-execution
 description: >-
   Executes a Project Plan from its Delivery page, or a local plan file, in dependency order, checkpoint by checkpoint
-  with proof, up to the degree of parallelism, one writer per repository.
+  with proof, up to the concurrency width, one writer per worktree.
 when_to_use: >-
   Use when a Project Plan is Ready or In progress with a complete Delivery page, or when a local plan file is to be
   executed.
@@ -13,7 +13,9 @@ when_to_use: >-
 ## Entry
 
 Input: `plan` (`string`, required), a PP id or a local plan file `local-tmp/plan-<slug>.md`; `parallelism` (`number`,
-optional, default the PP's, else `3`). No plan file is written in any tracked path.
+optional, default `5`): the highest width the run may reach, never above five, with N adapting below it per
+[Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md). No plan file is written in any
+tracked path.
 
 A PP is `Status: Ready`, moved to `In progress` by one status-line update before the first step, or already
 `In progress`. Every PP on its `Depends-on` line is `Done`, or runs earlier in the same scheduled pass, per
@@ -37,28 +39,33 @@ prove from the lease, branches, and open pull requests that no other run holds t
    missing access stops the run.
 3. **Mirror the unticked checkpoints.** Each start or resume builds one task per unticked checkpoint, in order, per
    [Task Tracking](../../development/agents/task-tracking.md).
-4. **Run ready steps up to the degree of parallelism.** A step is ready when its entry criteria hold, including its
-   `Depends on` steps being done. Pass its checkpoints in order, proving each; verify its invariants; check its exit
-   criteria. Behaviour changes record the failing test first, per
+4. **Run ready steps concurrently up to the width N.** A step is ready when its entry criteria hold, including its
+   `Depends on` steps being done. Any dependency-respecting order is allowed, breadth-first or depth-first, per
+   [Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md). Pass its checkpoints in order,
+   proving each; verify its invariants; check its exit criteria. Behaviour changes record the failing test first, per
    [Phase Boundaries](../../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md). Code and
    declarative-configuration work goes to the fitting `swe-*` agent, per
    [SWE Delegation](../../development/agents/swe-delegation.md).
-5. **Keep writers apart:** never two writers in one repository or on one PP at once. A dispatched agent returns its
-   results, and the run's executor alone writes the plan, unless a brief makes that agent the only writer. Every compute
-   node runs under [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred
-   guard queues, never bypassed.
+5. **Keep writers apart:** never two writers in one worktree, and never two writers on one PP at once. A dispatched
+   agent returns its results, and the run's executor alone writes the plan, unless a brief makes that agent the only
+   writer. Every compute node runs under
+   [Resource-Aware Development](../../development/workflow/resource-aware-development.md); a deferred guard queues,
+   never bypassed.
 6. **Record each checkpoint as it passes:** tick it with its result and proof, one checkpoint per write, then read it
    back. For a PP, write the Delivery page; for a local plan, save the file. No batch ticks.
 7. **Show the status.** For a Project Plan, every progress write also updates the Execution DAG's step states, per
    [Execution DAG Status](plan-execution/001-execution-dag-status.md).
 8. **Route discoveries** to the main page's Learnings, or the local file's Notes, as they arise.
-9. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Fix every failure, pre-existing
-   included. A change to the plan's order or criteria is written on the page and in its Execution Record first.
+9. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Once it lands, its worktree and
+   branches are removed, per
+   [Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md#worktrees-and-branches). Fix every
+   failure, pre-existing included. A change to the plan's order or criteria is written on the page and in its Execution
+   Record first.
 10. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
     its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
 11. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run
-    [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md) and record its proof. Keep worktrees and branches
-    until it verifies.
+    [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md) and record its proof. Keep the worktrees and
+    branches of units that did not land until it verifies.
 
 ## Stop and Resume
 
