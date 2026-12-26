@@ -5,8 +5,24 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
+import {
+  checkDiagram,
+  checkDocument,
+  closesFence,
+  contentOf,
+  diagramStart,
+  headerOf,
+  openingOf,
+  runMermaidDirection,
+  splitBody,
+  splitLine,
+  stripMarkers,
+  trackedDocuments,
+} from "./lib/mermaid-direction.mjs";
+
 const root = path.resolve(import.meta.dirname, "..");
 const CHECKER = "scripts/check-mermaid-direction.mjs";
+const LIBRARY = "scripts/lib/mermaid-direction.mjs";
 
 /**
  * A fence whose body is a Mermaid diagram.
@@ -33,6 +49,8 @@ function runOver(files, untracked = {}) {
     });
     mkdirSync(path.join(fixture, "scripts"));
     copyFileSync(path.join(root, CHECKER), path.join(fixture, CHECKER));
+    mkdirSync(path.join(fixture, "scripts/lib"));
+    copyFileSync(path.join(root, LIBRARY), path.join(fixture, LIBRARY));
     for (const [name, text] of Object.entries({ ...files, ...untracked })) {
       mkdirSync(path.dirname(path.join(fixture, name)), { recursive: true });
       writeFileSync(path.join(fixture, name), text);
@@ -268,4 +286,252 @@ await test("a list-item fence closed at its content column leaves a later diagra
 await test("the repository's own documents pass", () => {
   const result = spawnSync(process.execPath, [CHECKER], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+/**
+ * The Mermaid direction line numbers and counts that the unit cases below name.
+ */
+const LINE = { fifth: 5, first: 1, fourth: 4, second: 2, tenth: 10, third: 3 };
+const COUNT = { four: 4, ten: 10, three: 3, two: 2 };
+
+/**
+ * A finding, as the library reports it for the document named in each case.
+ * @param {number} line
+ * @param {string} message
+ * @returns {{ file: string, line: number, message: string }}
+ */
+const finding = (line, message) => ({ file: "doc.md", line, message });
+
+/**
+ * An environment without Git selectors, with the fixture's parent as the ceiling, so Git reads only the fixture.
+ * @param {string} fixture
+ * @returns {NodeJS.ProcessEnv}
+ */
+function isolatedEnv(fixture) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  return Object.assign(env, {
+    GIT_CEILING_DIRECTORIES: path.dirname(fixture),
+    GIT_CONFIG_GLOBAL: os.devNull,
+    GIT_CONFIG_SYSTEM: os.devNull,
+  });
+}
+
+/**
+ * Builds a fixture repository whose tracked files are the given ones, for the in-process library checks.
+ * @param {Record<string, string>} files
+ * @returns {{ env: NodeJS.ProcessEnv, fixture: string }}
+ */
+function trackedFixture(files) {
+  const fixture = mkdtempSync(path.join(os.tmpdir(), "mermaid-direction-unit-"));
+  const env = isolatedEnv(fixture);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(fixture, name)), { recursive: true });
+    writeFileSync(path.join(fixture, name), text);
+  }
+  execFileSync("git", ["init", "--quiet", fixture], { env });
+  if (Object.keys(files).length > 0) {
+    execFileSync("git", ["add", "--", ...Object.keys(files)], { cwd: fixture, env });
+  }
+  return { env, fixture };
+}
+
+await test("stripMarkers removes blockquote and list markers up to the limit", () => {
+  assert.deepEqual(stripMarkers("> > ```mermaid", Number.POSITIVE_INFINITY), {
+    lists: 0,
+    markers: COUNT.two,
+    quotes: COUNT.two,
+    rest: "```mermaid",
+  });
+  assert.deepEqual(stripMarkers("1. 2) x", Number.POSITIVE_INFINITY), {
+    lists: COUNT.two,
+    markers: COUNT.two,
+    quotes: 0,
+    rest: "x",
+  });
+  assert.deepEqual(stripMarkers("  - - x", 1), { lists: 1, markers: 1, quotes: 0, rest: "- x" });
+  assert.deepEqual(stripMarkers("> x", 0), { lists: 0, markers: 0, quotes: 0, rest: "> x" });
+});
+
+await test("contentOf measures the content column after the blockquote markers", () => {
+  assert.deepEqual(contentOf("> > code", COUNT.two), { blank: false, column: COUNT.four });
+  assert.deepEqual(contentOf("> ", 1), { blank: true, column: COUNT.two });
+  assert.deepEqual(contentOf("  >x", COUNT.two), { blank: false, column: COUNT.three });
+  assert.deepEqual(contentOf("   code", 0), { blank: false, column: COUNT.three });
+});
+
+await test("openingOf reads a fence, its info string, its markers, and its column", () => {
+  assert.deepEqual(openingOf("```mermaid"), {
+    column: 0,
+    fence: "```",
+    info: "mermaid",
+    lists: 0,
+    markers: 0,
+    quotes: 0,
+  });
+  assert.deepEqual(openingOf("> - ~~~js"), {
+    column: COUNT.four,
+    fence: "~~~",
+    info: "js",
+    lists: 1,
+    markers: COUNT.two,
+    quotes: 1,
+  });
+  assert.equal(openingOf("plain text"), null);
+});
+
+await test("closesFence accepts a run of at least the opening length and nothing else", () => {
+  assert.equal(closesFence("```", "`", COUNT.three), true);
+  assert.equal(closesFence("  ````  ", "`", COUNT.three), true);
+  assert.equal(closesFence("``", "`", COUNT.three), false);
+  assert.equal(closesFence("``` x", "`", COUNT.three), false);
+});
+
+await test("splitLine separates diagram text from directives and comments across lines", () => {
+  assert.deepEqual(splitLine("flowchart TD %% note", { inDirective: false }), { code: "flowchart TD ", directive: "" });
+  const closed = { inDirective: false };
+  assert.deepEqual(splitLine('%%{init: {"rankDir": "LR"}}%% A', closed), {
+    code: " A",
+    directive: 'init: {"rankDir": "LR"}',
+  });
+  assert.equal(closed.inDirective, false);
+  const open = { inDirective: false };
+  assert.deepEqual(splitLine("%%{init:", open), { code: "", directive: "init:" });
+  assert.equal(open.inDirective, true);
+  assert.deepEqual(splitLine("rankDir: LR", open), { code: "", directive: "rankDir: LR" });
+  assert.deepEqual(splitLine("}%% graph TD", open), { code: " graph TD", directive: "" });
+  assert.equal(open.inDirective, false);
+});
+
+await test("diagramStart skips a closed front matter and reports an unclosed one", () => {
+  assert.equal(diagramStart(["flowchart TD"]), 0);
+  assert.equal(diagramStart([]), 0);
+  assert.equal(diagramStart(["---", "title: x", "---", "flowchart TD"]), COUNT.three);
+  assert.equal(diagramStart(["---", "title: x"]), -1);
+});
+
+await test("headerOf finds the first non-blank line and reads a flowchart or graph direction", () => {
+  assert.deepEqual(headerOf(["", "  flowchart LR", "A --> B"], 0), { direction: "LR", index: 1, kind: "flowchart" });
+  assert.deepEqual(headerOf(["graph"], 0), { direction: "", index: 0, kind: "graph" });
+  assert.deepEqual(headerOf(["flowchart-elk TD"], 0), { direction: "TD", index: 0, kind: "flowchart-elk" });
+  assert.equal(headerOf(["sequenceDiagram"], 0), null);
+  assert.equal(headerOf([], 0), null);
+});
+
+await test("splitBody records the configuration of front matter and of an open directive", () => {
+  const split = splitBody(["---", "a: 1", "---", "flowchart TD", "%%{init:", 'rankDir: "LR"', "}%%"], COUNT.three);
+  assert.equal(split.open, false);
+  assert.equal(split.openedAt, COUNT.four);
+  assert.equal(split.rows[1]?.configuration, "a: 1");
+  assert.equal(split.rows[3]?.code, "flowchart TD");
+  assert.equal(split.rows[5]?.configuration, 'rankDir: "LR"');
+  const unclosed = splitBody(["%%{init:", "x"], 0);
+  assert.equal(unclosed.open, true);
+  assert.equal(unclosed.openedAt, 0);
+});
+
+await test("checkDiagram reports each refused direction at the line that sets it", () => {
+  assert.deepEqual(checkDiagram("doc.md", ["flowchart LR", "A --> B"], LINE.tenth), [
+    finding(LINE.tenth, "flowchart declares direction LR; declare TD"),
+  ]);
+  assert.deepEqual(checkDiagram("doc.md", ["graph"], COUNT.three), [
+    finding(COUNT.three, "graph declares no direction; declare TD"),
+  ]);
+  assert.deepEqual(checkDiagram("doc.md", ["---", "title: x"], LINE.fifth), [
+    finding(LINE.fifth, "front matter is not closed; end it with --- before the diagram header"),
+  ]);
+  assert.deepEqual(checkDiagram("doc.md", ["%%{init:", "x"], LINE.fifth), [
+    finding(LINE.fifth, "directive is not closed; end it with }%% before the diagram header"),
+  ]);
+  assert.deepEqual(checkDiagram("doc.md", ["flowchart TD", "direction LR"], LINE.first), [
+    finding(LINE.second, "a diagram sets direction LR; declare TD"),
+  ]);
+  assert.deepEqual(checkDiagram("doc.md", ["flowchart TD", "subgraph s", "direction BT", "end"], LINE.first), [
+    finding(LINE.third, "a diagram sets direction BT; declare TD"),
+  ]);
+  assert.deepEqual(
+    checkDiagram("doc.md", ["flowchart TD", '%%{init: {"flowchart": {"rankDir": "BT"}}}%%'], LINE.first),
+    [finding(LINE.second, "a diagram sets rankDir BT; declare TD")]
+  );
+  assert.deepEqual(checkDiagram("doc.md", ["sequenceDiagram", "A->>B: hi"], LINE.first), []);
+});
+
+await test("checkDocument reads each mermaid fence and skips other fences", () => {
+  const plain = checkDocument("doc.md", "```mermaid\nflowchart LR\nA --> B\n```\n");
+  assert.equal(plain.diagrams, 1);
+  assert.deepEqual(
+    plain.findings.map((item) => item.line),
+    [LINE.second]
+  );
+  const other = checkDocument("doc.md", "```js\nflowchart LR\n```\n");
+  assert.deepEqual(other, { diagrams: 0, findings: [] });
+  const notFence = checkDocument("doc.md", "```mermaid `x\nflowchart LR\n```\n");
+  assert.deepEqual(notFence, { diagrams: 0, findings: [] });
+  const unclosed = checkDocument("doc.md", "```mermaid\nflowchart LR");
+  assert.equal(unclosed.diagrams, 1);
+  assert.deepEqual(
+    unclosed.findings.map((item) => item.line),
+    [LINE.second]
+  );
+});
+
+await test("a blockquote fence ends at the first line without its marker", () => {
+  const result = checkDocument("doc.md", "> ```mermaid\n> flowchart LR\nflowchart TD\n");
+  assert.equal(result.diagrams, 1);
+  assert.deepEqual(
+    result.findings.map((item) => item.line),
+    [LINE.second]
+  );
+});
+
+await test("a list-item fence ends at the first less-indented line and reads blank lines inside it", () => {
+  const ended = checkDocument("doc.md", "- ```mermaid\n  flowchart LR\nnext\n");
+  assert.deepEqual(
+    ended.findings.map((item) => item.line),
+    [LINE.second]
+  );
+  const blank = checkDocument("doc.md", "- ```mermaid\n\n  flowchart LR\n  ```\n");
+  assert.equal(blank.diagrams, 1);
+  assert.deepEqual(
+    blank.findings.map((item) => item.line),
+    [LINE.third]
+  );
+});
+
+await test("trackedDocuments lists tracked Markdown outside specs/fixtures and fails closed without git", () => {
+  const documents = trackedDocuments(root);
+  assert.ok(documents.includes("AGENTS.md"));
+  assert.ok(documents.every((name) => name.endsWith(".md") && !name.startsWith("specs/fixtures/")));
+  assert.throws(() => trackedDocuments(path.join(root, "no-such-directory")));
+});
+
+await test("runMermaidDirection refuses a bad diagram, skips excluded documents, and reports a clean set", () => {
+  const bad = trackedFixture({ "doc.md": mermaid("flowchart LR\n  A --> B") });
+  try {
+    assert.deepEqual(runMermaidDirection(bad.fixture, bad.env), {
+      exitCode: 1,
+      stdout: "doc.md:2: flowchart declares direction LR; declare TD\n",
+    });
+  } finally {
+    rmSync(bad.fixture, { force: true, recursive: true });
+  }
+  const clean = trackedFixture({
+    "doc.md": mermaid("flowchart TD\n  A --> B"),
+    "notes.txt": mermaid("flowchart LR"),
+    "specs/fixtures/digest.md": mermaid("flowchart LR"),
+  });
+  try {
+    assert.deepEqual(runMermaidDirection(clean.fixture, clean.env), {
+      exitCode: 0,
+      stdout: "mermaid-direction: checked 1 diagrams in 1 tracked documents, no findings\n",
+    });
+  } finally {
+    rmSync(clean.fixture, { force: true, recursive: true });
+  }
+  const empty = trackedFixture({});
+  try {
+    assert.equal(runMermaidDirection(empty.fixture, empty.env).exitCode, 0);
+  } finally {
+    rmSync(empty.fixture, { force: true, recursive: true });
+  }
+  assert.throws(() => runMermaidDirection(path.join(root, "no-such-directory")));
 });

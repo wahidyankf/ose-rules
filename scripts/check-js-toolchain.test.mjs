@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
+  readlinkSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -17,7 +19,10 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
+import { runToolchainCheck } from "./lib/js-toolchain.mjs";
+
 const ARCHIVE_BUFFER_BYTES = 134_217_728;
+const OVERLONG_LINE = 125;
 const SHA256_HEX_LENGTH = 64;
 const root = path.resolve(import.meta.dirname, "..");
 /**
@@ -1206,6 +1211,8 @@ await test("the toolchain checker accepts supported headings, scopes class (c), 
       path.join(root, "scripts/check-js-toolchain.mjs"),
       path.join(fixture, "scripts/check-js-toolchain.mjs")
     );
+    mkdirSync(path.join(fixture, "scripts/lib"), { recursive: true });
+    symlinkSync(path.join(root, "scripts/lib/js-toolchain.mjs"), path.join(fixture, "scripts/lib/js-toolchain.mjs"));
     execFileSync("git", ["init", "--quiet", `--template=${templates}`, fixture], { env });
     const fixturePath = realpathSync(fixture);
     const gitPath = path.join(fixturePath, ".git");
@@ -2111,6 +2118,8 @@ await test("the checker reads a tracked tree whose path list exceeds one mebibyt
       mkdirSync(path.dirname(path.join(fixture, name)), { recursive: true });
       copyFileSync(path.join(root, name), path.join(fixture, name));
     }
+    mkdirSync(path.join(fixture, "scripts/lib"), { recursive: true });
+    symlinkSync(path.join(root, "scripts/lib/js-toolchain.mjs"), path.join(fixture, "scripts/lib/js-toolchain.mjs"));
     mkdirSync(path.join(fixture, "node_modules"));
     symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
     execFileSync("git", ["init", "--quiet", fixture], { env });
@@ -2182,6 +2191,8 @@ await test("the toolchain checker refuses a ranged dependency, engines value, or
       writeFileSync(packagePath, editPackage(readFileSync(packagePath, "utf8")));
       const workspacePath = path.join(fixture, "pnpm-workspace.yaml");
       writeFileSync(workspacePath, editWorkspace(readFileSync(workspacePath, "utf8")));
+      mkdirSync(path.join(fixture, "scripts/lib"), { recursive: true });
+      symlinkSync(path.join(root, "scripts/lib/js-toolchain.mjs"), path.join(fixture, "scripts/lib/js-toolchain.mjs"));
       mkdirSync(path.join(fixture, "node_modules"));
       symlinkSync(realpathSync(path.join(root, "node_modules/js-yaml")), path.join(fixture, "node_modules/js-yaml"));
       execFileSync("git", ["init", "--quiet", fixture], { env });
@@ -2247,4 +2258,407 @@ await test("the toolchain checker refuses a ranged dependency, engines value, or
     }
   }
   assert.deepEqual(errors, []);
+});
+
+await test("the library runs every rule over a repository and returns the entry's result", () => {
+  const clean = runToolchainCheck(root);
+  assert.equal(clean.exitCode, 0, clean.stderr);
+  assert.equal(clean.stderr, "");
+  assert.match(clean.stdout, /^js-toolchain: rules 1-3, 6-9, 14, and 15 hold, /u);
+});
+
+await test("the library fails closed when the repository cannot list its tracked files", () => {
+  const plain = mkdtempSync(path.join(os.tmpdir(), "toolchain-unit-"));
+  try {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+    Object.assign(env, {
+      GIT_CEILING_DIRECTORIES: path.dirname(plain),
+      GIT_CONFIG_GLOBAL: os.devNull,
+      GIT_CONFIG_SYSTEM: os.devNull,
+    });
+    assert.throws(() => runToolchainCheck(plain, env));
+  } finally {
+    rmSync(plain, { force: true, recursive: true });
+  }
+});
+
+/**
+ * The Git environment for the in-process cases: the process environment without Git selectors, with the base's parent
+ * as the ceiling, so Git reads only the base repository.
+ * @param {string} base
+ * @returns {NodeJS.ProcessEnv}
+ */
+function baseEnv(base) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  return Object.assign(env, {
+    GIT_CEILING_DIRECTORIES: path.dirname(base),
+    GIT_CONFIG_GLOBAL: os.devNull,
+    GIT_CONFIG_SYSTEM: os.devNull,
+  });
+}
+
+/**
+ * Whether a path exists as a link or as a file, so a dangling symbolic link still counts.
+ * @param {string} target
+ * @returns {boolean}
+ */
+function lstatExists(target) {
+  try {
+    lstatSync(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A repository holding every tracked file of this checkout, staged, so the in-process cases edit one copy of it.
+ * @returns {{ base: string, env: NodeJS.ProcessEnv, files: string[] }}
+ */
+function baseRepository() {
+  const base = mkdtempSync(path.join(os.tmpdir(), "toolchain-rules-"));
+  const env = baseEnv(base);
+  const files = execFileSync("git", ["ls-files", "-z"], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: ARCHIVE_BUFFER_BYTES,
+  })
+    .split("\0")
+    .filter((name) => name !== "" && lstatExists(path.join(root, name)));
+  for (const name of files) {
+    const source = path.join(root, name);
+    const target = path.join(base, name);
+    mkdirSync(path.dirname(target), { recursive: true });
+    if (lstatSync(source).isSymbolicLink()) {
+      symlinkSync(readlinkSync(source), target);
+    } else {
+      copyFileSync(source, target);
+    }
+  }
+  execFileSync("git", ["init", "--quiet", base], { env });
+  execFileSync("git", ["add", "-f", "--", ...files], { cwd: base, env, maxBuffer: ARCHIVE_BUFFER_BYTES });
+  return { base, env, files };
+}
+
+/**
+ * Applies one case's edits to the base repository, runs the checker in process over it, and restores every edit.
+ * @param {ReturnType<typeof baseRepository>} ctx
+ * @param {[string, ((text: string) => string) | null][]} edits - a transform of a file's text, or null to take the
+ *   file out of the index
+ * @returns {{ exitCode: number, stderr: string, stdout: string }}
+ */
+function checkCase(ctx, edits) {
+  /** @type {[string, string | null, boolean][]} */
+  const restore = [];
+  try {
+    for (const [name, change] of edits) {
+      const target = path.join(ctx.base, name);
+      const original = existsSync(target) ? readFileSync(target, "utf8") : null;
+      restore.push([name, original, ctx.files.includes(name)]);
+      if (change === null) {
+        execFileSync("git", ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", name], {
+          cwd: ctx.base,
+          env: ctx.env,
+        });
+      } else {
+        mkdirSync(path.dirname(target), { recursive: true });
+        writeFileSync(target, change(original ?? ""));
+        execFileSync("git", ["add", "-f", "--", name], { cwd: ctx.base, env: ctx.env });
+      }
+    }
+    return runToolchainCheck(ctx.base, ctx.env);
+  } finally {
+    for (const [name, original, tracked] of restore.toReversed()) {
+      const target = path.join(ctx.base, name);
+      if (original === null) {
+        rmSync(target, { force: true });
+        execFileSync("git", ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", name], {
+          cwd: ctx.base,
+          env: ctx.env,
+        });
+      } else {
+        writeFileSync(target, original);
+        if (tracked) {
+          execFileSync("git", ["add", "-f", "--", name], { cwd: ctx.base, env: ctx.env });
+        } else {
+          execFileSync("git", ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", name], {
+            cwd: ctx.base,
+            env: ctx.env,
+          });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * A transform that replaces one exact text, and refuses to run when the text is absent, so no case is vacuous.
+ * @param {string} from
+ * @param {string} to
+ * @returns {(text: string) => string}
+ */
+function once(from, to) {
+  return (text) => {
+    if (!text.includes(from)) {
+      throw new Error(`the case expects the text ${JSON.stringify(from)}`);
+    }
+    return text.replace(from, () => to);
+  };
+}
+
+await test("the rules refuse each pin, mise, and type-check violation in the repository's own tree", () => {
+  const ctx = baseRepository();
+  try {
+    const clean = checkCase(ctx, []);
+    assert.equal(clean.exitCode, 0, clean.stderr);
+    /** @type {[string, [string, ((text: string) => string) | null][], RegExp][]} */
+    const cases = [
+      [
+        "packageManager is not pnpm",
+        [["package.json", once('"packageManager": "pnpm@12.29.0"', '"packageManager": "npm@10.0.0"')]],
+        /rule 1: package\.json packageManager must name one exact pnpm version/u,
+      ],
+      [
+        "packageManager missing",
+        [["package.json", once('"packageManager": "pnpm@12.29.0",', "")]],
+        /rule 1: package\.json packageManager/u,
+      ],
+      ["pnpm lock untracked", [["pnpm-lock.yaml", null]], /rule 2: pnpm-lock\.yaml is not tracked/u],
+      ["package-lock tracked", [["package-lock.json", () => "{}\n"]], /rule 2: package-lock\.json is tracked/u],
+      [
+        "minimumReleaseAge lowered",
+        [["pnpm-workspace.yaml", once("minimumReleaseAge: 10080", "minimumReleaseAge: 1440")]],
+        /rule 3: pnpm-workspace\.yaml must set minimumReleaseAge to 10080/u,
+      ],
+      [
+        "volta field",
+        [["package.json", once('"private": true,', '"private": true,\n  "volta": {},')]],
+        /rule 6: package\.json has a volta field/u,
+      ],
+      [".nvmrc tracked", [[".nvmrc", () => "24\n"]], /rule 6: \.nvmrc is tracked/u],
+      [
+        "lint without deny-warnings",
+        [["package.json", once(" --deny-warnings", "")]],
+        /rule 7: the lint script must pass/u,
+      ],
+      [
+        "a retired formatter package",
+        [["package.json", once('"devDependencies": {', '"devDependencies": {\n    "prettier": "3.0.0",')]],
+        /rule 9: devDependencies names prettier/u,
+      ],
+      [
+        "a retired formatter config",
+        [[".prettierrc", () => "{}\n"]],
+        /rule 9: \.prettierrc configures a formatter or linter/u,
+      ],
+      [
+        "typescript not exact",
+        [["package.json", once('"typescript": "7.0.2"', '"typescript": "^7.0.2"')]],
+        /rule 15: devDependencies must pin typescript/u,
+      ],
+      [
+        "a ranged dependency",
+        [
+          [
+            "package.json",
+            once('"devDependencies": {', '"dependencies": {\n    "left-pad": "^1.0.0"\n  },\n  "devDependencies": {'),
+          ],
+        ],
+        /rule 1: package\.json dependencies pins left-pad/u,
+      ],
+      [
+        "a ranged engines value",
+        [["package.json", once('"node": "24.24.0"', '"node": "^24.0.0"')]],
+        /rule 1: package\.json engines pins node/u,
+      ],
+      [
+        "a ranged override target",
+        [["pnpm-workspace.yaml", once("overrides:\n", "overrides:\n  left-pad: ^1.0.0\n")]],
+        /rule 1: pnpm-workspace\.yaml overrides left-pad to \^1\.0\.0/u,
+      ],
+      [".mise.toml untracked", [[".mise.toml", null]], /rule 6: \.mise\.toml is not tracked/u],
+      [
+        ".mise.toml node unpinned",
+        [[".mise.toml", once('node = "24.24.0"', 'node = "^24"')]],
+        /rule 6: \.mise\.toml must pin node/u,
+      ],
+      [
+        ".mise.toml pnpm mismatch",
+        [[".mise.toml", once('pnpm = "12.29.0"', 'pnpm = "12.0.0"')]],
+        /rule 6: \.mise\.toml pins pnpm to a version other than/u,
+      ],
+      [
+        ".mise.toml without a pnpm pin",
+        [[".mise.toml", once('pnpm = "12.29.0"', "")]],
+        /rule 6: \.mise\.toml pins pnpm/u,
+      ],
+      [
+        ".mise.toml long line",
+        [[".mise.toml", (text) => `${text}# ${"x".repeat(OVERLONG_LINE)}\n`]],
+        /rule 6: \.mise\.toml:\d+ runs past 120 columns/u,
+      ],
+      ["tsconfig untracked", [["tsconfig.json", null]], /rule 15: tsconfig\.json is not tracked/u],
+      [
+        "strict off",
+        [["tsconfig.json", once('"strict": true', '"strict": false')]],
+        /rule 15: tsconfig\.json must set compilerOptions\.strict/u,
+      ],
+      [
+        "no js-typecheck gate",
+        [["repo-config.yml", (text) => text.replaceAll("id: js-typecheck", "id: js-type")]],
+        /rule 15: repo-config\.yml has no js-typecheck gate entry/u,
+      ],
+    ];
+    const errors = [];
+    for (const [label, edits, expected] of cases) {
+      const result = checkCase(ctx, edits);
+      if (result.exitCode !== 1 || !expected.test(result.stderr)) {
+        errors.push(`${label}: exit ${result.exitCode}: ${result.stderr}`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    rmSync(ctx.base, { force: true, recursive: true });
+  }
+});
+
+await test("the rules refuse oxlint, source, suppression, and workflow violations in the repository's own tree", () => {
+  const ctx = baseRepository();
+  try {
+    const workflow = ctx.files.find((name) => /^\.github\/workflows\/.+\.ya?ml$/u.test(name));
+    if (workflow === undefined) {
+      throw new Error("the base repository has no workflow");
+    }
+    /** @type {[string, [string, ((text: string) => string) | null][], RegExp][]} */
+    const cases = [
+      [
+        "an oxlint category below error",
+        [[".oxlintrc.json", once('"correctness": "error"', '"correctness": "warn"')]],
+        /rule 7: the oxlint category correctness is not error/u,
+      ],
+      [
+        "an unknown class heading",
+        [
+          [
+            ".oxlintrc.json",
+            once('  "rules": {\n', '  "rules": {\n    // (f) an unknown class.\n    "no-debugger": "error",\n'),
+          ],
+        ],
+        /opens a heading that is not one of the classes/u,
+      ],
+      [
+        "an off rule with no heading",
+        [[".oxlintrc.json", once('  "rules": {\n', '  "rules": {\n    "no-debugger": "off",\n')]],
+        /turns a rule off with no class heading above it/u,
+      ],
+      [
+        "a class (c) rule outside an override",
+        [
+          [
+            ".oxlintrc.json",
+            once(
+              '  "rules": {\n',
+              '  "rules": {\n    // (c) a placeholder class.\n    // A placeholder reason.\n    "no-debugger": "off",\n'
+            ),
+          ],
+        ],
+        /is a class \(c\) rule outside a scoped override/u,
+      ],
+      [
+        "a disable directive without a reason",
+        [["scripts/lib/process.mjs", (text) => `${text}// ${["eslint", "disable-next-line no-console"].join("-")}\n`]],
+        /is a disable directive without one rule and a reason/u,
+      ],
+      [
+        "a bulk suppression file",
+        [["oxlint-suppressions.json", () => "{}\n"]],
+        /is a bulk suppression or baseline file/u,
+      ],
+      ["an invalid workflow", [[workflow, () => "name: [\n"]], /has invalid YAML/u],
+    ];
+    const clean = checkCase(ctx, []);
+    assert.equal(clean.exitCode, 0, clean.stderr);
+    const errors = [];
+    for (const [label, edits, expected] of cases) {
+      const result = checkCase(ctx, edits);
+      if (result.exitCode !== 1 || !expected.test(result.stderr)) {
+        errors.push(`${label}: exit ${result.exitCode}: ${result.stderr}`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    rmSync(ctx.base, { force: true, recursive: true });
+  }
+});
+
+await test("the install refusal reads shell snippets through quotes, wrappers, substitutions, and launchers", () => {
+  const ctx = baseRepository();
+  try {
+    const workflow = ctx.files.find((name) => /^\.github\/workflows\/.+\.ya?ml$/u.test(name));
+    if (workflow === undefined) {
+      throw new Error("the base repository has no workflow");
+    }
+    /** @type {[string, number][]} */
+    const snippets = [
+      ["echo $'pnpm install'", 0],
+      ["flock /tmp/lock pnpm install", 1],
+      ["flock -c 'pnpm install' /tmp/lock", 1],
+      ["flock /tmp/lock pnpm install --frozen-lockfile", 1],
+      ["flock -w 5 /tmp/lock pnpm install", 1],
+      ["watch -n 5 pnpm install", 1],
+      ["watch pnpm install --frozen-lockfile", 1],
+      ["watch -n5 pnpm install", 1],
+      ["env -i pnpm install", 1],
+      ["env FOO=1 pnpm install --frozen-lockfile", 0],
+      ["bash -lc 'pnpm install'", 1],
+      ["zsh -c 'pnpm install'", 1],
+      ["mise exec -- pnpm install", 1],
+      ["mise x -- pnpm install --frozen-lockfile", 1],
+      ["nice -n 5 pnpm install", 1],
+      ["time -p pnpm install", 1],
+      ["command pnpm install", 1],
+      ["sudo -u root pnpm install", 1],
+      ["sudo -E pnpm install --frozen-lockfile", 0],
+      ["./hippo run --class ephemeral -- pnpm install", 1],
+      ["./hippo run -- pnpm install --frozen-lockfile", 0],
+      ["corepack pnpm install", 1],
+      ["corepack pnpm install --frozen-lockfile", 0],
+      ["pnpm -C dir install", 1],
+      ["pnpm -C dir install --frozen-lockfile", 0],
+      ["cat <<EOF\npnpm install\nEOF", 0],
+      ["echo `pnpm install`", 1],
+      ["echo '`pnpm install`'", 0],
+      ['echo "`pnpm install`"', 1],
+      ["(( x = 1 ))", 0],
+      ["echo $(( 2 + 3 ))", 0],
+      ["pnpm install --frozen-lockfile & pnpm install", 1],
+      ["pnpm install --frozen-lockfile &", 1],
+      ["echo x | pnpm install", 1],
+      ["pnpm install --frozen-lockfile; echo ok", 1],
+      ['echo "$(pnpm install)"', 1],
+      ["echo 'pnpm install'", 0],
+      ["echo $(echo $(pnpm install))", 1],
+      [`echo \${X:-pnpm install}`, 0],
+      ["npx --yes pnpm install", 1],
+      ["timeout --foreground 60 pnpm install", 1],
+      ["timeout 60 pnpm install --frozen-lockfile", 0],
+    ];
+    const errors = [];
+    for (const [command, expected] of snippets) {
+      const body = command
+        .split("\n")
+        .map((line) => `          ${line}`)
+        .join("\n");
+      const text = workflowText(jobText("test", ["      - run: |", body]));
+      const result = checkCase(ctx, [[workflow, () => text]]);
+      const refused = result.exitCode === 1 && /rule 4:/u.test(result.stderr);
+      const allowed = result.exitCode === 0;
+      if (expected === 1 ? !refused : !allowed) {
+        errors.push(`${JSON.stringify(command)} expected ${expected}, got exit ${result.exitCode}: ${result.stderr}`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    rmSync(ctx.base, { force: true, recursive: true });
+  }
 });
