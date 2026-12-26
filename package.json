@@ -14,10 +14,10 @@
     "format": "oxfmt --write .",
     "lint": "./hippo run --class ephemeral --resource-tier light --disk-path . -- oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node --test scripts/*.test.mjs",
+    "test:unit": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node --test scripts/*.test.mjs scripts/lib/*.test.mjs",
     "test:quick": "pnpm run typecheck && pnpm run lint && pnpm run test:unit",
-    "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- ./scripts/check-hippo-consumer.sh",
-    "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- ./scripts/check-complete.sh"
+    "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node ./scripts/check-hippo-consumer.mjs",
+    "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- node ./scripts/check-complete.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "19.8.1",

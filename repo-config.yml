@@ -668,7 +668,7 @@ context:
 environment:
   # What the pre-commit and pull-request guard refuses anywhere in the Git index. An
   # ignore entry does not stop `git add --force`. `allowed` takes exact paths
-  # only, so scripts/check-tracked-paths.sh also allows the `.env.example`
+  # only, so scripts/check-tracked-paths.mjs also allows the `.env.example`
   # template beside each consumer.
   staged:
     forbidden:
@@ -874,7 +874,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/format-staged.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/format-staged.mjs }
           - { input: staged.paths, expand: repeat }
       run-on:
         pre-commit:
@@ -888,7 +889,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/check-tracked-paths.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-tracked-paths.mjs }
       run-on:
         pre-commit:
           reason: "A forced add of a secret or machine-local file is refused before it enters history."
@@ -1135,7 +1137,8 @@ gates:
         args:
           - literal: -c
           - literal:
-              "bash scripts/check-remote-dispatch-refusal.test.sh && exec bash scripts/check-remote-dispatch-refusal.sh"
+              "node --test scripts/check-remote-dispatch-refusal.test.mjs && exec node
+              scripts/check-remote-dispatch-refusal.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -1146,7 +1149,7 @@ gates:
         args:
           - literal: -c
           - literal:
-              "./rhino harness adapters validate && bash scripts/check-tracked-paths.test.sh && bash
+              "./rhino harness adapters validate && node --test scripts/check-tracked-paths.test.mjs && bash
               scripts/generate-local-adapters.test.sh && bash scripts/task-state-due.test.sh && bash
               scripts/pi-agent-policy.test.sh && bash scripts/opencode-agent-policy.test.sh && bash
               .commandcode/hooks/agent-policy-selector.test.sh && bash .commandcode/hooks/git-fixture-isolation.test.sh
@@ -1161,16 +1164,16 @@ gates:
         executable: bash
         args:
           - literal: -c
-          - literal: "bash scripts/check-hippo-consumer.test.sh && exec bash scripts/check-hippo-consumer.sh"
+          - literal: "node --test scripts/check-hippo-consumer.test.mjs && exec node scripts/check-hippo-consumer.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
     - id: shell-lint
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - { literal: scripts/check-shell-lint.sh }
+          - { literal: scripts/check-shell-lint.mjs }
       run-on:
         pull-request:
           reason: "C16: the shell linter runs at pull-request only, on the pinned ShellCheck."
