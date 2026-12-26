@@ -37,7 +37,7 @@ before opening it and a validator can check that prediction mechanically.
 | [Principle Traceability](principle-traceability.md)         | how each rule traces to the principles it implements                                     |
 | [Project READMEs](project-readmes.md)                       | what a project's root README covers and leaves to its specification                      |
 | [Related Repositories](related-repositories.md)             | parity, consumption, and knowledge-sharing relationships                                 |
-| [Repository Types](repository-types.md)                     | command center, rule source, and thin repository, and which rules win                    |
+| [Repository Types](repository-types.md)                     | command center, rule source, and satellite repository, and which rules win               |
 | [Specification Tree](specification-tree.md)                 | one specification corpus per logical owner, fully specified for Gherkin, C4, and OpenAPI |
 | [Stack Packs](stack-packs.md)                               | stack standard and skill paths, stack IDs, the inventory, and the repository adapter     |
 | [Temporary Files](temporary-files.md)                       | where scratch files and reports go, and their naming and writing                         |

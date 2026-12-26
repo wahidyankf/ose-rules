@@ -18,7 +18,7 @@ The coordination repository keeps one list of the repositories it can reach:
 | Field      | Records                                                 |
 | ---------- | ------------------------------------------------------- |
 | identity   | the repository's name and its local checkout path       |
-| type       | command center, rule source, or thin repository         |
+| type       | command center, rule source, or satellite repository    |
 | membership | every named set it belongs to                           |
 | owns       | the source, rules, and operations it is responsible for |
 | delivery   | how a change to it normally lands on its main line      |
