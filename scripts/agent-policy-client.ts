@@ -8,6 +8,8 @@ const ROUTER_TIMEOUT_MS = 15_000;
 const KIBIBYTE = 1024;
 /** Largest router output the transport accepts, in bytes. */
 const ROUTER_OUTPUT_LIMIT = KIBIBYTE * KIBIBYTE;
+/** The shell that runs the router script. */
+const ROUTER_SHELL = "/bin/bash";
 
 export interface PolicyPayload {
   readonly cwd: string;
@@ -21,6 +23,12 @@ export interface PolicyDecision {
   };
 }
 export type Evaluator = (payload: PolicyPayload) => Promise<PolicyDecision | undefined>;
+/** Test seams: the shell, the router script, and the time the router may run. */
+export interface InvokeOptions {
+  readonly router?: string;
+  readonly shell?: string;
+  readonly timeoutMs?: number;
+}
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -69,26 +77,32 @@ function decisionOf(output: string): PolicyDecision | undefined {
 export async function invokePolicy(
   payload: PolicyPayload,
   harness: string,
-  scope: string
+  scope: string,
+  options: InvokeOptions = {}
 ): Promise<PolicyDecision | undefined> {
   return new Promise<PolicyDecision | undefined>((resolve) => {
-    const router = fileURLToPath(new URL("agent-policy-router.sh", import.meta.url));
-    const child = spawn("/bin/bash", [router, "--scope", scope, "--harness", harness, "--session-cwd", payload.cwd], {
-      cwd: payload.cwd,
-      stdio: ["pipe", "pipe", "ignore"],
-    });
+    const router = options.router ?? fileURLToPath(new URL("agent-policy-router.sh", import.meta.url));
+    const child = spawn(
+      options.shell ?? ROUTER_SHELL,
+      [router, "--scope", scope, "--harness", harness, "--session-cwd", payload.cwd],
+      {
+        cwd: payload.cwd,
+        stdio: ["pipe", "pipe", "ignore"],
+      }
+    );
     let output = "";
     let failed = false;
-    const timer = setTimeout(() => {
+    // Every refusal of the transport ends the call the same way, once.
+    const refuse = (): void => {
       failed = true;
       child.kill("SIGKILL");
       resolve(refused());
-    }, ROUTER_TIMEOUT_MS);
+    };
+    const timer = setTimeout(refuse, options.timeoutMs ?? ROUTER_TIMEOUT_MS);
     child.stdout.on("data", (chunk: unknown) => {
       output += String(chunk);
       if (output.length > ROUTER_OUTPUT_LIMIT) {
-        failed = true;
-        child.kill("SIGKILL");
+        refuse();
       }
     });
     child.once("error", () => {

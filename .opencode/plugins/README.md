@@ -16,5 +16,5 @@ and when it creates a session.
 
 Serena registration is deferred in OpenCode. The global adapter routes ordinary operations to other repositories.
 
-[Its test](../../scripts/opencode-agent-policy.test.sh) runs in the `harness-adapters` gate against a fake host context.
-It does not prove that an installed OpenCode runs the hook in a session.
+[Its test](../../scripts/opencode-agent-policy.test.mjs) runs in the `harness-adapters` gate against a fake host
+context. It does not prove that an installed OpenCode runs the hook in a session.

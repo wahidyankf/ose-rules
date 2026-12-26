@@ -14,3 +14,10 @@ calls one function here. Each module's tests sit beside its entry, in the parent
 - `generate-local-adapters.mjs`: the bounded adapter generation that never fails its caller.
 - `muse-policy-hook.mjs`: the Muse PreToolUse adapter: the payload to the endpoint and its exit status.
 - `command-code-policy-hook.mjs`: the Command Code adapter: the native payload mapped and sent to its policy delegate.
+- `agent-policy-router.mjs`: the policy router: normalizes each native call, finds its checkout, and asks each endpoint.
+- `agent-policy-endpoint.mjs`: the repository endpoint: the checkout's secret policy and the compute guard for a Bash
+  call.
+- `hippo-guard.mjs`: the HIPPO guard's decision, with `hippo-guard-json.mjs` (jq-compatible payload reading),
+  `hippo-guard-text.mjs` (bash text and classes), `hippo-guard-tools.mjs` and `hippo-guard-launchers.mjs` (package
+  managers and launchers), `hippo-guard-judge.mjs` (per-program verbs), and `hippo-guard-rules.mjs` (verb tables).
+- `git-fixture.mjs`: isolated Git for test fixtures, which no inherited GIT_ selector or global configuration can reach.

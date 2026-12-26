@@ -1,10 +1,32 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { runMusePolicyHook } from "./lib/muse-policy-hook.mjs";
+import { initRepository } from "./lib/git-fixture.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+const scratch = realpathSync(mkdtempSync(path.join(os.tmpdir(), "muse-hook-")));
+const scratchHome = path.join(scratch, "home");
+/** The radix of the random names the fixtures take. */
+const RANDOM_RADIX = 36;
+/** The characters of a random name that the fixtures skip, the leading zero and point. */
+const RANDOM_SKIP = 2;
+mkdirSync(scratchHome);
+after(() => {
+  rmSync(scratch, { force: true, recursive: true });
+});
 const ENTRY = path.join(repo, "scripts/muse-policy-hook.mjs");
 const EXIT_ALLOW = 0;
 const EXIT_DENY = 2;
@@ -15,7 +37,8 @@ const FAILED = "Repository policy endpoint failed; tool refused.\n";
 
 /**
  * A recorder for the error and output streams.
- * @typedef {{ errors: string[], outputs: string[], io: { err: (text: string) => void, out: (text: string) => void } }} Recorder
+ * @typedef {{ errors: string[], outputs: string[], io: { err: (text: string) => void, out: (text: string) => void }
+ * }} Recorder
  */
 
 /**
@@ -82,7 +105,10 @@ function run(args, stdin = "") {
  * @returns {string}
  */
 function payload(toolName, toolInput) {
-  return `{"hook_event_name":"PreToolUse","tool_name":"${toolName}","tool_input":${toolInput},"cwd":"${repo}","session_id":"test"}`;
+  return (
+    `{"hook_event_name":"PreToolUse","tool_name":"${toolName}","tool_input":${toolInput},` +
+    `"cwd":"${repo}","session_id":"test"}`
+  );
 }
 
 /**
@@ -163,7 +189,7 @@ await test("an endpoint that cannot run refuses the tool with its own message", 
   assert.deepEqual(seen.errors, [FAILED]);
 });
 
-await test("an endpoint's denial is its output on stderr with exit 2, and its own stderr is passed through", async () => {
+await test("an endpoint's denial is its output on stderr with exit 2, and its stderr passes through", async () => {
   const seen = recorder();
   const status = await runMusePolicyHook({
     args: ["agent-policy"],
@@ -176,7 +202,7 @@ await test("an endpoint's denial is its output on stderr with exit 2, and its ow
   assert.deepEqual(seen.errors, ["endpoint note\n", '{"deny":true}\n']);
 });
 
-await test("an endpoint's silent allow exits 0 without output, and its standard error is still passed through", async () => {
+await test("an endpoint's silent allow exits 0 without output, and its stderr still passes through", async () => {
   const seen = recorder();
   const status = await runMusePolicyHook({
     args: ["agent-policy"],
@@ -190,6 +216,95 @@ await test("an endpoint's silent allow exits 0 without output, and its standard 
   assert.deepEqual(seen.outputs, []);
 });
 
-await test("with no streams given, the refusal goes to this process's standard error and the hook refuses", async () => {
+await test("with no streams given, the refusal goes to this process's stderr and the hook refuses", async () => {
   assert.equal(await runMusePolicyHook({ args: ["bogus"], readStdin: () => "", root: repo }), EXIT_DENY);
+});
+
+// The configured PreToolUse command, run as Muse runs it, refuses with status 2 when Node cannot be found and when the
+// entry crashes, so a broken host never lets a call through with a non-blocking status.
+/**
+ * A property of a value that may not be an object, read as unknown.
+ * @param {unknown} value - the value that holds the property
+ * @param {string} key - the property's name
+ * @returns {unknown} the property
+ */
+function fieldOf(value, key) {
+  /** @type {unknown} */
+  const found = typeof value === "object" && value !== null ? Reflect.get(value, key) : null;
+  return found;
+}
+
+/**
+ * The command of the first PreToolUse hook in a Muse hooks file.
+ * @param {string} text - the hooks file's JSON text
+ * @returns {string} the command
+ */
+function preToolCommandOf(text) {
+  /** @type {unknown} */
+  const hooks = JSON.parse(text);
+  const pre = fieldOf(fieldOf(hooks, "hooks"), "PreToolUse");
+  /** @type {unknown} */
+  const first = Array.isArray(pre) ? pre[0] : undefined;
+  const inner = fieldOf(first, "hooks");
+  /** @type {unknown} */
+  const innerFirst = Array.isArray(inner) ? inner[0] : undefined;
+  const command = fieldOf(innerFirst, "command");
+  if (typeof command !== "string") {
+    throw new TypeError("the PreToolUse command is not a string");
+  }
+  return command;
+}
+
+/** The configured PreToolUse command of the Muse hooks file. */
+const PRE_TOOL_COMMAND = preToolCommandOf(readFileSync(path.join(repo, ".muse/hooks.json"), "utf8"));
+
+/**
+ * Runs the configured PreToolUse command in a fixture checkout, with only the given directories on PATH.
+ * @param {string} checkout
+ * @param {string} pathEntry
+ * @returns {import("node:child_process").SpawnSyncReturns<string>}
+ */
+function runPreToolCommand(checkout, pathEntry) {
+  return spawnSync("/bin/sh", ["-c", PRE_TOOL_COMMAND], {
+    cwd: checkout,
+    encoding: "utf8",
+    env: { HOME: scratchHome, PATH: pathEntry },
+    input: "{}",
+  });
+}
+
+/**
+ * A fixture checkout holding the two scripts the command runs, with the entry replaced by the given text.
+ * @param {string} entry
+ * @returns {string}
+ */
+function fixtureCheckout(entry) {
+  const checkout = path.join(scratch, `checkout-${Math.random().toString(RANDOM_RADIX).slice(RANDOM_SKIP)}`);
+  mkdirSync(path.join(checkout, "scripts"), { recursive: true });
+  initRepository(checkout, { ceiling: scratch });
+  copyFileSync(path.join(repo, "scripts/run-node.sh"), path.join(checkout, "scripts/run-node.sh"));
+  writeFileSync(path.join(checkout, "scripts/muse-policy-hook.mjs"), entry);
+  return checkout;
+}
+
+await test("the configured PreToolUse command ends with the refusal that keeps a missing Node closed", () => {
+  assert.ok(PRE_TOOL_COMMAND.endsWith("|| exit 2"), PRE_TOOL_COMMAND);
+});
+
+await test("the configured PreToolUse command refuses with status 2 when no Node can be found", () => {
+  const checkout = fixtureCheckout("process.exitCode = 0;\n");
+  const bin = path.join(scratch, "no-node-bin");
+  mkdirSync(bin, { recursive: true });
+  for (const tool of ["bash", "git"]) {
+    symlinkSync(spawnSync("which", [tool], { encoding: "utf8" }).stdout.trim(), path.join(bin, tool));
+  }
+  const result = runPreToolCommand(checkout, bin);
+  assert.equal(result.status, EXIT_DENY, result.stderr);
+  assert.equal(result.stdout, "");
+});
+
+await test("the configured PreToolUse command refuses with status 2 when the entry crashes", () => {
+  const checkout = fixtureCheckout("throw new Error('crashed entry');\n");
+  const result = runPreToolCommand(checkout, `${path.dirname(process.execPath) + path.delimiter}/usr/bin:/bin`);
+  assert.equal(result.status, EXIT_DENY, result.stderr);
 });
