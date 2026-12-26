@@ -16,8 +16,10 @@ never a stop.
 
 - `plans` (`string`, required): PP ids, or a status selector (`all-in-progress`, `all-ready`, `all`) with the
   collection, exclusions optional.
-- `max-worktrees-per-plan-repo` (default `1`), `max-active-worktrees` (default `1`): caps binding the run over any
-  plan's own degree of parallelism; only the caller raises one.
+- `max-active-worktrees` (`number`, optional, default `5`, never above five): the most worktrees or branches the run
+  holds at once, per
+  [Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md#worktrees-and-branches); the width N
+  adapts below it.
 - `run-issue` (`number`, optional): a per-run Issue mirroring the ledger; without one, open it first and record its
   number as the claim.
 - `mode` (`enum`: `execute`, `schedule-only`; optional, default `execute`).
@@ -36,11 +38,11 @@ never a stop.
    [decision gate](../../development/agents/planning-capabilities/003-decision-gates.md) first.
 6. **Write the schedule report:** nodes, edges, sets, overlaps, and why; stop here under `schedule-only`.
 7. **Run the ready queue.** A step is ready when its predecessors are complete and no in-flight step shares resources.
-   Start worktree steps only within caps and after proving no other run holds them. Every compute node runs through one
-   HIPPO guard; a deferred node queues and retries, never bypassed. Longest chain first. Each step runs as
-   [Execution](plan-execution.md#sequence) runs a step; status, Execution Check, and close stay per plan. A
-   machine-bound step waits where the machine lacks its access. Mirror every ledger line to the run Issue: claims,
-   leases, overrides, quarantines, cleanup proofs.
+   Start worktree steps only within the width N and max-active-worktrees, and after proving no other run holds them.
+   Every compute node runs through one HIPPO guard; a deferred node queues and retries, never bypassed. Longest chain
+   first. Each step runs as [Execution](plan-execution.md#sequence) runs a step; status, Execution Check, and close stay
+   per plan. A machine-bound step waits where the machine lacks its access. Mirror every ledger line to the run Issue:
+   claims, leases, overrides, quarantines, cleanup proofs.
 8. **Quarantine a failing plan.** A step failing after pursuit quarantines its plan and dependents; independents
    continue, no gate bypassed.
 9. **Close each plan** as Execution does, capture and cleanup proof included.
@@ -70,7 +72,8 @@ buildable schedule: a declared cycle or a missing PP.
 Run multi-plans-execution with plans "WEBP-APP-SHP-PP-2026-0007 WEBP-APP-SHP-PP-2026-0008", max-active-worktrees 2.
 ```
 
-## Adopter Decision: The Worktree Ceiling
+## The Worktree Ceiling
 
-Record both cap defaults (`1`). One keeps load, capacity, and spend predictable; higher finishes sooner with more
-conflict. Only the caller raises either.
+The run holds worktrees and branches within the ceiling of
+[Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md#worktrees-and-branches). The caller may
+lower that ceiling for one run and never raise it.

@@ -645,7 +645,7 @@
     {
       "id": "agent/swe-orchestrator",
       "path": "agents/swe-orchestrator.md",
-      "digest": "b053c8f3e3c876432ed9e313b09d7696722c02d4a937384e1e068b543cf87378"
+      "digest": "a3cf5e99ac73aa7db8874cbf525ef86911502971da51cb7b961fdf148b69caaf"
     },
     {
       "id": "agent/swe-releaser",

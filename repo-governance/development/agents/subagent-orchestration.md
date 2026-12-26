@@ -1,6 +1,6 @@
 ---
 description: >-
-  Governs how an orchestrating agent runs work in parallel: a declared concurrency cap, dependency-first dispatch,
+  Governs how an orchestrating agent runs work in parallel: an adaptive concurrency width, dependency-first dispatch,
   output-polled stuck detection, and verified results.
 when_to_use: >-
   Use when spawning background agents, batching independent tool calls, or diagnosing a delegated agent that has gone
@@ -13,7 +13,7 @@ An orchestrator that delegates to background agents works with incomplete inform
 not their progress, and three failures follow: too many agents at once collide on rate limits and budget, a stalled
 agent never reports, and a result reported as complete turns out not to be.
 
-Each failure has a pre-decided answer here. The cap, the polling interval, the stall threshold, and the adopter's
+Each failure has a pre-decided answer here. The width, the polling interval, the stall threshold, and the adopter's
 maximum wait are stated as numbers, so every orchestrator applies them the same way and a reviewer can check them. A
 limit inferred from how responsive things feel gets set mid-batch, by the party with the most reason to raise it.
 
@@ -33,5 +33,5 @@ Out of scope: a delegated agent's internal behaviour, the shape of agent definit
 a script.
 
 Where the repository runs an admission control for compute-bearing work, that control allocates processor and memory
-capacity. The cap here bounds token spend and rate-limit pressure. Each applies on its own terms, and neither
-substitutes for the other.
+capacity, and its room and limits move the width N of Concurrency. The width also bounds token spend and rate-limit
+pressure. Neither substitutes for the other.

@@ -23,15 +23,15 @@ A step's state is derived from the Delivery page alone, checked in this order:
 - **Done:** the step meets the
   [Delivery Contract](../../../conventions/structure/plans/004-delivery-contract.md#criteria) definition: its
   checkpoints are ticked with proof, its invariants hold, and its exit criteria pass. Fill `#1B5E20`, white text,
-  `#808080` outline, and the label ends `(done)`.
+  `#808080` outline, and the label ends `✓ (done)`.
 - **Running:** the step is not done, and it has a ticked checkpoint or an in-progress line. Fill `#F0E442`, black text,
-  black outline, and the label ends `(running)`. A paused step is running.
+  black outline, and the label ends `▶ (running)`. A paused step is running.
 - **Not started:** neither of the above. Unchanged: the diagram's default style.
 
 Each box takes one of two named classes, `running` or `done`, and the diagram declares its default class for the not
 started style, which the palette requires. The colours are the scoped exception in
 [Colour Accessibility](../../../conventions/writing/color-accessibility.md#scoped-exception-plan-status). The state word
-in each label carries the state too, so colour never carries it alone.
+and its mark in each label carry the state too, so colour never carries it alone.
 
 ## Recording a Running Step
 
@@ -48,8 +48,9 @@ Each state shows on the page, so every reader derives the same one.
 
 Every diagram has a one-line key beneath it:
 
-> Key: not started uses the default style; running (yellow fill, black outline) has a ticked checkpoint or an
-> in-progress line and is not done; done (dark green fill, grey outline) meets the Delivery Contract's definition.
+> Key: not started uses the default style; running (yellow fill, black outline, label ends `▶ (running)`) has a ticked
+> checkpoint or an in-progress line and is not done; done (dark green fill, grey outline, label ends `✓ (done)`) meets
+> the Delivery Contract's definition.
 
 ## Update Rule
 
@@ -61,7 +62,8 @@ Every diagram has a one-line key beneath it:
    [Diagrams](../../../conventions/writing/diagrams.md) convention requires. Before the write, wrap the draft in a
    `mermaid` code fence, pipe the fenced fragment to `./rhino md mermaid validate --file -`, and write only when the
    output reports `checked 1 diagram` and exits 0. Read the page back after the write.
-4. Keep each node label within the 32-grapheme limit, splitting it with `<br/>`.
+4. Keep each node label within the 32-grapheme limit, splitting it with `<br/>` where needed. A running or done label
+   ends with its mark, and a split may fall just before the mark.
 
 A local plan has no Delivery page and no diagram, so this module does not apply to it.
 
@@ -69,4 +71,4 @@ Enforcement: covered for the Mermaid rules. `./rhino md mermaid validate` checks
 and description, each fill against the declared palette, colour declared outside a class, and label length. A diagram
 type it does not check passes as `checked 0 diagrams`, which is why update rule 3 requires `checked 1 diagram`. It does
 not reject a theme directive, so review checks for one. Unenforced by decision: that each box matches the Delivery page,
-the key, and the in-progress line. Review verifies those.
+the key, and the in-progress line, and that each running or done label ends with its mark. Review verifies those.

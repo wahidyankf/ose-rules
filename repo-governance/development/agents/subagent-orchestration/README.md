@@ -3,7 +3,7 @@ description: >-
   Indexes the ordered modules covering concurrency, stuck detection and recovery, and result handling for delegated
   agents.
 when_to_use: >-
-  Use to locate the concurrency cap, the polling and stall rules, or the result-verification and reporting rules.
+  Use to locate the concurrency width, the polling and stall rules, or the result-verification and reporting rules.
 ---
 
 # Subagent Orchestration Modules

@@ -15,8 +15,8 @@ when_to_use: >-
 
 Order on the page is only partly load-bearing. The Delivery page therefore states each step's `Depends on` line: steps
 with no edge between them may run concurrently, and dependent ones run in sequence. The one diagram that draws those
-edges, and the degree of parallelism, are fixed by
-[Execution Graph and Worktrees](015-execution-graph-and-worktrees.md).
+edges is fixed by [Execution Graph and Worktrees](015-execution-graph-and-worktrees.md), and the concurrency width and
+worktree limits by [Concurrency](../../../development/agents/subagent-orchestration/001-concurrency.md).
 
 Without the lines, dependencies are inferred from position. The executor then serializes work that never needed to wait,
 or runs concurrently work that did.

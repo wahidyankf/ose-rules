@@ -1,7 +1,7 @@
 ---
 description: >-
   Records whether work reaches the trunk through short-lived branches and pull requests or directly, and fixes branch
-  lifespan, rebase sync, one reused worktree per task, post-merge reconcile, and cleanup.
+  lifespan, rebase sync, one worktree per unit removed on landing, post-merge reconcile, and cleanup.
 when_to_use: >-
   Use before creating a branch or worktree, when syncing a task branch, or when deciding whether a change goes through a
   pull request or straight to the trunk.
@@ -44,19 +44,20 @@ and changes flow only from the trunk to them.
   [owned task sync contract](no-destructive-git-operations/001-authorized-task-branch-sync.md). Review incoming commits
   under [Integration Diff Review](integration-diff-review.md).
 - **Linear history.** Never merge the trunk into a task branch.
-- **One worktree per task, reused.** A plan or task provisions at most one worktree and reuses it for every delivery
-  unit it yields at `{repository location}/worktrees/<task>`. Units land in turn: land one, sync, branch the next in the
-  same directory. A sibling `*-worktrees/` path or a second worktree for the same work is a defect. A new worktree is
-  bootstrapped per [Checkout Bootstrap](checkout-bootstrap.md).
+- **One worktree per unit, removed on landing.** A delivery unit provisions one worktree at
+  `{repository location}/worktrees/<task>` and writes only there. The executing session keeps its worktrees and branches
+  within the limit in [Concurrency](../agents/subagent-orchestration/001-concurrency.md#worktrees-and-branches); more
+  than one worktree per repository is allowed, with one writer in each. A sibling `*-worktrees/` path, or a second
+  worktree for the same unit, is a defect. A new worktree is bootstrapped per
+  [Checkout Bootstrap](checkout-bootstrap.md).
 - **One pull request per delivery unit,** cut at a seam meeting
   [Delivery Seams and Ownership](../agents/planning-capabilities/005-delivery-seams-and-ownership.md), opened as a
   draft, described per [Pull Request Body](pull-request-body.md).
 - **Reconcile local `main` after every merge.** A merge moves the remote trunk, not the checkout holding local `main`.
   Fast-forward it and prove it as [Bare Repository Landing](bare-repository-landing.md) describes.
-- **Remove all three artifacts,** the worktree, the local branch, and the remote branch, once every unit that used the
-  worktree has landed or been abandoned and nothing is unpushed or still running. Keep a worktree whose run failed, and
-  say so, rather than deleting the evidence.
-  [Dev Artifact Clean-Up](../../workflows/maintenance/dev-artifact-clean-up.md) proves it.
+- **Remove all three artifacts,** the worktree, the local branch, and the remote branch, once its unit has landed or
+  been abandoned and nothing is unpushed or still running. Keep a worktree whose run failed, and say so, rather than
+  deleting the evidence. [Dev Artifact Clean-Up](../../workflows/maintenance/dev-artifact-clean-up.md) proves it.
 
 ## Worktree Location
 

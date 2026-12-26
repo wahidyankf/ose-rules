@@ -46,7 +46,7 @@ standards sit alongside them.
 - [Integration Hygiene](integration-hygiene.md) — checks before committing, rebase-or-merge catch-up, and fixing or
   reverting a red trunk
 - [Integration Path](integration-path.md) — the branch or direct route to the trunk, branch lifespan, one worktree per
-  task, reconcile, and cleanup
+  unit removed on landing, reconcile, and cleanup
 - [Native-First Toolchain](native-first-toolchain.md) — pinned native toolchain managers, the idempotent health command,
   what repair may change, and when to revisit
 - [No Destructive Git Operations](no-destructive-git-operations.md) — bounded authorized task sync, per-instance

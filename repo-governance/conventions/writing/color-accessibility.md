@@ -50,10 +50,10 @@ Plan status diagrams are the one place where yellow and dark green carry meaning
 2026-12-24. It covers only the Execution DAG of a Project Plan's Delivery page, whose boxes show each step's state. It
 adds two fills to the palette, and no other diagram or marker may use them.
 
-| State   | Fill      | Text on fill             | Outline   | Label       |
-| ------- | --------- | ------------------------ | --------- | ----------- |
-| Running | `#F0E442` | black `#000000`, 15.88:1 | `#000000` | `(running)` |
-| Done    | `#1B5E20` | white `#FFFFFF`, 7.87:1  | `#808080` | `(done)`    |
+| State   | Fill      | Text on fill             | Outline   | Label         |
+| ------- | --------- | ------------------------ | --------- | ------------- |
+| Running | `#F0E442` | black `#000000`, 15.88:1 | `#000000` | `▶ (running)` |
+| Done    | `#1B5E20` | white `#FFFFFF`, 7.87:1  | `#808080` | `✓ (done)`    |
 
 Not started keeps the diagram's default style, so it has no colour of its own. Every ratio is measured with the WCAG
 relative-luminance formula. Each state's fill or outline reaches 3:1 against each canvas:
@@ -61,10 +61,11 @@ relative-luminance formula. Each state's fill or outline reaches 3:1 against eac
 - Running: the fill is 14.31:1 on `#0D1117`, and the black outline is 21.00:1 on `#FFFFFF`.
 - Done: the grey outline is 3.95:1 on `#FFFFFF` and 4.79:1 on `#0D1117`. The fill alone is 2.40:1 on `#0D1117`.
 
-The state word in each label keeps the state readable in greyscale and to a screen reader. Simulated colour-vision
-checks remain review, as in [Enforcement](#enforcement). The diagram validator accepts the two fills and the grey
-outline in every tracked diagram, through the `fill-colors` and `edge-colors` lists in `repo-config.yml`. Only review
-holds the scope.
+Each running label ends `▶ (running)` and each done label ends `✓ (done)`, using U+25B6 and U+2713 without a variation
+selector. A line break may precede the mark to keep the label within the limit. The state word and its mark keep the
+state readable in greyscale and to screen readers. Simulated colour-vision checks remain review, as in
+[Enforcement](#enforcement). The diagram validator accepts the two fills and the grey outline in every tracked diagram,
+through the `fill-colors` and `edge-colors` lists in `repo-config.yml`. Only review holds the scope.
 
 ## Contrast Floor
 
@@ -111,4 +112,5 @@ and owners.
 ## Enforcement
 
 An adopter enforces the palette, the text pairings, and the outline in its own diagram or style validator; the
-simulation and rendered checks remain review.
+simulation and rendered checks remain review. The label marks are unenforced by decision: no check reads them, and
+review confirms each.
