@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { test } from "node:test";
+import { runMusePolicyHook } from "./lib/muse-policy-hook.mjs";
+
+const repo = path.resolve(import.meta.dirname, "..");
+const ENTRY = path.join(repo, "scripts/muse-policy-hook.mjs");
+const EXIT_ALLOW = 0;
+const EXIT_DENY = 2;
+const EXIT_UNSTARTED = 127;
+const INVALID = "Invalid Muse hook payload.\n";
+const EMPTY = "Empty Muse hook payload.\n";
+const FAILED = "Repository policy endpoint failed; tool refused.\n";
+
+/**
+ * A recorder for the error and output streams.
+ * @typedef {{ errors: string[], outputs: string[], io: { err: (text: string) => void, out: (text: string) => void } }} Recorder
+ */
+
+/**
+ * Creates a recorder for the error and output streams.
+ * @returns {Recorder}
+ */
+function recorder() {
+  /** @type {string[]} */
+  const errors = [];
+  /** @type {string[]} */
+  const outputs = [];
+  return {
+    errors,
+    io: {
+      err: (text) => {
+        errors.push(text);
+      },
+      out: (text) => {
+        outputs.push(text);
+      },
+    },
+    outputs,
+  };
+}
+
+/**
+ * An endpoint that cannot start.
+ * @returns {Promise<{ status: number, stderr: string, stdout: string }>}
+ */
+async function endpointUnstarted() {
+  return { status: EXIT_UNSTARTED, stderr: "", stdout: "" };
+}
+
+/**
+ * An endpoint that denies, with its own note on standard error.
+ * @returns {Promise<{ status: number, stderr: string, stdout: string }>}
+ */
+async function endpointDenied() {
+  return { status: 0, stderr: "endpoint note\n", stdout: '{"deny":true}\n\n' };
+}
+
+/**
+ * An endpoint that allows silently, with a note on standard error.
+ * @returns {Promise<{ status: number, stderr: string, stdout: string }>}
+ */
+async function endpointSilent() {
+  return { status: 0, stderr: "note\n", stdout: "\n" };
+}
+
+/**
+ * Runs the Muse adapter entry with arguments and standard input, keeping its status and streams.
+ * @param {string[]} args
+ * @param {string} [stdin]
+ * @returns {import("node:child_process").SpawnSyncReturns<string>}
+ */
+function run(args, stdin = "") {
+  return spawnSync(process.execPath, [ENTRY, ...args], { encoding: "utf8", input: stdin });
+}
+
+/**
+ * A Muse PreToolUse payload for a tool and its input, as the harness sends it.
+ * @param {string} toolName
+ * @param {string} toolInput
+ * @returns {string}
+ */
+function payload(toolName, toolInput) {
+  return `{"hook_event_name":"PreToolUse","tool_name":"${toolName}","tool_input":${toolInput},"cwd":"${repo}","session_id":"test"}`;
+}
+
+/**
+ * Asserts the verdict: an allow is silent on stdout with exit 0, and every deny explains on stderr with exit 2.
+ * @param {string} description
+ * @param {number} want
+ * @param {string[]} args
+ * @param {string} stdin
+ */
+function check(description, want, args, stdin) {
+  const result = run(args, stdin);
+  assert.equal(result.status, want, `${description} (want exit ${want}, got ${result.status})`);
+  if (want === EXIT_ALLOW) {
+    assert.equal(result.stdout, "", `${description} (allow must stay silent)`);
+  } else {
+    assert.notEqual(result.stderr, "", `${description} (deny must explain on stderr)`);
+  }
+}
+
+await test("rejects wrong args", () => {
+  check("rejects wrong args", EXIT_DENY, ["bogus"], "");
+});
+
+await test("fails closed on empty stdin", () => {
+  check("fails closed on empty stdin", EXIT_DENY, ["agent-policy"], "");
+});
+
+await test("fails closed on garbage stdin", () => {
+  check("fails closed on garbage stdin", EXIT_DENY, ["agent-policy"], "not json");
+});
+
+await test("allows a plain repo read", () => {
+  check("allows a plain repo read", EXIT_ALLOW, ["agent-policy"], payload("read_file", '{"path":"AGENTS.md"}'));
+});
+
+await test("denies a Muse write to .env", () => {
+  check(
+    "denies a Muse write to .env",
+    EXIT_DENY,
+    ["agent-policy"],
+    payload("write_file", '{"content":"x","path":".env"}')
+  );
+});
+
+await test("denies a Muse shell reference to .env", () => {
+  check(
+    "denies a Muse shell reference to .env",
+    EXIT_DENY,
+    ["agent-policy"],
+    payload("bash", '{"command":"cat .env"}')
+  );
+});
+
+await test("the wrong-args and empty-payload refusals write their reason and do not read standard input", async () => {
+  const seen = recorder();
+  /** @type {number[]} */
+  const reads = [];
+  const readStdin = () => {
+    reads.push(1);
+    return "";
+  };
+  assert.equal(await runMusePolicyHook({ args: ["bogus"], io: seen.io, readStdin, root: repo }), EXIT_DENY);
+  assert.equal(reads.length, 0, "wrong args read standard input");
+  assert.equal(await runMusePolicyHook({ args: ["agent-policy"], io: seen.io, readStdin, root: repo }), EXIT_DENY);
+  assert.deepEqual(seen.errors, [INVALID, EMPTY]);
+});
+
+await test("an endpoint that cannot run refuses the tool with its own message", async () => {
+  const seen = recorder();
+  const status = await runMusePolicyHook({
+    args: ["agent-policy"],
+    io: seen.io,
+    readStdin: () => "{}\n",
+    root: repo,
+    run: endpointUnstarted,
+  });
+  assert.equal(status, EXIT_DENY);
+  assert.deepEqual(seen.errors, [FAILED]);
+});
+
+await test("an endpoint's denial is its output on stderr with exit 2, and its own stderr is passed through", async () => {
+  const seen = recorder();
+  const status = await runMusePolicyHook({
+    args: ["agent-policy"],
+    io: seen.io,
+    readStdin: () => "{}",
+    root: repo,
+    run: endpointDenied,
+  });
+  assert.equal(status, EXIT_DENY);
+  assert.deepEqual(seen.errors, ["endpoint note\n", '{"deny":true}\n']);
+});
+
+await test("an endpoint's silent allow exits 0 without output, and its standard error is still passed through", async () => {
+  const seen = recorder();
+  const status = await runMusePolicyHook({
+    args: ["agent-policy"],
+    io: seen.io,
+    readStdin: () => "{}",
+    root: repo,
+    run: endpointSilent,
+  });
+  assert.equal(status, EXIT_ALLOW);
+  assert.deepEqual(seen.errors, ["note\n"]);
+  assert.deepEqual(seen.outputs, []);
+});
+
+await test("with no streams given, the refusal goes to this process's standard error and the hook refuses", async () => {
+  assert.equal(await runMusePolicyHook({ args: ["bogus"], readStdin: () => "", root: repo }), EXIT_DENY);
+});

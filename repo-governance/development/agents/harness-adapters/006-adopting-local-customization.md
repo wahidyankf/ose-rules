@@ -40,7 +40,7 @@ Wire one gate entry for both surfaces:
 | ------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `repo-config.local.example.yml`                                     | its tiers, agents, and profiles; models stay fake           |
 | `agent-context.local.example.yml`                                   | entry names and notes; every value stays fake               |
-| `scripts/generate-local-adapters.sh` and `.test.sh`                 | its generator, resource boundary, and manual command        |
+| `scripts/generate-local-adapters.mjs` and `.test.mjs`               | its generator, resource boundary, and manual command        |
 | `scripts/check-tracked-paths.mjs` and `.test.sh`                    | its guard command, template name, and refused paths         |
 | `.husky/post-merge`, `.husky/post-checkout`, the `prepare` script   | its Git hook manager and install step                       |
 | each harness's session-start entry or plugin                        | only the harnesses the target supports                      |

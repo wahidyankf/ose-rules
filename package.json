@@ -10,7 +10,7 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "prepare": "husky && bash scripts/generate-local-adapters.sh",
+    "prepare": "husky && bash scripts/run-node.sh scripts/generate-local-adapters.mjs",
     "format": "oxfmt --write .",
     "lint": "./hippo run --class ephemeral --resource-tier light --disk-path . -- oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
     "typecheck": "tsc -p tsconfig.json",

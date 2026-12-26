@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "bash \"$(git rev-parse --show-toplevel)/.muse/hooks/run-policy-hook.sh\" agent-policy",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/muse-policy-hook.mjs\" agent-policy",
             "timeout": 30,
             "type": "command"
           }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.sh\"",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.mjs\"",
             "timeout": 120
           }
         ]

@@ -1149,12 +1149,12 @@ gates:
         args:
           - literal: -c
           - literal:
-              "./rhino harness adapters validate && node --test scripts/check-tracked-paths.test.mjs && bash
-              scripts/generate-local-adapters.test.sh && bash scripts/task-state-due.test.sh && bash
-              scripts/pi-agent-policy.test.sh && bash scripts/opencode-agent-policy.test.sh && bash
-              .commandcode/hooks/agent-policy-selector.test.sh && bash .commandcode/hooks/git-fixture-isolation.test.sh
+              "./rhino harness adapters validate && node --test scripts/check-tracked-paths.test.mjs && node --test
+              scripts/generate-local-adapters.test.mjs && node --test scripts/task-state-due.test.mjs && bash
+              scripts/pi-agent-policy.test.sh && bash scripts/opencode-agent-policy.test.sh && node --test
+              scripts/command-code-selector.test.mjs && node --test scripts/command-code-git-fixture-isolation.test.mjs
               && bash scripts/agent-hippo-guard.test.sh && bash scripts/agent-policy-router.test.sh && node --test
-              scripts/agent-secret-guard.test.mjs && exec bash .muse/hooks/run-policy-hook.test.sh"
+              scripts/agent-secret-guard.test.mjs && exec node --test scripts/muse-policy-hook.test.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."

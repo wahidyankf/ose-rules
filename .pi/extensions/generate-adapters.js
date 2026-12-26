@@ -6,7 +6,8 @@ import { promisify } from "node:util";
 
 /** Milliseconds the generator may run before a session start stops waiting for it. */
 const GENERATOR_TIMEOUT_MS = 120_000;
-const script = fileURLToPath(new URL("../../scripts/generate-local-adapters.sh", import.meta.url));
+const wrapper = fileURLToPath(new URL("../../scripts/run-node.sh", import.meta.url));
+const entry = fileURLToPath(new URL("../../scripts/generate-local-adapters.mjs", import.meta.url));
 const execFileAsync = promisify(execFile);
 
 /**
@@ -29,7 +30,7 @@ export default function generateAdapters(pi) {
     /** @type {string} */
     let warning;
     try {
-      const { stderr } = await execFileAsync("bash", [script], { timeout: GENERATOR_TIMEOUT_MS });
+      const { stderr } = await execFileAsync("bash", [wrapper, entry], { timeout: GENERATOR_TIMEOUT_MS });
       warning = stderr.trim();
     } catch (error) {
       warning = failedStderr(error).trim();

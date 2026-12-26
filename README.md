@@ -63,7 +63,7 @@ each person may bind their own models. Run once after cloning:
 ./rhino harness adapters generate
 ```
 
-After that, [`scripts/generate-local-adapters.sh`](scripts/generate-local-adapters.sh) regenerates them on its own:
+After that, [`scripts/generate-local-adapters.mjs`](scripts/generate-local-adapters.mjs) regenerates them on its own:
 after a merge, after a branch change, during `pnpm install`, and at session start in Claude Code, Codex, Command Code,
 Muse, OpenCode, and Pi. It never fails its caller. It does nothing in CI, waits at most 60 seconds plus 15 seconds to
 stop, and otherwise prints one warning with the command to run by hand.

@@ -733,7 +733,9 @@ export function hasLocalBinding(root, harness, nativeTool) {
         parseJson(text);
       }
       return (
-        /agent-policy-(?:router|hook)|run-policy-hook\.sh[^\n]*agent-policy/u.test(text) ||
+        /agent-policy-(?:router|hook)|run-policy-hook\.sh[^\n]*agent-policy|(?:command-code|muse)-policy-hook\.mjs[^\n]*agent-policy/u.test(
+          text
+        ) ||
         (harness === "opencode" && /agent-policy-client\.ts/u.test(text))
       );
     } catch {

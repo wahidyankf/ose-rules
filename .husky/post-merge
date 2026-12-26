@@ -1,5 +1,5 @@
-# Agent adapters are generated on each machine, so refresh them after a merge. A revision may predate the script. The
+# Agent adapters are generated on each machine, so refresh them after a merge. A revision may predate the generator. The
 # hook never fails the merge.
-if [ -f scripts/generate-local-adapters.sh ]; then
-	bash scripts/generate-local-adapters.sh
+if [ -f scripts/generate-local-adapters.mjs ]; then
+	bash scripts/run-node.sh scripts/generate-local-adapters.mjs || true
 fi
