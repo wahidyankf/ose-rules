@@ -18,15 +18,15 @@ state for hours, and finished and superseded entries pile up beside open ones. S
 
 ## When a Folder Is Due
 
-The check looks at active state folders: those under `local-tmp/` with a state file changed in the last 24 hours. One is
-due when either trigger holds:
+The check looks at active state folders: those under `local-tmp/` that hold `HANDOFF.md` or a progress file and have a
+state file changed in the last 24 hours. One is due when either trigger holds:
 
 - `size`: a state file exceeds `limit` lines;
 - `growth`: its state files hold at least `growth` lines (default 200) more than right after its last compaction, or
   than zero when it was never compacted.
 
-A run records that baseline at step 8: `archive/<stamp>--lines-after` holds one number, the total lines of the state
-files after the swap. A run started by either trigger is not `not-due`.
+Step 8 of every run records that baseline in `archive/<stamp>--lines-after`: one number, the total lines of the state
+files once the log entry is appended. A run started by either trigger is not `not-due`.
 
 ## Who Checks
 

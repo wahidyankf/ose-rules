@@ -68,8 +68,9 @@ No agent is dispatched; the writer session runs every step.
    directory and return to step 1 once. Otherwise rename each staged file over its original, or into place when it has
    none, remove a progress file the split replaced once its archive copy is verified, and remove the staging directory.
 8. **Log** (sequential): write `archive/<stamp>--log-entry.md` holding the `C-` entry: the trigger, archive names, line
-   counts before and after, ledger counts, and verification result. Append its text to PROGRESS.md, retrying once. If
-   the entry cannot be written or the retry fails, end as `log-pending`.
+   counts before and after, ledger counts, and verification result. Append its text to PROGRESS.md, retrying once, then
+   write the [baseline](task-state-compaction-execution/003-automatic-trigger.md#when-a-folder-is-due). If writing or
+   the retry fails, end as `log-pending`.
 9. **Hand over** (conditional, handoff only): name the successor as writer in HANDOFF.md and confirm its resume order.
 
 ## Exit
@@ -97,7 +98,7 @@ Status (`enum`) is the bracketed name.
 ## Example Usage
 
 ```text
-Run task-state-compaction-execution on local-tmp/<task-slug>/, because TODO.md passed 1,000 lines.
+Run task-state-compaction-execution on local-tmp/<task-slug>/.
 ```
 
 ## Related Workflows

@@ -321,8 +321,46 @@ unset TASK_STATE_THROTTLE_SECONDS
 content=$(cat "${work}/victim-file")
 [[ ${content} == keep ]] || fail 'a planted marker file was written through'
 
-# Case: a failure inside the check leaves no report, names itself once on stderr, and still exits 0. A stub awk that
-# always fails makes the line count fail.
+# Case: one unreadable state file suppresses only its own folder. The stub awk fails for the file under bb and passes
+# every other read to the real awk.
+fresh
+put aa HANDOFF.md 3
+put aa TODO.md 1001
+record aa 20260101T0000Z 1004
+put bb HANDOFF.md 3
+put bb TODO.md 1001
+record bb 20260101T0000Z 1004
+mkdir -p -- "${work}/stub"
+real_awk=$(command -v awk)
+printf '#!/usr/bin/env bash\ncase "$*" in *"/bb/"*) exit 1 ;; esac\nexec "%s" "$@"\n' "${real_awk}" >"${work}/stub/awk"
+chmod 755 "${work}/stub/awk"
+status=0
+(cd -- "${work}" && PATH="${work}/stub:${PATH}" bash "${checkout}/scripts/task-state-due.sh") >"${work}/out" 2>"${work}/err" || status=$?
+[[ ${status} == 0 ]] || fail "an unreadable file: exit ${status}, want 0"
+lines=$(wc -l <"${work}/out")
+[[ ${lines} -eq 1 ]] || fail 'an unreadable file: want the other folder reported, one line'
+grep -Fq -- 'local-tmp/aa:' "${work}/out" || fail 'an unreadable file: the readable folder is not reported'
+grep -Fq -- 'could not read a state file in local-tmp/bb' "${work}/err" || fail 'an unreadable file: no note names the folder'
+rm -rf -- "${work}/stub"
+
+# Case: a folder whose name holds a control character is skipped with a note, so the JSON stays valid and the other
+# folder is still reported.
+fresh
+ctrl="ctl$(printf '\001')name"
+put "${ctrl}" HANDOFF.md 3
+put "${ctrl}" TODO.md 1001
+record "${ctrl}" 20260101T0000Z 1004
+put okctl HANDOFF.md 3
+put okctl TODO.md 1001
+record okctl 20260101T0000Z 1004
+run_due --event PostToolUse
+[[ ${status} == 0 ]] || fail 'a control character in a folder name: exit is not 0'
+jq -e --arg s 'local-tmp/okctl:' '.hookSpecificOutput.additionalContext | contains($s)' "${work}/out" >/dev/null 2>&1 ||
+	fail 'a control character in a folder name: the JSON report is not valid or lacks the other folder'
+grep -Fq -- 'has a control character' "${work}/err" || fail 'a control character in a folder name: no note on stderr'
+
+# Case: a failing read leaves no report, names its folder on stderr, and still exits 0. A stub awk that always fails
+# makes every line count fail.
 fresh
 put broken HANDOFF.md 3
 put broken TODO.md 1001
@@ -334,7 +372,7 @@ status=0
 (cd -- "${work}" && PATH="${work}/stub:${PATH}" bash "${checkout}/scripts/task-state-due.sh") >"${work}/out" 2>"${work}/err" || status=$?
 [[ ${status} == 0 ]] || fail "a failing check: exit ${status}, want 0"
 [[ ! -s "${work}/out" ]] || fail 'a failing check printed a report'
-grep -Fq -- 'task-state-due: the check failed' "${work}/err" || fail 'a failing check named no failure on stderr'
+grep -Fq -- 'could not read a state file in local-tmp/broken' "${work}/err" || fail 'a failing read named no folder on stderr'
 rm -rf -- "${work}/stub"
 
 # Wiring: each harness binding runs the check on the events it supports, and the Claude PreToolUse guard is unchanged.

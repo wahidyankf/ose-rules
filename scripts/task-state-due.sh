@@ -84,7 +84,7 @@ folder_reasons() {
 		if [[ ! -f ${path} || -L ${path} ]]; then
 			continue
 		fi
-		count=$(awk 'END { print NR }' <"${path}") || {
+		count=$(awk 'END { print NR }' "${path}") || {
 			reasons_failed=yes
 			return 0
 		}
@@ -189,9 +189,17 @@ main() {
 		if [[ ! -d ${folder} || -L ${folder} ]]; then
 			continue
 		fi
+		slug=${folder##*/}
+		# A control character would break the JSON report, so such a folder is skipped with a note, not reported.
+		if [[ ${slug} == *[[:cntrl:]]* ]]; then
+			printf 'task-state-due: skipped a folder whose name has a control character; no report for it\n' >&2
+			continue
+		fi
 		folder_reasons "${folder}"
+		# An unreadable state file costs only its own folder; the others are still checked.
 		if [[ ${reasons_failed} == yes ]]; then
-			return 1
+			printf 'task-state-due: could not read a state file in local-tmp/%s; that folder is skipped\n' "${slug}" >&2
+			continue
 		fi
 		reasons=${reasons_text%$'\n'}
 		if [[ -z ${reasons} ]]; then
@@ -203,7 +211,6 @@ main() {
 				continue
 			fi
 		fi
-		slug=${folder##*/}
 		joined=""
 		while IFS= read -r line; do
 			joined="${joined:+${joined}; }${line}"

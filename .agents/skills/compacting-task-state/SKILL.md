@@ -52,7 +52,7 @@ nothing was lost. The workflow holds the full sequence.
 
 - The due check reports a folder this session writes: compact it before the next unit of work, per
   [Automatic Trigger](../../../repo-governance/workflows/maintenance/task-state-compaction-execution/003-automatic-trigger.md).
-  The run then also writes `archive/<stamp>--lines-after`.
+  Every run ends by writing `archive/<stamp>--lines-after`, the state files' total lines.
 - A state file passes 1,000 lines.
 - A handoff to another session is about to start.
 - The owner asks for compaction.
