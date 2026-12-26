@@ -17,10 +17,10 @@
 set -euo pipefail
 export LC_ALL=C
 
-# whole_number VALUE DEFAULT: prints VALUE when it is a whole number, otherwise DEFAULT.
+# whole_number VALUE DEFAULT: prints VALUE read as decimal when it is a whole number of up to 15 digits, otherwise DEFAULT.
 whole_number() {
-	if [[ $1 =~ ^[0-9]+$ ]]; then
-		printf '%s\n' "$1"
+	if [[ $1 =~ ^[0-9]{1,15}$ ]]; then
+		printf '%s\n' "$((10#$1))"
 	else
 		printf '%s\n' "$2"
 	fi
@@ -109,8 +109,8 @@ folder_reasons() {
 	if [[ -n ${newest} ]]; then
 		read -r value <"${newest}" || true
 		value=${value//[[:space:]]/}
-		if [[ ${value} =~ ^[0-9]+$ ]]; then
-			baseline=${value}
+		if [[ ${value} =~ ^[0-9]{1,15}$ ]]; then
+			baseline=$((10#${value}))
 			have_record=yes
 		fi
 	fi
@@ -193,6 +193,11 @@ main() {
 		# A control character would break the JSON report, so such a folder is skipped with a note, not reported.
 		if [[ ${slug} == *[[:cntrl:]]* ]]; then
 			printf 'task-state-due: skipped a folder whose name has a control character; no report for it\n' >&2
+			continue
+		fi
+		# A name that is not valid UTF-8 would corrupt the JSON report, so it is skipped the same way.
+		if ! printf '%s' "${slug}" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+			printf 'task-state-due: skipped a folder whose name is not valid UTF-8; no report for it\n' >&2
 			continue
 		fi
 		folder_reasons "${folder}"

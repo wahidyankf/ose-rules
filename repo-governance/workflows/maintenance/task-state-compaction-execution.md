@@ -4,8 +4,8 @@ description: >-
   Compacts the state folder of one long-running task under local-tmp into five current files. It archives each original
   verbatim and verifies that no open, authorising, or secret-bearing record was dropped.
 when_to_use: >-
-  Use when a state file passes 1,000 lines, before a handoff, when the owner asks for compaction, or when a resumed
-  session finds a compacted folder.
+  Use when the due check reports a folder, a state file passes 1,000 lines, a handoff nears, the owner asks for
+  compaction, or a resumed session finds a compacted folder.
 ---
 
 # Task State Compaction
@@ -22,8 +22,9 @@ Inputs:
 - `folder` (`directory`, required): the task's state folder, `local-tmp/<slug>/`. No default.
 - `limit` (`number`, optional, default `1000`): the line count a state file must exceed to trigger, and the ceiling for
   each staged file, unless step 6 allows otherwise. An adopter may set another limit.
-- `trigger` (`enum`: `size`, `growth`, `handoff`, `request`; optional): the trigger that holds. `size` and `growth` hold
-  only when step 2 measures them. When omitted, step 2 finds it.
+- `growth` (`number`, optional, default `200`): the new state lines that make a folder due.
+- `trigger` (`enum`: `size`, `growth`, `handoff`, `request`; optional): the trigger that holds. When omitted, step 2
+  finds it.
 - `scanner` (`command`, optional, default
   `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`): the secret scanner and its exit
   mapping. An adopter with another scanner names it here, keeping the same mapping.
@@ -104,8 +105,7 @@ Run task-state-compaction-execution on local-tmp/<task-slug>/.
 ## Related Workflows
 
 - [Dev Artifact Clean-Up](dev-artifact-clean-up.md) removes the folder when the task ends.
-- [Plan Handover and Takeover](../plan/plan-handover-and-takeover.md) hands over a plan; this workflow compacts the
-  scratch state of any task.
+- [Plan Handover and Takeover](../plan/plan-handover-and-takeover.md) hands over a plan, not scratch state.
 
 ## Modules
 

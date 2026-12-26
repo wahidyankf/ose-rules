@@ -375,6 +375,62 @@ status=0
 grep -Fq -- 'could not read a state file in local-tmp/broken' "${work}/err" || fail 'a failing read named no folder on stderr'
 rm -rf -- "${work}/stub"
 
+# Case: a lines-after record with a leading zero is read as decimal, not as octal.
+fresh
+put lz HANDOFF.md 100
+put lz TODO.md 1000
+record lz 20260301T0000Z 0900
+expect_due 'a record with a leading zero' lz '1100 state lines exceed the 900 recorded at the last compaction by 200 (limit 200)'
+
+# Case: an environment limit with a leading zero is read as decimal.
+fresh
+put lzl HANDOFF.md 3
+put lzl TODO.md 6
+record lzl 20260101T0000Z 9
+export TASK_STATE_LINE_LIMIT=0005
+expect_due 'a limit with a leading zero' lzl 'state file over 5 lines: TODO.md (6 lines)'
+unset TASK_STATE_LINE_LIMIT
+
+# Case: a throttle marker with a leading zero is read as decimal, so a report inside the window stays quiet.
+fresh
+put lzt HANDOFF.md 3
+put lzt TODO.md 1001
+record lzt 20260101T0000Z 1004
+expect_due 'the first throttled report before a marker is rewritten' lzt 'TODO.md (1001 lines)' --throttled
+now=$(date +%s)
+for marker in "${TMPDIR}/task-state-due-${uid}"/*; do
+	printf '0%s\n' "${now}" >"${marker}"
+done
+expect_silent 'a marker with a leading zero inside the window' --throttled
+
+# Case: a folder name that is not valid UTF-8 is skipped with a note, so the report stays valid and the other folder
+# is reported.
+fresh
+bad=$(printf 'bad\377name')
+put "${bad}" HANDOFF.md 3
+put "${bad}" TODO.md 1001
+record "${bad}" 20260101T0000Z 1004
+put okutf HANDOFF.md 3
+put okutf TODO.md 1001
+record okutf 20260101T0000Z 1004
+run_due --event PostToolUse
+[[ ${status} == 0 ]] || fail 'an invalid UTF-8 name: exit is not 0'
+high=$(printf '\377')
+if LC_ALL=C grep -q -- "${high}" "${work}/out"; then
+	fail 'an invalid UTF-8 name reached the report'
+fi
+jq -e --arg s 'local-tmp/okutf:' '.hookSpecificOutput.additionalContext | contains($s)' "${work}/out" >/dev/null 2>&1 ||
+	fail 'an invalid UTF-8 name: the other folder is not in a valid report'
+grep -Fq -- 'is not valid UTF-8' "${work}/err" || fail 'an invalid UTF-8 name: no note on stderr'
+
+# Case: a folder name in valid UTF-8 is still reported.
+fresh
+cafe=$(printf 'caf\303\251')
+put "${cafe}" HANDOFF.md 3
+put "${cafe}" TODO.md 1001
+record "${cafe}" 20260101T0000Z 1004
+expect_due 'a valid UTF-8 name' "${cafe}" 'TODO.md (1001 lines)'
+
 # Wiring: each harness binding runs the check on the events it supports, and the Claude PreToolUse guard is unchanged.
 check_wiring() {
 	local settings=$1 event=$2 suffix=$3
