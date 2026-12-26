@@ -4,8 +4,8 @@ description: >-
   Compacts the state folder of one long-running task under local-tmp into five current files. It archives each original
   verbatim and verifies that no open, authorising, or secret-bearing record was dropped.
 when_to_use: >-
-  Use when a state file passes 1,000 lines, before a handoff, when the owner asks for compaction, or when a resumed
-  session finds a compacted folder.
+  Use when the due check reports a folder, a state file passes 1,000 lines, a handoff nears, the owner asks for
+  compaction, or a resumed session finds a compacted folder.
 ---
 
 # Task State Compaction
@@ -13,16 +13,18 @@ when_to_use: >-
 ## Entry
 
 This workflow rewrites one task's state folder, `local-tmp/<slug>/`, so a resumed session reads less and loses nothing.
-It starts when one trigger holds: a state file exceeds `limit` lines, a handoff is about to start, or the owner asks for
-compaction.
+It starts, unasked, when one trigger holds: a state file exceeds `limit` lines, the state has
+[grown enough](task-state-compaction-execution/003-automatic-trigger.md), a handoff is about to start, or the owner
+asks.
 
 Inputs:
 
 - `folder` (`directory`, required): the task's state folder, `local-tmp/<slug>/`. No default.
 - `limit` (`number`, optional, default `1000`): the line count a state file must exceed to trigger, and the ceiling for
   each staged file, unless step 6 allows otherwise. An adopter may set another limit.
-- `trigger` (`enum`: `size`, `handoff`, `request`; optional): the trigger that holds. `size` holds only when step 2
-  counts a file above `limit`. When omitted, step 2 finds it.
+- `growth` (`number`, optional, default `200`): the new state lines that make a folder due.
+- `trigger` (`enum`: `size`, `growth`, `handoff`, `request`; optional): the trigger that holds. When omitted, step 2
+  finds it.
 - `scanner` (`command`, optional, default
   `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`): the secret scanner and its exit
   mapping. An adopter with another scanner names it here, keeping the same mapping.
@@ -50,9 +52,9 @@ No agent is dispatched; the writer session runs every step.
    repository root, with its NUL-delimited list in a temporary file outside the folder that the run removes on every
    exit. Apply that module's exit rules. The writer also reads each scanned file, and secret-shaped text it recognises
    is a credential hit. Nothing is copied unless every check passes. Otherwise record each file's SHA-256 for step 7.
-2. **Measure** (sequential): count the lines of each state file, and of the progress file when one exists. A `size`
-   trigger holds only when a count exceeds `limit`. With no trigger holding, no handoff, and no request, stop with the
-   outcome `not-due`.
+2. **Measure** (sequential): count the lines of each state file, and of the progress file when one exists. `size` and
+   `growth` hold only by these counts. With no trigger holding, no handoff, and no request, stop with the outcome
+   `not-due`.
 3. **Archive** (sequential): copy each original to `archive/<stamp>--<name>`. Compare each copy byte for byte with its
    source. Never overwrite an archive file.
 4. **Ledger** (sequential): from the archive copies, write `archive/<stamp>--ledger.tsv` with one row per record: ID,
@@ -67,8 +69,9 @@ No agent is dispatched; the writer session runs every step.
    directory and return to step 1 once. Otherwise rename each staged file over its original, or into place when it has
    none, remove a progress file the split replaced once its archive copy is verified, and remove the staging directory.
 8. **Log** (sequential): write `archive/<stamp>--log-entry.md` holding the `C-` entry: the trigger, archive names, line
-   counts before and after, ledger counts, and verification result. Append its text to PROGRESS.md, retrying once. If
-   the entry cannot be written or the retry fails, end as `log-pending`.
+   counts before and after, ledger counts, and verification result. Append its text to PROGRESS.md, retrying once, then
+   write the [baseline](task-state-compaction-execution/003-automatic-trigger.md#when-a-folder-is-due). If writing or
+   the retry fails, end as `log-pending`.
 9. **Hand over** (conditional, handoff only): name the successor as writer in HANDOFF.md and confirm its resume order.
 
 ## Exit
@@ -96,16 +99,16 @@ Status (`enum`) is the bracketed name.
 ## Example Usage
 
 ```text
-Run task-state-compaction-execution on local-tmp/<task-slug>/, because TODO.md passed 1,000 lines.
+Run task-state-compaction-execution on local-tmp/<task-slug>/.
 ```
 
 ## Related Workflows
 
 - [Dev Artifact Clean-Up](dev-artifact-clean-up.md) removes the folder when the task ends.
-- [Plan Handover and Takeover](../plan/plan-handover-and-takeover.md) hands over a plan; this workflow compacts the
-  scratch state of any task.
+- [Plan Handover and Takeover](../plan/plan-handover-and-takeover.md) hands over a plan, not scratch state.
 
 ## Modules
 
 1. [Decisions, Resume, and Writes](task-state-compaction-execution/001-decisions-resume-and-writes.md)
 2. [Layout, Keep Rules, and Plan Boundary](task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md)
+3. [Automatic Trigger](task-state-compaction-execution/003-automatic-trigger.md)

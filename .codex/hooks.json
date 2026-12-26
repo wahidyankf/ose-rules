@@ -7,6 +7,33 @@
             "type": "command",
             "command": "bash \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.sh\"",
             "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/task-state-due.sh\" --event SessionStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/task-state-due.sh\" --event UserPromptSubmit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/task-state-due.sh\" --throttled --event PostToolUse",
+            "timeout": 10
           }
         ]
       }

@@ -203,6 +203,8 @@ bound="${work}/bound"
 mkdir -p "${bound}/scripts" "${bound}/.husky" "${bound}/.claude" "${bound}/.codex" "${bound}/.commandcode" "${bound}/.muse" \
 	"${bound}/.pi/extensions" "${bound}/.opencode/plugins"
 git init -q "${bound}"
+# The task-state check is bound too. Its real copy runs here and reports nothing, because the fixture has no local-tmp.
+cp "${repo}/scripts/task-state-due.sh" "${bound}/scripts/"
 # The recorder expands STUB_LOG when it runs, not here.
 cat >"${bound}/scripts/generate-local-adapters.sh" <<'STUB'
 #!/usr/bin/env bash

@@ -65,7 +65,7 @@
     {
       "id": "skill/compacting-task-state",
       "path": ".agents/skills/compacting-task-state/SKILL.md",
-      "digest": "5d36b06b990a320ad264f5552f8e4e6a3916f1d27941ae43470e8a7c056035de"
+      "digest": "e53f18c6e38adc94f8a6b45de41383ddcefece27cdb8bfa487124730ee7ccc18"
     },
     {
       "id": "skill/converting-pdf-to-markdown",

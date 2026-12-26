@@ -4,8 +4,8 @@ description: >-
   Compacts the state folder of a long-running task under local-tmp into five current files, archiving each original
   verbatim first.
 when_to_use: >-
-  Use when a task's state file passes 1,000 lines, before a handoff, when the owner asks for compaction, or when
-  resuming from a compacted folder.
+  Use when the due check reports a task's state folder, when a state file passes 1,000 lines, before a handoff, when the
+  owner asks for compaction, or when resuming from a compacted folder.
 ---
 
 # Compacting Task State
@@ -50,6 +50,9 @@ nothing was lost. The workflow holds the full sequence.
 
 ## When to Compact
 
+- The due check reports a folder this session writes: compact it before the next unit of work, per
+  [Automatic Trigger](../../../repo-governance/workflows/maintenance/task-state-compaction-execution/003-automatic-trigger.md).
+  Every run ends by writing `archive/<stamp>--lines-after`, the state files' total lines.
 - A state file passes 1,000 lines.
 - A handoff to another session is about to start.
 - The owner asks for compaction.
