@@ -920,7 +920,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
         environment:
           PUBLIC_SAFETY_BASE: { input: range.base }
           PUBLIC_SAFETY_HEAD: { input: range.head }
@@ -952,7 +953,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
       run-on:
         pull-request:
           reason: "C11: the tree scan runs at pull-request; pre-push screens the pushed range alone."
@@ -963,7 +965,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
         environment:
           PUBLIC_SAFETY_MESSAGE: { input: message.text }
       run-on:
@@ -976,7 +979,18 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/tests/run.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: --test }
+          - { literal: scripts/outbound-preflight.test.mjs }
+          - { literal: scripts/outbound-preflight-faults.test.mjs }
+          - { literal: scripts/outbound-preflight-cache.test.mjs }
+          - { literal: scripts/check-public-safety.test.mjs }
+          - { literal: scripts/lib/public-safety/refusals-scanner-history.test.mjs }
+          - { literal: scripts/lib/public-safety/refusals-terms-inputs.test.mjs }
+          - { literal: scripts/lib/public-safety/seams.test.mjs }
+          - { literal: scripts/lib/public-safety/terms.test.mjs }
+          - { literal: scripts/lib/public-safety/text.test.mjs }
+          - { literal: scripts/lib/public-safety-test-harness.test.mjs }
       run-on:
         pull-request:
           reason: "The scanner regression suite needs the pull-request checkout; local hooks must remain bounded."

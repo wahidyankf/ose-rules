@@ -147,6 +147,7 @@ await test("a matched-input list or a line-number list that ends early refuses b
   const terms = twoTermSet(dir);
   const notes = path.join(dir, "term.md");
   writeFileSync(notes, "notes about zz-seam-term-one\n");
+  assert.equal(statusOf(await leaf(dir, ["--surface", "baseline", "--terms", terms, "--file", notes])), EXIT_BLOCKED);
   const matched = await leaf(dir, ["--surface", "baseline", "--terms", terms, "--file", notes], {
     readers: { matchedInputs: none },
   });

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { ENTRIES, isolatedEnv, tempDir, CHILD_TIMEOUT_OPTION } from "./lib/public-safety-test-harness.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
-const LEAF = path.join(root, "scripts", "outbound-preflight.mjs");
 const EXIT_CLEAN = 0;
 const EXIT_BLOCKED = 1;
 const EXIT_SCAN_ERROR = 2;
@@ -21,21 +19,6 @@ const dotted = (...parts) => parts.join(".");
 const CREDENTIAL_FRAGMENT_START = 3;
 const NUL = "\0";
 const SURFACES = new Set(["baseline", "diff", "commit", "ref", "pull-request", "release", "logs"]);
-const LOCAL_GIT_VARIABLES = new Set(
-  execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
-    .split("\n")
-    .filter((name) => name !== "")
-);
-
-/**
- * The environment of a test child: the repository-local Git variables are removed, and no global Git config is read.
- * @param {Record<string, string>} [extra]
- * @returns {NodeJS.ProcessEnv}
- */
-function isolatedEnv(extra = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LOCAL_GIT_VARIABLES.has(name)));
-  return { ...env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_SYSTEM: os.devNull, ...extra };
-}
 
 /**
  * Runs the leaf and returns its status and both streams, merged as the shell's 2>&1 merged them.
@@ -44,23 +27,13 @@ function isolatedEnv(extra = {}) {
  * @returns {{ status: number | null, text: string }}
  */
 function leaf(args, options = {}) {
-  const run = spawnSync(process.execPath, [LEAF, ...args], {
+  const run = spawnSync(process.execPath, [ENTRIES.leaf, ...args], {
     cwd: options.cwd,
     encoding: "utf8",
+    ...CHILD_TIMEOUT_OPTION,
     env: isolatedEnv(options.env),
   });
   return { status: run.status, text: run.stdout + run.stderr };
-}
-
-/**
- * A fresh directory for one test, removed when the test ends.
- * @param {import("node:test").TestContext} t
- * @returns {string}
- */
-function tempDir(t) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "outbound-preflight-test-"));
-  t.after(() => rmSync(dir, { force: true, recursive: true }));
-  return dir;
 }
 
 /**
@@ -208,6 +181,7 @@ await test("a blocked run names its findings without the inert credential, the t
   for (const needle of [
     credential,
     credential.slice(CREDENTIAL_FRAGMENT_START),
+    credential.slice(credential.indexOf("_") + 1),
     term,
     '"Raw"',
     '"RawV2"',
@@ -290,6 +264,7 @@ await test("CIDR network prefixes pass, and every host form with an address is b
     const run = leaf(["--surface", "logs", "--file", probe]);
     assert.equal(run.status, EXIT_BLOCKED, value);
     assert.match(run.text, /internal-address/u);
+    assert.ok(!run.text.includes(value), value);
   }
   const ranges = path.join(dir, "ranges.txt");
   writeFileSync(
@@ -317,6 +292,7 @@ await test("a hostname with a trailing identifier continuation is not a hostname
     const run = leaf(["--surface", "logs", "--file", probe]);
     assert.equal(run.status, EXIT_BLOCKED, value);
     assert.match(run.text, /internal-hostname/u);
+    assert.ok(!run.text.includes(`box${OCTET}`), value);
   }
   const identifiers = path.join(dir, "identifiers.txt");
   writeFileSync(
@@ -343,7 +319,7 @@ await test("a NUL-delimited file list screens every entry and names it exactly a
   writeFileSync(list, `docs/clean.md${NUL}docs/odd dir/a:b notes.md${NUL}`);
   const run = leaf(["--surface", "baseline", "--terms", terms, "--file-list", list], { cwd: dir });
   assert.equal(run.status, EXIT_BLOCKED);
-  assert.match(run.text, /docs\/odd dir\/a:b notes\.md:2/u);
+  assert.match(run.text, / docs\/odd dir\/a:b notes\.md:2/u);
   assert.ok(!run.text.includes(" docs/clean.md:"));
   assert.ok(!run.text.includes(term));
   const clean = path.join(dir, "clean.list");

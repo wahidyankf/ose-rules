@@ -13,9 +13,10 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { ENTRIES, isolatedEnv, CHILD_TIMEOUT_OPTION, standInText } from "./lib/public-safety-test-harness.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const LEAF = path.join(root, "scripts", "outbound-preflight.mjs");
+
 const SCANNER_SOURCE = path.join(root, "scripts", "lib", "public-safety", "scanner.mjs");
 const TRUFFLEHOG_VERSION = "3.97.1";
 const EXIT_CLEAN = 0;
@@ -27,21 +28,6 @@ const ZERO_DIGEST = "0".repeat(SHA256_HEX_LENGTH);
 const MODE_EXECUTABLE = 0o755;
 const STAGE_PREFIX = ".stage.";
 const TERM_LINE = "maintainer-path\tliteral\tzz-synthetic-private-cache\n";
-const LOCAL_GIT_VARIABLES = new Set(
-  execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
-    .split("\n")
-    .filter((name) => name !== "")
-);
-
-/**
- * The environment of a test child with the repository-local Git variables removed.
- * @param {Record<string, string>} [extra]
- * @returns {NodeJS.ProcessEnv}
- */
-function isolatedEnv(extra = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LOCAL_GIT_VARIABLES.has(name)));
-  return { ...env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_SYSTEM: os.devNull, ...extra };
-}
 
 /**
  * The platform name the pinned scanner is cached under on this host.
@@ -68,7 +54,7 @@ function approvedDigest() {
  * @param {string[]} lines
  */
 function writeScript(file, lines) {
-  writeFileSync(file, `${lines.join("\n")}\n`);
+  writeFileSync(file, standInText(lines));
   chmodSync(file, MODE_EXECUTABLE);
 }
 
@@ -228,7 +214,7 @@ function scenario(t, name) {
   writeScript(path.join(bin, "tar"), tarLines());
   writeScript(path.join(bin, "shasum"), shasumLines());
   writeScript(path.join(bin, "mv"), mvLines());
-  execFileSync("cp", [path.join(bin, "shasum"), path.join(bin, "sha256sum")]);
+  execFileSync("cp", [path.join(bin, "shasum"), path.join(bin, "sha256sum")], { ...CHILD_TIMEOUT_OPTION });
   const env = isolatedEnv({
     CASE_TMP: base,
     FAKE_DIGEST_FAIL: "0",
@@ -236,7 +222,7 @@ function scenario(t, name) {
     FAKE_ORIG_PATH: process.env.PATH ?? "",
     FAKE_SCENARIO: scenarioDir,
     FAKE_WANT: approvedDigest(),
-    LEAF,
+    LEAF: ENTRIES.leaf,
     NODE: process.execPath,
     PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`,
     PUBLIC_SAFETY_CACHE: cache,
@@ -263,8 +249,9 @@ function leafArgs(s) {
  * @returns {{ status: number | null, text: string }}
  */
 function runOnce(s, mode, extra = {}) {
-  const run = spawnSync(process.execPath, [LEAF, ...leafArgs(s)], {
+  const run = spawnSync(process.execPath, [ENTRIES.leaf, ...leafArgs(s)], {
     encoding: "utf8",
+    ...CHILD_TIMEOUT_OPTION,
     env: { ...s.env, FAKE_TARBALL_DIGEST: "", FAKE_TAR_MODE: mode, ...extra },
   });
   return { status: run.status, text: run.stdout + run.stderr };
@@ -276,7 +263,7 @@ function runOnce(s, mode, extra = {}) {
  * @returns {{ child: import("node:child_process").ChildProcess, exited: Promise<number | null> }}
  */
 function startHeldRun(s) {
-  const child = spawn(process.execPath, [LEAF, ...leafArgs(s)], {
+  const child = spawn(process.execPath, [ENTRIES.leaf, ...leafArgs(s)], {
     env: { ...s.env, FAKE_TARBALL_DIGEST: "", FAKE_TAR_MODE: "hold" },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -316,7 +303,7 @@ function exposed(dir) {
  * @returns {string}
  */
 function digestOf(file) {
-  return execFileSync("sha256sum", [file], { encoding: "utf8" }).split(" ")[0] ?? "";
+  return execFileSync("sha256sum", [file], { ...CHILD_TIMEOUT_OPTION, encoding: "utf8" }).split(" ")[0] ?? "";
 }
 
 /**
@@ -349,7 +336,7 @@ function assertNoStaging(parent) {
  */
 function placeScanner(s) {
   mkdirSync(s.final, { recursive: true });
-  execFileSync("cp", [s.stub, path.join(s.final, "trufflehog")]);
+  execFileSync("cp", [s.stub, path.join(s.final, "trufflehog")], { ...CHILD_TIMEOUT_OPTION });
   chmodSync(path.join(s.final, "trufflehog"), MODE_EXECUTABLE);
   return digestOf(path.join(s.final, "trufflehog"));
 }

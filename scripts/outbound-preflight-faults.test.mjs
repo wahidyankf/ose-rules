@@ -1,24 +1,18 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import {
-  accessSync,
-  chmodSync,
-  constants,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import {
+  ENTRIES,
+  isolatedEnv,
+  tempDir,
+  realProgram,
+  CHILD_TIMEOUT_OPTION,
+  standInText,
+} from "./lib/public-safety-test-harness.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
-const LEAF = path.join(root, "scripts", "outbound-preflight.mjs");
 const TRUFFLEHOG_VERSION = "3.97.1";
 const EXIT_CLEAN = 0;
 const EXIT_BLOCKED = 1;
@@ -27,64 +21,9 @@ const WAIT_STEP_MS = 50;
 const WAIT_STEPS = 600;
 const MODE_EXECUTABLE = 0o755;
 const SCANNER_STATUS_TERMINATED = 143;
-/**
- * Tells whether a path is an executable file.
- * @param {string} file
- * @returns {boolean}
- */
-function isExecutableFile(file) {
-  try {
-    accessSync(file, constants.X_OK);
-    return statSync(file).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The real program of a name on PATH. A version manager's shim re-resolves the name through PATH, which would find a
- * stand-in first, so shim directories are skipped.
- * @param {string} name
- * @returns {string}
- */
-function realProgram(name) {
-  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-    const candidate = path.join(dir, name);
-    if (!dir.includes("shims") && isExecutableFile(candidate)) {
-      return candidate;
-    }
-  }
-  throw new Error(`${name} is not on PATH`);
-}
 
 const REAL_JQ = realProgram("jq");
 const LEAF_TIMEOUT_MS = 120_000;
-const LOCAL_GIT_VARIABLES = new Set(
-  execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
-    .split("\n")
-    .filter((name) => name !== "")
-);
-
-/**
- * The environment of a test child with the repository-local Git variables removed.
- * @param {Record<string, string>} [extra]
- * @returns {NodeJS.ProcessEnv}
- */
-function isolatedEnv(extra = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LOCAL_GIT_VARIABLES.has(name)));
-  return { ...env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_SYSTEM: os.devNull, ...extra };
-}
-
-/**
- * A fresh directory for one test, removed when the test ends.
- * @param {import("node:test").TestContext} t
- * @returns {string}
- */
-function tempDir(t) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "outbound-preflight-faults-"));
-  t.after(() => rmSync(dir, { force: true, recursive: true }));
-  return dir;
-}
 
 /**
  * The platform name the pinned scanner is cached under on this host.
@@ -102,7 +41,7 @@ function hostPlatform() {
  * @param {string[]} lines
  */
 function writeScript(file, lines) {
-  writeFileSync(file, `${lines.join("\n")}\n`);
+  writeFileSync(file, standInText(lines));
   chmodSync(file, MODE_EXECUTABLE);
 }
 
@@ -162,7 +101,7 @@ function jqStandInLines() {
  * @returns {string}
  */
 function digestFile(file) {
-  return execFileSync("sha256sum", [file], { encoding: "utf8" }).split(" ")[0] ?? "";
+  return execFileSync("sha256sum", [file], { ...CHILD_TIMEOUT_OPTION, encoding: "utf8" }).split(" ")[0] ?? "";
 }
 
 /**
@@ -172,7 +111,7 @@ function digestFile(file) {
  * @returns {{ status: number | null, text: string }}
  */
 function leafSync(args, env) {
-  const run = spawnSync(process.execPath, [LEAF, ...args], {
+  const run = spawnSync(process.execPath, [ENTRIES.leaf, ...args], {
     encoding: "utf8",
     env: isolatedEnv(env),
     timeout: LEAF_TIMEOUT_MS,
@@ -241,6 +180,7 @@ await test("the scanner refuses before key generation, and real detection proves
   const found = leafSync(["--surface", "logs", "--terms", terms, "--file", credential], env);
   assert.equal(found.status, EXIT_BLOCKED);
   assert.ok(!found.text.includes(inert));
+  assert.ok(!found.text.includes(inert.slice(inert.indexOf("_") + 1)));
   assert.deepEqual(readdirSync(scoped), []);
   assert.equal(readFileSync(attempts, "utf8"), "");
 });
@@ -278,6 +218,13 @@ await test("each canary fault refuses with a scan error, discloses nothing, and 
     assert.equal(run.status, EXIT_SCAN_ERROR, mode);
     assert.match(run.text, /scan-error/u, mode);
     assert.ok(!run.text.includes(credential), mode);
+    assert.ok(!run.text.includes(credential.slice(credential.indexOf("_") + 1)), mode);
+    const faultMarker = path.join(dir, "fault-marker");
+    if (existsSync(faultMarker) && readFileSync(faultMarker, "utf8") !== "") {
+      const value = readFileSync(faultMarker, "utf8").replace(/\n+$/u, "");
+      assert.ok(!run.text.includes(value), mode);
+      assert.ok(!run.text.includes(value.slice(value.indexOf("_") + 1)), mode);
+    }
     assert.deepEqual(readdirSync(scoped), [], mode);
   }
 });
@@ -294,7 +241,7 @@ await test("a signal to the leaf retires it and its scanner, and leaves no works
   const ack = path.join(dir, "scanner-ack");
   const child = spawn(
     process.execPath,
-    [LEAF, "--surface", "commit", "--terms", terms, "--text", "ordinary clean text"],
+    [ENTRIES.leaf, "--surface", "commit", "--terms", terms, "--text", "ordinary clean text"],
     {
       env: isolatedEnv({
         CANARY_FAULT: "signal",
@@ -305,6 +252,7 @@ await test("a signal to the leaf retires it and its scanner, and leaves no works
         TMPDIR: scoped,
       }),
       stdio: ["ignore", "pipe", "pipe"],
+      ...CHILD_TIMEOUT_OPTION,
     }
   );
   let output = "";
@@ -326,7 +274,9 @@ await test("a signal to the leaf retires it and its scanner, and leaves no works
   const status = await exited;
   assert.notEqual(status, EXIT_CLEAN);
   assert.notEqual(status, SCANNER_STATUS_TERMINATED);
-  assert.ok(!output.includes("ghp_"));
+  const inert = ["ghp", "_", "8nW3cP6aB4yL9dU2xD7eS0qJ5rG1tM8vK3fZ"].join("");
+  assert.ok(!output.includes(inert));
+  assert.ok(!output.includes(inert.slice(inert.indexOf("_") + 1)));
   assert.deepEqual(readdirSync(scoped), []);
   let scannerAlive = true;
   try {

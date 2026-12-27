@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { chmodSync, copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import {
+  ENTRIES,
+  isolatedEnv,
+  tempDir,
+  realProgram,
+  CHILD_TIMEOUT_OPTION,
+  standInText,
+  runLeaf,
+} from "./lib/public-safety-test-harness.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const GATE = path.join(root, "scripts", "check-public-safety.mjs");
-const LEAF = path.join(root, "scripts", "outbound-preflight.mjs");
+
 const EXIT_CLEAN = 0;
 const EXIT_BLOCKED = 1;
 const EXIT_SCAN_ERROR = 2;
@@ -19,34 +26,8 @@ const LONG_NAME_LENGTH = 170;
 const EXTRA_PAIRS = 1;
 const LIMIT_SCALE = 2;
 const FIXTURE_IDENTITY = ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"];
-const LOCAL_GIT_VARIABLES = new Set(
-  execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
-    .split("\n")
-    .filter((name) => name !== "")
-);
-const REAL_GIT = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
-const REAL_GREP = execFileSync("which", ["grep"], { encoding: "utf8" }).trim();
-
-/**
- * The environment of a test child with the repository-local Git variables removed and no global Git config read.
- * @param {Record<string, string | undefined>} [extra]
- * @returns {NodeJS.ProcessEnv}
- */
-function isolatedEnv(extra = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LOCAL_GIT_VARIABLES.has(name)));
-  return { ...env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_SYSTEM: os.devNull, ...extra };
-}
-
-/**
- * A fresh directory for one test, removed when the test ends.
- * @param {import("node:test").TestContext} t
- * @returns {string}
- */
-function tempDir(t) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "check-public-safety-test-"));
-  t.after(() => rmSync(dir, { force: true, recursive: true }));
-  return dir;
-}
+const REAL_GIT = realProgram("git");
+const REAL_GREP = realProgram("grep");
 
 /**
  * Runs the gate in a directory with the given environment, without the named variables.
@@ -70,7 +51,11 @@ function gate(cwd, env, unset = []) {
  * @returns {string}
  */
 function git(repo, args) {
-  return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", env: isolatedEnv() }).trim();
+  return execFileSync("git", ["-C", repo, ...args], {
+    ...CHILD_TIMEOUT_OPTION,
+    encoding: "utf8",
+    env: isolatedEnv(),
+  }).trim();
 }
 
 /**
@@ -92,8 +77,8 @@ function commitAll(repo, message) {
  */
 function fixture(repo, line) {
   mkdirSync(path.join(repo, "scripts", "public-safety"), { recursive: true });
-  copyFileSync(GATE, path.join(repo, "scripts", "check-public-safety.mjs"));
-  copyFileSync(LEAF, path.join(repo, "scripts", "outbound-preflight.mjs"));
+  copyFileSync(ENTRIES.gate, path.join(repo, "scripts", "check-public-safety.mjs"));
+  copyFileSync(ENTRIES.leaf, path.join(repo, "scripts", "outbound-preflight.mjs"));
   cpSync(path.join(root, "scripts", "lib"), path.join(repo, "scripts", "lib"), { recursive: true });
   copyFileSync(
     path.join(root, "scripts", "public-safety", "shape-terms.txt"),
@@ -101,7 +86,7 @@ function fixture(repo, line) {
   );
   mkdirSync(path.join(repo, "docs"), { recursive: true });
   writeFileSync(path.join(repo, "docs", "notes.md"), `${line}\n`);
-  execFileSync("git", ["init", "-q", repo], { env: isolatedEnv() });
+  execFileSync("git", ["init", "-q", repo], { env: isolatedEnv(), ...CHILD_TIMEOUT_OPTION });
   commitAll(repo, "fixture");
 }
 
@@ -111,7 +96,7 @@ function fixture(repo, line) {
  * @param {string[]} lines
  */
 function writeStub(file, lines) {
-  writeFileSync(file, `${["#!/usr/bin/env bash", ...lines].join("\n")}\n`);
+  writeFileSync(file, standInText(lines));
   chmodSync(file, MODE_EXECUTABLE);
 }
 
@@ -186,7 +171,7 @@ await test("the gate refuses an unset, empty, or unknown surface, and a commit-m
 await test("the gate refuses outside a repository", (t) => {
   const dir = tempDir(t);
   mkdirSync(path.join(dir, "scripts"));
-  copyFileSync(GATE, path.join(dir, "scripts", "check-public-safety.mjs"));
+  copyFileSync(ENTRIES.gate, path.join(dir, "scripts", "check-public-safety.mjs"));
   cpSync(path.join(root, "scripts", "lib"), path.join(dir, "scripts", "lib"), { recursive: true });
   const run = gate(dir, { RHINO_GATE_SURFACE: "main" });
   assert.equal(run.status, EXIT_SCAN_ERROR);
@@ -206,10 +191,11 @@ await test("a credential finding names the input it was found in, exactly as giv
   mkdirSync(tmp);
   const run = spawnSync(
     process.execPath,
-    [LEAF, "--surface", "diff", "--terms", terms, "--file", "docs/clean.md", "--file", "docs/rotation.md"],
+    [ENTRIES.leaf, "--surface", "diff", "--terms", terms, "--file", "docs/clean.md", "--file", "docs/rotation.md"],
     {
       cwd: repo,
       encoding: "utf8",
+      ...CHILD_TIMEOUT_OPTION,
       env: isolatedEnv({ TMPDIR: `${tmp}/` }),
     }
   );
@@ -219,13 +205,16 @@ await test("a credential finding names the input it was found in, exactly as giv
   assert.ok(!text.includes(" docs/clean.md:"));
   assert.ok(!text.includes("input-"));
   assert.ok(!text.includes(credential));
+  assert.ok(!text.includes(dir), "the temporary directory must not be named");
 });
 
 await test("a tracked tree of many long names screens in one run, without one argument per path", (t) => {
   const repo = path.join(tempDir(t), "repo");
   fixture(repo, "ordinary text");
   mkdirSync(path.join(repo, "tree"));
-  const limit = Number(execFileSync("getconf", ["ARG_MAX"], { encoding: "utf8" }).trim() || ARG_MAX_FALLBACK);
+  const limit = Number(
+    execFileSync("getconf", ["ARG_MAX"], { ...CHILD_TIMEOUT_OPTION, encoding: "utf8" }).trim() || ARG_MAX_FALLBACK
+  );
   const count = Math.min(MAX_TREE_FILES, Math.floor((LIMIT_SCALE * limit) / PAIR_BYTES) + EXTRA_PAIRS);
   const name = "n".repeat(LONG_NAME_LENGTH);
   for (let index = 0; index < count; index += 1) {
@@ -308,6 +297,7 @@ await test("a producer that fails on the tracked listing, the staged listing, or
   assert.match(listing.text, /blocked scan-error/u);
   const clean = path.join(dir, "clean");
   fixture(clean, "ordinary text");
+  assert.equal(gate(clean, stubbedEnv(bin, "unused-word", "pre-commit")).status, EXIT_CLEAN);
   assert.equal(gate(clean, stubbedEnv(bin, "--cached", "pre-commit")).status, EXIT_SCAN_ERROR);
   const message = gate(repo, stubbedEnv(bin, "log", "main"));
   assert.equal(message.status, EXIT_SCAN_ERROR);
@@ -320,10 +310,11 @@ await test("a producer that fails on the tracked listing, the staged listing, or
   ]);
   const grepFault = spawnSync(
     process.execPath,
-    [LEAF, "--surface", "commit", "--file", path.join(repo, "docs", "notes.md")],
+    [ENTRIES.leaf, "--surface", "commit", "--file", path.join(repo, "docs", "notes.md")],
     {
       cwd: repo,
       encoding: "utf8",
+      ...CHILD_TIMEOUT_OPTION,
       env: isolatedEnv(withStubs(bin, { REAL_GREP })),
     }
   );
@@ -349,6 +340,7 @@ await test("a range whose commit list, change list, or tracked listing ends earl
   const range = { PUBLIC_SAFETY_BASE: base, PUBLIC_SAFETY_HEAD: leakHead, RHINO_GATE_SURFACE: "pre-push" };
   assert.equal(gate(repo, range).status, EXIT_BLOCKED);
   const second = { PUBLIC_SAFETY_BASE: leakHead, PUBLIC_SAFETY_HEAD: threeHead, RHINO_GATE_SURFACE: "pre-push" };
+  assert.equal(gate(repo, second).status, EXIT_BLOCKED);
   writeStub(path.join(bin, "git"), [
     'case " $* " in',
     '*" --reverse "*) "$REAL_GIT" "$@" | head -n 1; exit 0 ;;',
@@ -380,7 +372,7 @@ await test("a suite started under a hook's Git variables still builds fixtures a
   mkdirSync(host);
   git(host, ["init", "-q"]);
   git(host, [...FIXTURE_IDENTITY, "commit", "-q", "--allow-empty", "-m", "fixture"]);
-  execFileSync("git", ["-C", host, "worktree", "add", "-q", linked], { env: isolatedEnv() });
+  execFileSync("git", ["-C", host, "worktree", "add", "-q", linked], { env: isolatedEnv(), ...CHILD_TIMEOUT_OPTION });
   const gitdir = git(linked, ["rev-parse", "--absolute-git-dir"]);
   const index = path.join(gitdir, "index");
   const probeDir = path.join(dir, "probe");
@@ -404,9 +396,10 @@ await test("a suite started under a hook's Git variables still builds fixtures a
       "",
     ].join("\n")
   );
-  const indexBefore = execFileSync("cksum", [index], { encoding: "utf8" });
+  const indexBefore = execFileSync("cksum", [index], { ...CHILD_TIMEOUT_OPTION, encoding: "utf8" });
   const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap", path.join(probeDir, "probe.test.mjs")], {
     encoding: "utf8",
+    ...CHILD_TIMEOUT_OPTION,
     env: Object.fromEntries(
       Object.entries(isolatedEnv({ GIT_DIR: gitdir, GIT_INDEX_FILE: index })).filter(
         ([name]) => name !== "NODE_TEST_CONTEXT"
@@ -416,7 +409,7 @@ await test("a suite started under a hook's Git variables still builds fixtures a
   assert.equal(run.status, EXIT_CLEAN, run.stdout + run.stderr);
   assert.match(run.stdout + run.stderr, /# pass 1/u);
   assert.equal(git(host, ["config", "--get", "core.bare"]), "false");
-  assert.equal(execFileSync("cksum", [index], { encoding: "utf8" }), indexBefore);
+  assert.equal(execFileSync("cksum", [index], { ...CHILD_TIMEOUT_OPTION, encoding: "utf8" }), indexBefore);
 });
 
 await test("a tracked listing whose last path lacks its NUL refuses, and a listing that is never read cannot pass", (t) => {
@@ -434,4 +427,31 @@ await test("a tracked listing whose last path lacks its NUL refuses, and a listi
   const run = gate(repo, withStubs(bin, { RHINO_GATE_SURFACE: "main" }));
   assert.equal(run.status, EXIT_SCAN_ERROR);
   assert.match(run.text, /path listing ends before its last path/u);
+});
+
+await test("an unreadable term-screening program is a scan error, never a clean pass", (t) => {
+  const dir = tempDir(t);
+  const repo = path.join(dir, "repo");
+  fixture(repo, "ordinary text");
+  const bin = path.join(dir, "bin");
+  mkdirSync(bin);
+  const terms = path.join(dir, "terms.txt");
+  writeFileSync(terms, "maintainer-path\tliteral\tzz-synthetic-private-name\n");
+  const planted = path.join(dir, "planted.md");
+  writeFileSync(planted, "notes kept at zz-synthetic-private-name\n");
+  // Every screening call of the term match reports status 2, which grep uses for a program it cannot read. Status 1
+  // means "no match" and cannot be told apart from a clean screen, so only a failure status can refuse here.
+  writeStub(path.join(bin, "grep"), [
+    'case " $* " in',
+    '*" -lF "* | *" -lE "* | *" -nF "* | *" -nE "*) echo \'grep: cannot read the pattern file\' >&2; exit 2 ;;',
+    "esac",
+    'exec "$REAL_GREP" "$@"',
+  ]);
+  const run = runLeaf(["--surface", "commit", "--terms", terms, "--file", planted], {
+    cwd: repo,
+    env: withStubs(bin, { REAL_GREP }),
+  });
+  assert.equal(run.status, EXIT_SCAN_ERROR);
+  assert.match(run.text, /blocked scan-error/u);
+  assert.ok(!run.text.includes("zz-synthetic-private-name"));
 });
