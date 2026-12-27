@@ -36,16 +36,16 @@ Wire one gate entry for both surfaces:
 
 ## The Templates
 
-| Template                                                            | The adopter changes                                         |
-| ------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `repo-config.local.example.yml`                                     | its tiers, agents, and profiles; models stay fake           |
-| `agent-context.local.example.yml`                                   | entry names and notes; every value stays fake               |
-| `scripts/generate-local-adapters.sh` and `.test.sh`                 | its generator, resource boundary, and manual command        |
-| `scripts/check-tracked-paths.sh` and `.test.sh`                     | its guard command, template name, and refused paths         |
-| `.husky/post-merge`, `.husky/post-checkout`, the `prepare` script   | its Git hook manager and install step                       |
-| each harness's session-start entry or plugin                        | only the harnesses the target supports                      |
-| `.pi/extensions/agent-policy.js`, `scripts/pi-agent-policy.test.sh` | its policy endpoint, the endpoint's files, and `.gitignore` |
-| `scripts/check-remote-dispatch-refusal.sh` and `.test.sh`           | its module paths and required phrases                       |
+| Template                                                             | The adopter changes                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `repo-config.local.example.yml`                                      | its tiers, agents, and profiles; models stay fake           |
+| `agent-context.local.example.yml`                                    | entry names and notes; every value stays fake               |
+| `scripts/generate-local-adapters.mjs` and `.test.mjs`                | its generator, resource boundary, and manual command        |
+| `scripts/check-tracked-paths.mjs` and `.test.sh`                     | its guard command, template name, and refused paths         |
+| `.husky/post-merge`, `.husky/post-checkout`, the `prepare` script    | its Git hook manager and install step                       |
+| each harness's session-start entry or plugin                         | only the harnesses the target supports                      |
+| `.pi/extensions/agent-policy.js`, `scripts/pi-agent-policy.test.mjs` | its policy endpoint, the endpoint's files, and `.gitignore` |
+| `scripts/check-remote-dispatch-refusal.mjs` and `.test.sh`           | its module paths and required phrases                       |
 
 The session-start entries are in `.claude/settings.json`, `.codex/hooks.json`, `.commandcode/settings.json`, and
 `.muse/hooks.json`, and the plugins are `.opencode/plugins/generate-adapters.ts` and

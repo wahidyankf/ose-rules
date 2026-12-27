@@ -30,7 +30,7 @@ files once the log entry is appended. A run started by either trigger is not `no
 
 ## Who Checks
 
-`scripts/task-state-due.sh` reports each due folder and changes nothing. The Claude Code and Codex hooks run it at
+`scripts/task-state-due.mjs` reports each due folder and changes nothing. The Claude Code and Codex hooks run it at
 session start, which includes the restart after context compaction, on each prompt, and after tool use, where it reports
 a folder at most once in 30 minutes. A session in a harness with no such hook runs the script after restored context and
 when a unit of work closes.

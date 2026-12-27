@@ -13,8 +13,17 @@ waiver path of the [Dependency Bump Policy](../../repo-governance/development/wo
 entry names the package and the pinned version, each advisory with its link and severity, the pinned version's release
 date, the justification, and who applied it.
 
-Facts were checked on 2026-12-25 against the OSV database (api.osv.dev), the GitHub Advisory Database, and PyPI and
-python.org release dates. An advisory published after that date is not reflected here.
+Facts were checked on 2026-12-25 (DU-24) and 2026-12-27 (DU-43) against the OSV database (api.osv.dev), the GitHub
+Advisory Database, and PyPI and python.org release dates. An advisory published after that date is not reflected here.
+
+## Bump Record: Delivery Unit DU-43
+
+| Field       | Value                                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Bump date   | 2026-12-27                                                                                                                               |
+| Cutoff date | 2026-10-28, the bump date minus 60 days; soak-path versions must be released on or before it                                             |
+| Applied by  | implementation agent, delivery unit DU-43                                                                                                |
+| Files       | `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `package.json`, `scripts/security-scanners/pyproject.toml`, `scripts/security-scanners/uv.lock` |
 
 ## Bump Record: Delivery Unit DU-24
 
@@ -63,6 +72,10 @@ python.org release dates. An advisory published after that date is not reflected
 | wcmatch                                                    | 13.0.0  | 2026-12-01 | waiver           | outside two advisories that reach 8.5.2                   |
 | opentelemetry-api, -sdk, -proto, -exporter-otlp-proto-http | 1.45.2  | 2026-10-29 | waiver           | patches two advisories on opentelemetry-api 1.37.0        |
 | opentelemetry-instrumentation, -requests, -threading       | 0.66b2  | 2026-10-29 | clear            | no OSV entry for the packages checked                     |
+| c8                                                         | 12.0.0  | 2026-07-14 | clear, soak path | no OSV entry; the newest c8 release, past the soak        |
+| coverage (Python)                                          | 7.17.0  | 2026-10-22 | clear, soak path | no OSV entry; 7.18.0 (2026-11-29) is past the cutoff      |
+| minimatch                                                  | 11.0.13 | 2026-12-12 | waiver           | no OSV entry; the 14-day rule applies, see the waiver     |
+| glob                                                       | 14.0.9  | 2026-12-08 | waiver           | patches two advisories on 13.x and 14.0.x; see the waiver |
 
 The pip-audit gate audits the whole locked graph, including the transitive OpenTelemetry packages that this table does
 not list one by one.
@@ -116,6 +129,42 @@ not list one by one.
   advisory was found for the SDK 1.37.0, the exporter, or the instrumentation 0.58b0 packages. The instrumentation
   packages move with the API so that the whole set stays on one line.
 - **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
+
+## Waiver: minimatch and glob
+
+- **Packages and pins:** minimatch 11.0.13 (released 2026-12-12) and glob 14.0.9 (released 2026-12-08), reached through
+  `c8` 12.0.0 and `test-exclude` 8.0.0 as devDependencies. The overrides in `pnpm-workspace.yaml` replace the installed
+  glob 13.0.7 and minimatch 10.2.6.
+- **Age rule:** this bump, dated 2026-12-27, takes only releases at least 14 days old, so released on or before the
+  cutoff 2026-12-13. That rule was set for this bump. The Dependency Bump Policy sets a 60-day soak, under which every
+  minimatch release on or before its 2026-10-28 cutoff, and every glob release on or before it, has a listed advisory,
+  so the security waiver path applies to both packages.
+- **Why these pins:** the newest minimatch 11.x released on or before the cutoff with no OSV entry is 11.0.13. 11.0.11
+  and 11.0.12 are also clear and older. 11.0.20 and later are younger than the cutoff. glob 14.0.9 is the newest 14.x
+  release on or before the cutoff, and it has no OSV entry. glob 15.x is a major line and was not evaluated.
+- **Advisories cleared by minimatch 11.0.13:**
+
+| Advisory            | CVE             | Severity (OSV) | Published  | Summary                                                               |
+| ------------------- | --------------- | -------------- | ---------- | --------------------------------------------------------------------- |
+| GHSA-g3hv-75wg-m249 | CVE-2026-118764 | moderate       | 2026-10-30 | Denial of service through globparts amplification (below 11.0.1)      |
+| GHSA-c859-jr93-m5j4 | CVE-2026-140006 | moderate       | 2026-12-01 | minimatch.escape() output matches more or less than the literal input |
+| GHSA-cf2h-pxjq-68xw | CVE-2026-140008 | high           | 2026-12-01 | Quadratic compile time for long wildcard patterns (11.0.0 to 11.0.6)  |
+| GHSA-hqmv-qgp3-jx75 | CVE-2026-140007 | moderate       | 2026-12-01 | Global pattern cache retains large expansions (11.0.3 to 11.0.7)      |
+| GHSA-3924-r96c-gp9w | CVE-2026-141514 | low, CVSS 3.7  | 2026-12-04 | Proto key bypasses cache-key weighting in the shared matcher cache    |
+
+- **Advisories cleared by glob 14.0.9:**
+
+| Advisory            | CVE             | Severity (OSV) | Published  | Summary                                                                  |
+| ------------------- | --------------- | -------------- | ---------- | ------------------------------------------------------------------------ |
+| GHSA-qxr8-q827-836c | CVE-2026-137196 | moderate       | 2026-12-01 | `ignore` patterns lack the braceExpandMax limit applied to `pattern`     |
+| GHSA-3g3m-2fjr-6pw4 | CVE-2026-118773 | moderate       | 2026-10-30 | AbortSignal cancellation bypass allows post-timeout filesystem traversal |
+
+- **Justification:** c8 is a development dependency that measures test coverage on trusted local checkouts. Neither
+  package ships with the catalog, and each pin is clear of every advisory listed for it in OSV. The coverage gate
+  (`pnpm run test:coverage`) runs the c8 path against the pins, which verifies API compatibility.
+- **Re-check:** move to a newer minimatch 11.x once it passes the 14-day age (11.0.14 on 2026-12-31), and evaluate glob
+  15.x as its own bump.
+- **Applied by:** implementation agent, delivery unit DU-43, on 2026-12-27.
 
 ## Toolchain Pins
 

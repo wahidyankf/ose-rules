@@ -1,0 +1,19 @@
+{
+  "$comment": "Coverage policy of the JavaScript and TypeScript gate (pnpm run test:coverage). Every authored production file under scripts/ is measured, even one no test reaches (all: true). Test files, the three helpers only tests import (entry-run, git-fixture, and the public-safety test harness), and the Python-scanner tree are not production code. Each threshold is the repository's 99 percent floor.",
+  "all": true,
+  "check-coverage": true,
+  "lines": 99,
+  "branches": 99,
+  "functions": 99,
+  "statements": 99,
+  "reporter": ["text"],
+  "include": ["scripts/**/*.mjs", "scripts/**/*.ts"],
+  "exclude": [
+    "scripts/**/*.test.mjs",
+    "scripts/**/*.test.ts",
+    "scripts/lib/entry-run.mjs",
+    "scripts/lib/git-fixture.mjs",
+    "scripts/lib/public-safety/test-harness.mjs",
+    "scripts/security-scanners/**"
+  ]
+}

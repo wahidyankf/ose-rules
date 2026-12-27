@@ -22,7 +22,7 @@ nothing was lost. The workflow holds the full sequence.
 - **One writer**: only the session that HANDOFF.md names writes the state files. A takeover needs the owner's recorded
   confirmation, and its order is in the writer rule.
 - **Scan, then archive**: before any copy, run the scanner over the scan set, from the repository root. The default is
-  `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`. Apply
+  `node scripts/outbound-preflight.mjs --surface baseline --file-list <list>`. Apply
   [Scan Rules](../../../repo-governance/workflows/maintenance/task-state-compaction-execution/002-layout-keep-rules-and-plan-boundary.md#scan-rules):
   exit 0 continues; exit 1 ends the run as Secret found only for a credential detector, while a home-path,
   private-address, or internal-hostname hit alone continues and is reported; any other exit ends the run as Scan

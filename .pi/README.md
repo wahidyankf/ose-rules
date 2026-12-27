@@ -18,5 +18,5 @@ user trusts. A session started in a subdirectory loads none of these.
   [repository endpoint](../scripts/agent-policy-hook.sh).
 - [Adapter generation](extensions/generate-adapters.js) — Generates this machine's agent adapters at session start.
 
-[Its test](../scripts/pi-agent-policy.test.sh) runs in the `harness-adapters` gate. It does not prove that an installed
+[Its test](../scripts/pi-agent-policy.test.mjs) runs in the `harness-adapters` gate. It does not prove that an installed
 Pi loads the extension in a session.

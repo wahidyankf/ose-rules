@@ -17,6 +17,11 @@ worktrees/
 # The uv virtual environment of scripts/security-scanners, rebuilt from its uv.lock; never committed.
 .venv/
 
+# Coverage reports and data written by the coverage gates; each run rebuilds them, so none is committed.
+/coverage/
+.coverage
+.coverage.*
+
 # Local scratch for a task in flight; never committed, never published.
 local-tmp/
 

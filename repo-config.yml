@@ -668,7 +668,7 @@ context:
 environment:
   # What the pre-commit and pull-request guard refuses anywhere in the Git index. An
   # ignore entry does not stop `git add --force`. `allowed` takes exact paths
-  # only, so scripts/check-tracked-paths.sh also allows the `.env.example`
+  # only, so scripts/check-tracked-paths.mjs also allows the `.env.example`
   # template beside each consumer.
   staged:
     forbidden:
@@ -874,7 +874,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/format-staged.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/format-staged.mjs }
           - { input: staged.paths, expand: repeat }
       run-on:
         pre-commit:
@@ -888,7 +889,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/check-tracked-paths.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-tracked-paths.mjs }
       run-on:
         pre-commit:
           reason: "A forced add of a secret or machine-local file is refused before it enters history."
@@ -918,7 +920,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
         environment:
           PUBLIC_SAFETY_BASE: { input: range.base }
           PUBLIC_SAFETY_HEAD: { input: range.head }
@@ -950,7 +953,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
       run-on:
         pull-request:
           reason: "C11: the tree scan runs at pull-request; pre-push screens the pushed range alone."
@@ -961,7 +965,8 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/check.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: scripts/check-public-safety.mjs }
         environment:
           PUBLIC_SAFETY_MESSAGE: { input: message.text }
       run-on:
@@ -974,7 +979,18 @@ gates:
       command:
         executable: bash
         args:
-          - { literal: scripts/public-safety/tests/run.sh }
+          - { literal: scripts/run-node.sh }
+          - { literal: --test }
+          - { literal: scripts/outbound-preflight.test.mjs }
+          - { literal: scripts/outbound-preflight-faults.test.mjs }
+          - { literal: scripts/outbound-preflight-cache.test.mjs }
+          - { literal: scripts/check-public-safety.test.mjs }
+          - { literal: scripts/lib/public-safety/refusals-scanner-history.test.mjs }
+          - { literal: scripts/lib/public-safety/refusals-terms-inputs.test.mjs }
+          - { literal: scripts/lib/public-safety/seams.test.mjs }
+          - { literal: scripts/lib/public-safety/terms.test.mjs }
+          - { literal: scripts/lib/public-safety/text.test.mjs }
+          - { literal: scripts/lib/public-safety/test-harness.test.mjs }
       run-on:
         pull-request:
           reason: "The scanner regression suite needs the pull-request checkout; local hooks must remain bounded."
@@ -1135,7 +1151,8 @@ gates:
         args:
           - literal: -c
           - literal:
-              "bash scripts/check-remote-dispatch-refusal.test.sh && exec bash scripts/check-remote-dispatch-refusal.sh"
+              "node --test scripts/check-remote-dispatch-refusal.test.mjs && exec node
+              scripts/check-remote-dispatch-refusal.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -1146,12 +1163,13 @@ gates:
         args:
           - literal: -c
           - literal:
-              "./rhino harness adapters validate && bash scripts/check-tracked-paths.test.sh && bash
-              scripts/generate-local-adapters.test.sh && bash scripts/task-state-due.test.sh && bash
-              scripts/pi-agent-policy.test.sh && bash scripts/opencode-agent-policy.test.sh && bash
-              .commandcode/hooks/agent-policy-selector.test.sh && bash .commandcode/hooks/git-fixture-isolation.test.sh
-              && bash scripts/agent-hippo-guard.test.sh && bash scripts/agent-policy-router.test.sh && node --test
-              scripts/agent-secret-guard.test.mjs && exec bash .muse/hooks/run-policy-hook.test.sh"
+              "./rhino harness adapters validate && node --test scripts/check-tracked-paths.test.mjs && node --test
+              scripts/generate-local-adapters.test.mjs && node --test scripts/task-state-due.test.mjs && node --test
+              scripts/pi-agent-policy.test.mjs && node --test scripts/opencode-agent-policy.test.mjs && node --test
+              scripts/command-code-selector.test.mjs && node --test scripts/command-code-git-fixture-isolation.test.mjs
+              && node --test scripts/agent-hippo-guard.test.mjs && node --test scripts/agent-policy-router.test.mjs &&
+              node --test scripts/agent-policy-endpoint.test.mjs && node --test scripts/agent-policy-client.test.mjs &&
+              node --test scripts/agent-secret-guard.test.mjs && exec node --test scripts/muse-policy-hook.test.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -1161,16 +1179,16 @@ gates:
         executable: bash
         args:
           - literal: -c
-          - literal: "bash scripts/check-hippo-consumer.test.sh && exec bash scripts/check-hippo-consumer.sh"
+          - literal: "node --test scripts/check-hippo-consumer.test.mjs && exec node scripts/check-hippo-consumer.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
     - id: shell-lint
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - { literal: scripts/check-shell-lint.sh }
+          - { literal: scripts/check-shell-lint.mjs }
       run-on:
         pull-request:
           reason: "C16: the shell linter runs at pull-request only, on the pinned ShellCheck."
@@ -1190,6 +1208,16 @@ gates:
         args:
           - { literal: --test }
           - { literal: scripts/check-js-toolchain.test.mjs }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: js-coverage
+      type: check
+      command:
+        executable: pnpm
+        args:
+          - { literal: run }
+          - { literal: test:coverage }
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -1278,6 +1306,21 @@ gates:
           - { literal: -I }
           - { literal: -B }
           - { literal: scripts/test-ci-node-npm.py }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: python-coverage
+      type: check
+      command:
+        executable: bash
+        args:
+          - literal: -c
+          - literal:
+              'set -eu; export COVERAGE_RCFILE="$PWD/scripts/security-scanners/pyproject.toml"
+              COVERAGE_PROCESS_START="$PWD/scripts/security-scanners/pyproject.toml"
+              COVERAGE_FILE="$PWD/scripts/security-scanners/.coverage"; cov() { uv run --locked --project
+              scripts/security-scanners coverage "$@"; }; cov erase; cov run scripts/test-ci-node-npm.py; cov combine;
+              cov report'
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."

@@ -4,13 +4,13 @@ This repository is published, so everything it emits — file contents, file nam
 release notes — is outbound material. This directory is the gate that screens all of it, and it is the first gate to run
 on every surface that has one.
 
-Two scripts and the set they read, deliberately separate:
+Two Node entries and the set they read, deliberately separate:
 
-| File                    | Owns                                                                |
-| ----------------------- | ------------------------------------------------------------------- |
-| `check.sh`              | what is outbound at a given surface                                 |
-| `outbound-preflight.sh` | whether any of it is prohibited                                     |
-| `shape-terms.txt`       | the generic private-metadata shapes screened for, alongside secrets |
+| File                      | Owns                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| `check-public-safety.mjs` | what is outbound at a given surface                                 |
+| `outbound-preflight.mjs`  | whether any of it is prohibited                                     |
+| `shape-terms.txt`         | the generic private-metadata shapes screened for, alongside secrets |
 
 The split is what lets the leaf be tested with synthetic inputs and no repository at all, and it is why the leaf never
 runs `git`.
@@ -18,8 +18,11 @@ runs `git`.
 ## The Gate
 
 ```bash
-RHINO_GATE_SURFACE=<commit-msg|pre-commit|pre-push|pull-request|main> scripts/public-safety/check.sh
+RHINO_GATE_SURFACE=<commit-msg|pre-commit|pre-push|pull-request|main> node scripts/check-public-safety.mjs
 ```
+
+Hooks and the gate registry run it through `scripts/run-node.sh`, which finds a Node binary on a host whose PATH has
+none; a missing Node exits 1, so the gate still blocks rather than passing unscanned.
 
 The surface arrives in the environment and nowhere else. A missing or unknown value is a protocol failure, not a
 default. A gate that infers its own surface will eventually infer a weaker one, and that is exactly the case where
@@ -44,7 +47,7 @@ because this particular commit did not introduce it.
 ## The Leaf
 
 ```bash
-scripts/public-safety/outbound-preflight.sh --surface <surface> \
+node scripts/outbound-preflight.mjs --surface <surface> \
   [--text <string>]... [--file <path>]... [--file-list <path>]... [--names-list <path>]... \
   [--terms <path>]
 ```
@@ -126,62 +129,54 @@ placeholder would destroy what the artifact means, the artifact has no place in 
 ## Tests
 
 ```bash
-bash scripts/public-safety/tests/run.sh            # all cases
-bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
+node --test scripts/outbound-preflight.test.mjs scripts/outbound-preflight-faults.test.mjs \
+  scripts/outbound-preflight-cache.test.mjs scripts/check-public-safety.test.mjs \
+  scripts/lib/public-safety/*.test.mjs
 ```
 
-| Case                                     | Asserts                                                                        |
+`pnpm run test:unit` runs the same files with the rest of the unit suite. A RED run installs a stub that refuses
+nothing, which points both entries at it, with `node --import` and a data URL that calls `installRedStub`; every refusal
+assertion must then fail. The shared helpers, including the depth bound on PATH stand-ins, are in
+`scripts/lib/public-safety/test-harness.mjs`.
+
+Each file of the former shell suite is covered by these node:test names. Titles are shortened here; the file names are
+exact.
+
+| Former case                              | node:test cases                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
-| `010-missing-term-set`                   | an absent term set blocks                                                      |
-| `020-empty-term-set`                     | empty and comments-only term sets block                                        |
-| `030-malformed-term-set`                 | short lines, unknown class or kind, bad regex, credentials                     |
-| `040-matching-content`                   | literal, regex, and name matches all block                                     |
-| `050-clean-content`                      | clean input passes, including against the tracked shape set                    |
-| `060-non-disclosing-output`              | a blocked run reproduces neither credential nor term                           |
-| `070-surface-coverage`                   | all seven leaf surfaces accept, block, and reject unknowns                     |
-| `080-tracked-shape-set`                  | every tracked shape matches, and ordinary text still passes                    |
-| `090-surface-dispatch`                   | a missing, empty, or unknown gate surface is a scan error                      |
-| `100-credential-finding-names-its-input` | a credential finding names its input, not a temporary copy                     |
-| `110-file-list-inputs`                   | listed files and names are screened and attributed; a bad list is a scan error |
-| `120-large-tree-dispatch`                | a tracked tree larger than the host's argument limit is still screened         |
-| `130-hook-environment-isolation`         | a suite started from a Git hook leaves the hook's own repository untouched     |
-| `140-cidr-network-prefix`                | a CIDR network prefix passes; host forms in every private range still block    |
-| `150-hostname-trailing-underscore`       | an underscore continues a hostname token; real hostnames still block           |
-| `160-range-history`                      | each commit in a range is screened; a value added then deleted still blocks    |
-| `170-canary-fails-closed`                | missing detection, disclosure, or scanner failure blocks and cleans up         |
-| `190-failing-producer-fails-closed`      | a failing git producer is a scan error, never a pass                           |
-| `200-empty-range-and-failed-listing`     | an empty pre-push range passes; a failing rev-list on a range is a scan error  |
-| `210-range-loops-fail-closed`            | a commit or change list that ends early, or a path list never read, blocks     |
-| `220-leaf-loops-fail-closed`             | a file, term, match, or scanner-record list that ends early blocks             |
-| `230-verdict-ledger-fails-closed`        | a ledger that cannot be counted or appended to is a scan error, never clean    |
+| `010-missing-term-set`                   | outbound-preflight.test: a missing term set blocks                             |
+| `020-empty-term-set`                     | outbound-preflight.test: an empty or comments-only term set blocks             |
+| `030-malformed-term-set`                 | outbound-preflight.test: malformed term sets block and name the fault          |
+| `040-matching-content`                   | outbound-preflight.test: matching content and a matching ref name              |
+| `050-clean-content`                      | outbound-preflight.test: clean content passes, synthetic and tracked sets      |
+| `060-non-disclosing-output`              | outbound-preflight.test: a blocked run names findings without disclosure       |
+| `070-surface-coverage`                   | outbound-preflight.test: every surface accepts, blocks, and rejects            |
+| `080-tracked-shape-set`                  | outbound-preflight.test: the tracked shape set matches its shapes              |
+| `090-surface-dispatch`                   | check-public-safety.test: the gate refuses an unset, empty, or unknown surface |
+| `100-credential-finding-names-its-input` | check-public-safety.test: a credential finding names its input                 |
+| `110-file-list-inputs`                   | outbound-preflight.test: NUL-delimited lists, and an unterminated last entry   |
+| `120-large-tree-dispatch`                | check-public-safety.test: a tracked tree of many long names                    |
+| `130-hook-environment-isolation`         | check-public-safety.test: a suite under a hook's Git variables                 |
+| `140-cidr-network-prefix`                | outbound-preflight.test: CIDR network prefixes and host forms                  |
+| `150-hostname-trailing-underscore`       | outbound-preflight.test: a hostname with a trailing identifier continuation    |
+| `160-range-history`                      | check-public-safety.test: a range screens commit by commit                     |
+| `170-canary-fails-closed`                | outbound-preflight-faults.test: the scanner, canary faults, and a signal       |
+| `180-…-without-its-stamp`                | outbound-preflight-cache.test: the eleven scanner-cache scenarios              |
+| `190-failing-producer-fails-closed`      | check-public-safety.test: a failing producer; an unreadable screening program  |
+| `200-empty-range-and-failed-listing`     | check-public-safety.test: an empty pre-push range; a failed rev-list           |
+| `210-range-loops-fail-closed`            | check-public-safety.test: a range listing that ends early; a path listing      |
+| `220-leaf-loops-fail-closed`             | lib/public-safety/seams.test: each list and loop of the leaf ends refused      |
+| `230-verdict-ledger-fails-closed`        | lib/public-safety/seams.test: the findings ledger cannot be counted or written |
 
-A new case is a file `NNN-<behaviour>.sh` in `cases/`, numbered after the last one, shaped like this:
+The former shell assertion helpers, fixtures, and runner are replaced by the node:test runner and the harness. Each test
+file runs in its own process; a failing test names its claim, never a value.
 
-```bash
-# shellcheck shell=bash
-# shellcheck source=scripts/public-safety/tests/lib.sh
-source "${PUBLIC_SAFETY_ROOT:?set by the runner before it runs this case}/scripts/public-safety/tests/lib.sh"
-: "${PREFLIGHT:?set by the runner before it runs this case}"
-run() {
-    local out rc
-    out=$("${PREFLIGHT}" --surface commit --text "an ordinary commit message" 2>&1)
-    rc=$?
-    assert_exit 0 "${rc}" "exit code" || return 1
-}
+The fault injections the shell used through `PATH` and `read` now use the same failures: PATH stand-ins that exec the
+real program by an absolute path, resolved before PATH changes; injected readers in the seams tests; and the stub
+preload.
 
-run_case
-```
+## Adopting This Directory
 
-The runner executes the file as its own `bash` program, so it has no shebang, and the directive names its dialect
-instead. `run` returns 0 only when every assertion holds. The case passes only when the program exits 0 and `run_case`
-has recorded that `run` returned 0. A file missing the source line, the `run_case` line, or `run` fails, and so does a
-`run` that calls `exit` instead of returning.
-
-Every probe value is assembled at run time from fragments, so no string this repository's own gate would flag exists in
-any test file — a test that hardcoded one would block the commit that added it. `assert_absent` reports only a length on
-failure: naming the value would make a failing test the disclosure the test prevents.
-
-Every shell file here, the cases included, is clean under `shfmt -d` with default settings and
-`shellcheck --severity=style --enable=all`, so a repository whose own shell gates run those tools can adopt
-byte-identical copies. The synthetic term set is written with `printf` rather than a heredoc for the same reason: a
-formatter re-indenting a heredoc body would turn its tab separators into spaces.
+The files here are Node modules and text, checked by the repository's own oxlint, oxfmt, and type gates, so a repository
+with those gates can adopt them as byte-identical copies. The synthetic term set is written with `printf` rather than a
+heredoc, so a formatter re-indenting a heredoc body cannot turn its tab separators into spaces.

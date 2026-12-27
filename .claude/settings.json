@@ -16,12 +16,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/generate-local-adapters.sh\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/run-node.sh\" \"$CLAUDE_PROJECT_DIR/scripts/generate-local-adapters.mjs\"",
             "timeout": 120
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.sh\" --event SessionStart",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/run-node.sh\" \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.mjs\" --event SessionStart",
             "timeout": 10
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.sh\" --event UserPromptSubmit",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/run-node.sh\" \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.mjs\" --event UserPromptSubmit",
             "timeout": 10
           }
         ]
@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.sh\" --throttled --event PostToolUse",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/run-node.sh\" \"$CLAUDE_PROJECT_DIR/scripts/task-state-due.mjs\" --throttled --event PostToolUse",
             "timeout": 10
           }
         ]

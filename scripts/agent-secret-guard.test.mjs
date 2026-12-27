@@ -1,13 +1,15 @@
 // Fixture-only tests for the repository secret guard. No test reads a real secret: every path is under a temporary
 // fixture checkout, and every command is only analysed, never run.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { decide, decideMain } from "./agent-secret-guard.mjs";
+import { isEntryPoint, runGuard } from "./lib/secret-guard.mjs";
 
 /** @typedef {{ allowed_paths: string[], protected_paths: string[] }} Policy */
 /**
@@ -56,6 +58,7 @@ const check = (title, fn) => {
  * @returns {{ tool_input: { command: string }, tool_name: string }}
  */
 const bash = (command) => ({ tool_input: { command }, tool_name: "Bash" });
+const repoRoot = path.resolve(import.meta.dirname, "..");
 /**
  * @param {unknown} hook
  * @returns {boolean}
@@ -438,5 +441,171 @@ check("a non-string working directory refuses the call with an Error", () => {
     () => decide({ tool_input: { file_path: "README.md", workdir: 5 }, tool_name: "Read" }, repoPolicy, root),
     (thrown) => thrown instanceof Error && thrown.message === "Invalid working directory"
   );
+});
+check("runGuard refuses a protected reference, writes nothing for an allowed command, and fails closed", () => {
+  const repo = mkdtempSync(path.join(tmpdir(), "secret-guard-run."));
+  try {
+    mkdirSync(path.join(repo, "scripts"));
+    mkdirSync(path.join(repo, ".agents"));
+    const entry = path.join(repo, "scripts", "guard.mjs");
+    writeFileSync(entry, "fixture\n");
+    const policy = path.join(repo, ".agents", "agent-policy.json");
+    writeFileSync(policy, JSON.stringify(repoPolicy));
+    /**
+     * @param {string} stdin
+     * @returns {string[]}
+     */
+    const run = (stdin) => {
+      /** @type {string[]} */
+      const written = [];
+      runGuard(entry, { readStdin: () => stdin, write: (text) => written.push(text) });
+      return written;
+    };
+    const refusedRuns = run(JSON.stringify(bash("cat .env")));
+    assert.equal(refusedRuns.length, 1);
+    assert.ok(refusedRuns[0]?.endsWith("\n"));
+    assert.match(refusedRuns[0] ?? "", /"permissionDecision":"deny"/u);
+    assert.deepEqual(run(JSON.stringify(bash("echo ready"))), []);
+    const unreadable = run("not json");
+    assert.match(unreadable[0] ?? "", /"permissionDecision":"deny"/u);
+    assert.match(unreadable[0] ?? "", /could not be loaded; tool refused/u);
+    rmSync(policy);
+    assert.match(run(JSON.stringify(bash("echo ready")))[0] ?? "", /could not be loaded; tool refused/u);
+  } finally {
+    rmSync(repo, { force: true, recursive: true });
+  }
+});
+check("isEntryPoint is true only for the file Node was asked to run, through any symbolic link", () => {
+  const file = path.join(fixture, "entry-point.mjs");
+  writeFileSync(file, "fixture\n");
+  const link = path.join(fixture, "entry-point-link.mjs");
+  symlinkSync(file, link);
+  const url = pathToFileURL(file).href;
+  assert.equal(isEntryPoint(url, file), true);
+  assert.equal(isEntryPoint(url, link), true);
+  assert.equal(isEntryPoint(url, path.join(fixture, "absent.mjs")), false);
+  assert.equal(isEntryPoint(url, [].at(0)), false);
+  assert.equal(isEntryPoint(url, ""), false);
+});
+check("decideMain refuses an unknown effect kind, a malformed payload, and an invalid policy", () => {
+  assert.equal(
+    reasonOf(decideMain({ tool_input: { file_path: "README.md" }, tool_name: "Read" }, repoPolicy, root, "copy")),
+    "Invalid repository effect kind; tool refused."
+  );
+  assert.match(reasonOf(decideMain("not a record", repoPolicy, root)), /Invalid repository policy invocation/u);
+  assert.match(reasonOf(decideMain({ tool_input: {} }, repoPolicy, root)), /Invalid repository policy invocation/u);
+  assert.match(
+    reasonOf(decideMain({ tool_input: {}, tool_name: "Read" }, { allowed_paths: [] }, root)),
+    /Repository secret policy is invalid/u
+  );
+});
+check("a search of ignored files is refused, and a namespace effect does not follow a final link", () => {
+  assert.equal(
+    reasonOf(decide({ tool_input: { include_ignored_files: true, path: "." }, tool_name: "Grep" }, repoPolicy, root)),
+    "Repository secret policy refuses searches that include ignored files."
+  );
+  const link = { tool_input: { file_path: "notes/link" }, tool_name: "Read" };
+  assert.equal(reasonOf(decide(link, repoPolicy, root)), "Repository secret policy refuses this protected path.");
+  assert.equal(decide(link, repoPolicy, root, "namespace"), undefined);
+});
+check("a root that cannot be resolved is compared as given", () => {
+  assert.equal(
+    reasonOf(decide(bash("cat .env"), repoPolicy, path.join(fixture, "no-such-root"))),
+    "Repository secret policy refuses shell references to protected paths."
+  );
+});
+check("git metadata refusals read tilde after = or :, a substitution's parenthesis, and a comment", () => {
+  const expansion = "Repository secret policy refuses expansions in a git metadata command; tool refused.";
+  const file = "Repository secret policy refuses a file-reading option in a git metadata command; tool refused.";
+  assert.equal(reasonOf(decide(bash("git status a=~"), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash("git status a:~"), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash("echo $( (git status --exclude-from=f) )"), repoPolicy, root)), file);
+  assert.equal(decide(bash("git status # note \\\n--exclude-from=f"), repoPolicy, root), undefined);
+  assert.equal(decide(bash("git -C ."), repoPolicy, root), undefined);
+});
+check("a backslash continuation joins a git metadata command, keeping escapes and closed quotes", () => {
+  const file = "Repository secret policy refuses a file-reading option in a git metadata command; tool refused.";
+  assert.equal(reasonOf(decide(bash("git status a\\$b \\\n--exclude-from=f"), repoPolicy, root)), file);
+  assert.equal(reasonOf(decide(bash("git status 'a' \\\n--exclude-from=f"), repoPolicy, root)), file);
+  assert.equal(reasonOf(decide(bash("git status --exclude-from=f 'a \\\n"), repoPolicy, root)), file);
+});
+check("the extended reader refuses expansions, tildes, escapes, and backticks around a git metadata command", () => {
+  const expansion = "Repository secret policy refuses expansions in a git metadata command; tool refused.";
+  const file = "Repository secret policy refuses a file-reading option in a git metadata command; tool refused.";
+  assert.equal(reasonOf(decide(bash('git --super-prefix x/ status "$HOME"'), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash('git --super-prefix x/ status "`id`"'), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash("git --super-prefix x/ status ~/x"), repoPolicy, root)), expansion);
+  assert.equal(
+    reasonOf(decide(bash(String.raw`git --super-prefix x/ ls-files \--exclude-from=f`), repoPolicy, root)),
+    file
+  );
+  assert.equal(
+    reasonOf(decide(bash("echo `git --super-prefix x/ status --exclude-from=f`"), repoPolicy, root)),
+    expansion
+  );
+  assert.equal(
+    reasonOf(decide(bash("echo $( (git --super-prefix x/ status --exclude-from=f) )"), repoPolicy, root)),
+    file
+  );
+  assert.equal(
+    reasonOf(decide(bash("echo ok # note\ngit --super-prefix x/ ls-files --exclude-from=f"), repoPolicy, root)),
+    file
+  );
+  assert.equal(reasonOf(decide(bash("git --super-prefix x/ status a=~"), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash("git --super-prefix x/ status a:~"), repoPolicy, root)), expansion);
+  assert.equal(reasonOf(decide(bash("git --super-prefix x/ status a~b --exclude-from=f"), repoPolicy, root)), file);
+  assert.equal(reasonOf(decide(bash('git status "a\\x" \\\n--exclude-from=f'), repoPolicy, root)), file);
+  assert.equal(decide(bash("git --super-prefix x/ status \\"), repoPolicy, root), undefined);
+});
+check("text piped into a shell is read for git metadata, and a plain substitution is allowed", () => {
+  const piped = "Repository secret policy refuses a file-reading option in text piped into a shell; tool refused.";
+  assert.equal(reasonOf(decide(bash("printf 'git ls-files --exclude-from=f' | sh"), repoPolicy, root)), piped);
+  assert.equal(reasonOf(decide(bash("printf x | bash && git status -- --stdin"), repoPolicy, root)), piped);
+  assert.equal(decide(bash("printf x | FOO=1 bash"), repoPolicy, root), undefined);
+  assert.equal(decide(bash("printf x | env -i bash; echo hi"), repoPolicy, root), undefined);
+  assert.equal(decide(bash("printf x | env"), repoPolicy, root), undefined);
+  assert.equal(decide(bash("echo `ls`"), repoPolicy, root), undefined);
+});
+check("the entry runs as a command, refusing a protected reference and staying silent for an allowed one", () => {
+  const entry = path.join(repoRoot, "scripts", "agent-secret-guard.mjs");
+  const refusedRun = spawnSync(process.execPath, [entry], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    input: JSON.stringify(bash("cat .env")),
+  });
+  assert.equal(refusedRun.status, 0);
+  assert.match(refusedRun.stdout, /"permissionDecision":"deny"/u);
+  const allowedRun = spawnSync(process.execPath, [entry], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    input: JSON.stringify(bash("echo ready")),
+  });
+  assert.equal(allowedRun.stdout, "");
+});
+check("runGuard refuses when its standard input cannot be read", () => {
+  /** @type {string[]} */
+  const written = [];
+  runGuard(path.join(tmpdir(), "no-such-entry-for-the-secret-guard.mjs"), {
+    readStdin: () => {
+      throw new Error("unreadable standard input");
+    },
+    write: (text) => written.push(text),
+  });
+  assert.match(written[0] ?? "", /could not be loaded; tool refused/u);
+});
+check("runGuard reads its standard input even when its own entry cannot be resolved", () => {
+  /** @type {number[]} */
+  const reads = [];
+  /** @type {string[]} */
+  const written = [];
+  runGuard(path.join(tmpdir(), "no-such-entry-for-the-secret-guard.mjs"), {
+    readStdin: () => {
+      reads.push(1);
+      return JSON.stringify(bash("echo ready"));
+    },
+    write: (text) => written.push(text),
+  });
+  assert.equal(reads.length, 1);
+  assert.match(written[0] ?? "", /could not be loaded; tool refused/u);
 });
 await Promise.all(pending);

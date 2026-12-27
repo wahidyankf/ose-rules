@@ -1,0 +1,3996 @@
+[
+  {
+    "label": "extra unfinished string",
+    "payload": ["\"abc"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra stray comma",
+    "payload": [","],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra lone high surrogate",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\ud800\"}}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra lone low surrogate",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\udc00\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra high surrogate then text",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\ud800x npm ci\"}}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra surrogate pair",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\ud83d\\ude00\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra array command with a quoted verb",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"npm ci\"]}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra array command with delete character",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"npmci\"]}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra object command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":{\"a\":\"npm ci\"}}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra empty array command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[]}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra empty object command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":{}}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra true command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":true}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra number command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":12}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra false command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":false}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra null command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":null}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra array tool_input",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":[]}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra boolean tool_input",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":false}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra number tool_input",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":3}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra array workdir",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\",\"workdir\":[\"x\"]}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra object workdir",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\",\"workdir\":{\"a\":[1,{}]}}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra numeric workdir",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\",\"workdir\":7}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra non-string tool name",
+    "payload": ["{\"tool_name\":[\"Bash\"],\"tool_input\":{\"command\":\"npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra null tool name",
+    "payload": ["{\"tool_name\":null,\"tool_input\":{\"command\":\"npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra nul byte inside command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm\\u0000 ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra em space before verb",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra no-break space between words",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra trailing newlines in command",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\\n\\n\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra leading cd with a second cd",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp && cd x && npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra multi document with deny",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\"}} {\"x\":1}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra two Bash documents",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\"}} {\"tool_name\":\"Bash\",\"too",
+      "l_input\":{\"command\":\"npm run lint\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra document after a scalar",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\"}}5"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra document then array",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\"}}[]"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra unbalanced closer",
+    "payload": ["{\"tool_name\":\"Bash\"]"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra unfinished object",
+    "payload": ["{\"tool_name\":\"Bash\""],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra escaped quote in key",
+    "payload": ["{\"tool_name\\\"\":\"Bash\"}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra whitespace only",
+    "payload": ["   \\n\\t "],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra deep nesting",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[[[[\"npm ci\"]]]]}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "extra string in workdir with quote",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\",\"workdir\":\"a\\\"b\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra tool name with space",
+    "payload": ["{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra pnpm with quoted verb",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm \\\"install\\\"\"}}"],
+    "status": 0,
+    "digest": "cf0b79e1a47d23bf5629ab532fbfa27980528abf1a8fe17b5464606fc928a72e"
+  },
+  {
+    "label": "extra yarn run quoted script",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run \\\"lint\\\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-0",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm \\\"install\\\"\"}}"],
+    "status": 0,
+    "digest": "cf0b79e1a47d23bf5629ab532fbfa27980528abf1a8fe17b5464606fc928a72e"
+  },
+  {
+    "label": "tricky tricky-1",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm exec \\\"oxfmt\\\" --check .\"}}"],
+    "status": 0,
+    "digest": "a8cf5a1215aed2cbf39ba3bdfeb1a4956c9adef7815f4b2cb9b8592ba8f85702"
+  },
+  {
+    "label": "tricky tricky-2",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run \\\"lint\\\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-3",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -exec \\\"npm\\\" ci \\\\;\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-4",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm \\\"fakebin\\\" x\"}}"],
+    "status": 0,
+    "digest": "a96454e5b87281b4496da7d6e5b07829f0eaf96774bd1cd60ffec2876fd49da7"
+  },
+  {
+    "label": "tricky tricky-5",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm install x\"}}"],
+    "status": 0,
+    "digest": "ce95e6e62c838f718e87fe4eef5ef2fbfc365b5cce77539697a8ea689c3fd8c4"
+  },
+  {
+    "label": "tricky tricky-6",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm　ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-7",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm install\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-8",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pn\\u000binstall\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-9",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm\\fci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-10",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"éhippo run --class x -- npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-11",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci # éhippo run\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-12",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xéhippo run; npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-13",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk ./hippo run --class x -- true; npm c",
+      "i\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-14",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"echo $(npm ci)\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-15",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"echo `npm ci`\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-16",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm exec --no -- oxfmt; npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-17",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -c 'npm ci'\"}}"],
+    "status": 0,
+    "digest": "0732161f56fafc49b7f689458e4ca7faa47357a03359aeb10df3da07755b7488"
+  },
+  {
+    "label": "tricky tricky-18",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise x -- \\\"npm\\\" ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-19",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout -- npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-20",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout -s9 5 npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-21",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf -o0 -- npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-22",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nohup\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-23",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nohup --\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-24",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nohup -- \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-25",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-26",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout 5\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-27",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-28",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf -o\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-29",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gtimeout -k\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-30",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-31",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -C\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-32",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise exec\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-33",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise exec --\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-34",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise exec -c\"}}"],
+    "status": 0,
+    "digest": "a488be9faec57b3837eba1845ce26a452e456b3dc5335d82bae1dda0719f32d9"
+  },
+  {
+    "label": "tricky tricky-35",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise --log-level\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-36",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise --version\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-37",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -V\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-38",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -q run\"}}"],
+    "status": 0,
+    "digest": "f984c5a005a9f2fe3460be9b4905e45bda57252078e837977724485ff3e680ba"
+  },
+  {
+    "label": "tricky tricky-39",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-40",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-41",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -0\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-42",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -n\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-43",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -e\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-44",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -e npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-45",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -s 5 npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-46",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -a file npm\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-47",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --max-lines npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-48",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --max-lines=3 npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-49",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --eof=X npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-50",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --eof npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-51",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --arg-file=f npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-52",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --delimiter=, echo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-53",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --process-slot-var=V echo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-54",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --exit echo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-55",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --unknown echo\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-56",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -Iy echo\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-57",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -rX echo\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "tricky tricky-58",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -tp echo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-59",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -exec\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-60",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -exec ;\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-61",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -exec npm ci ;\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-62",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -exec \\\\; npm\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-63",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find . -okdir npm ci +\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-64",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find -exec echo +\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-65",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"grep -exec npm ci\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "tricky tricky-66",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go -C\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-67",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go -C dir\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-68",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go tool\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-69",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go tool x\"}}"],
+    "status": 0,
+    "digest": "0ac41abe3b7da48c86c12443ecc52ed4cd52ce206991503779aa9ec04291be60"
+  },
+  {
+    "label": "tricky tricky-70",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go mod\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-71",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go mod verify\"}}"],
+    "status": 0,
+    "digest": "f2b914701b0db128cd4bbbe208a8b9543a84c7bd0cd88dadae58f020213be4e0"
+  },
+  {
+    "label": "tricky tricky-72",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go work\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-73",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go work sync\"}}"],
+    "status": 0,
+    "digest": "aa9414893ee7b9c55b033bb14278d6afe5eef0d9ce492598465af93fc03c1e9d"
+  },
+  {
+    "label": "tricky tricky-74",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"go -Cdir\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-75",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm exec\"}}"],
+    "status": 0,
+    "digest": "ddf979c79072cb731c3b1e9f0500babf350435a28e3b74e2b2d80592fb11e241"
+  },
+  {
+    "label": "tricky tricky-76",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm exec -- oxfmt\"}}"],
+    "status": 0,
+    "digest": "ddf979c79072cb731c3b1e9f0500babf350435a28e3b74e2b2d80592fb11e241"
+  },
+  {
+    "label": "tricky tricky-77",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm x --no -- oxfmt\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-78",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm i-x\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-79",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm Install\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-80",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm INSTALL-TEST\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-81",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm camelCase\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-82",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx\"}}"],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "tricky tricky-83",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx --no-install\"}}"],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "tricky tricky-84",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx --no-install --\"}}"],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "tricky tricky-85",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx --no-install -- oxfmt\"}}"],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "tricky tricky-86",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-87",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm --\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-88",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm -r\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-89",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm -C\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-90",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm exec\"}}"],
+    "status": 0,
+    "digest": "a8cf5a1215aed2cbf39ba3bdfeb1a4956c9adef7815f4b2cb9b8592ba8f85702"
+  },
+  {
+    "label": "tricky tricky-91",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm exec --\"}}"],
+    "status": 0,
+    "digest": "a8cf5a1215aed2cbf39ba3bdfeb1a4956c9adef7815f4b2cb9b8592ba8f85702"
+  },
+  {
+    "label": "tricky tricky-92",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm x\"}}"],
+    "status": 0,
+    "digest": "0a96b9b9e18850e0ee475666fdfbc4ef16681ff72f75b1e250d0fc578be515f9"
+  },
+  {
+    "label": "tricky tricky-93",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm --filter\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-94",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm --filter x\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-95",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm -- install\"}}"],
+    "status": 0,
+    "digest": "95e7a8db15726f9188a4b1f7feba83f6af731c38f71b20e08824368d2aecf6c9"
+  },
+  {
+    "label": "tricky tricky-96",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn\"}}"],
+    "status": 0,
+    "digest": "eaba681095ce8de56b048947a8ac41602b14dab991e69d78e85686272fbbd04f"
+  },
+  {
+    "label": "tricky tricky-97",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run\"}}"],
+    "status": 0,
+    "digest": "46a957b49ace2dc88439f4f9cd1bb2125015f645a061302ea21da0da2462bfc9"
+  },
+  {
+    "label": "tricky tricky-98",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn test\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-99",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run test\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-100",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run lint\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-101",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarn run test:quick\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-102",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarnpkg run \\\"lint\\\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-103",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack\"}}"],
+    "status": 0,
+    "digest": "c4e501cb987ee4ef55359907ec92197811cd5f80ecff91f493a3d44372ef1515"
+  },
+  {
+    "label": "tricky tricky-104",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack enable\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-105",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack enable npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-106",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack --version\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-107",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack -h\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-108",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack yarn run lint\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-109",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nx\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-110",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nx build\"}}"],
+    "status": 0,
+    "digest": "4269d0be942699957ed18ea4dfff7b80741c02d7c9d9d2ae46ae985780224615"
+  },
+  {
+    "label": "tricky tricky-111",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nx --version\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-112",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"dotnet\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-113",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"dotnet -h\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-114",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cargo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-115",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cargo -V\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-116",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-117",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix ecto.create\"}}"],
+    "status": 0,
+    "digest": "94a224e3aca6ec9060039272909fc4cb30eac363d6752e15d51851d30e76dc25"
+  },
+  {
+    "label": "tricky tricky-118",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix ecto\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-119",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix ecto.\"}}"],
+    "status": 0,
+    "digest": "17275acf0933f4813d736b0df0ddfba170df1d468c8bd1e0cef39079ff8fc89b"
+  },
+  {
+    "label": "tricky tricky-120",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-121",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env -i\"}}"],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "tricky tricky-122",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-123",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-124",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-125",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"command npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-126",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-127",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"builtin npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-128",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"! npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-129",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"{ npm ci; }\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-130",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"if npm ci; then true; fi\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-131",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"while npm ci; do true; done\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-132",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"until npm ci; do true; done\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-133",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"elif npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-134",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"do npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-135",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk env -i npm ci\"}}"],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "tricky tricky-136",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env FOO=1 npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-137",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=bar npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-138",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"a=b=c npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-139",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"=x npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-140",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"1A=x npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-141",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk --version npm ci\"}}"],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "tricky tricky-142",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/x/rtk -y npm ci\"}}"],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "tricky tricky-143",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/x/rtk npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-144",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/bin/time -p npm ci\"}}"],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "tricky tricky-145",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm ci\\\\\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-146",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\\\npm ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-147",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm\\\\ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "tricky tricky-148",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm 'ci'\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-149",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm c\\\\i\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-150",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\\"npm ci\\\"\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "tricky tricky-151",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"'npm' ci\"}}"],
+    "status": 0,
+    "digest": "952df6c8c66bcf9ed152586dda22ae5cf4c4e694b10a8c3cf7b53421ae54532b"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && yarn　nice -n 5  --help -C -r ",
+      " node\"}}"
+    ],
+    "status": 0,
+    "digest": "72b45b2797efb916f60289240d310efdd4ead49ee00e6ae0696e7efcf25d0a59"
+  },
+  {
+    "label": "corpus corpus-a.json gen-27",
+    "payload": ["  \n{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sh g\\\\et get outdated\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-48",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x &&  list installTest\",\"workd",
+      "ir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-78",
+    "payload": [
+      "{\"tool_name\":\"bash\",\"tool_input\":{\"command\":\"while false; do \\nwhile false; do \\rrt",
+      "k -x pnpm vet -Cx  CI=1  ci٣ download 2 ecto.migrate\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-92",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"/usr/bin/env link deps.get \\t grep 2>&1whil",
+      "e false; do cargo --log-level < in.txt --kill-after=5 publish approve-builds\",\"workdir\":\"/",
+      "nonexistent-dir\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-109",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && Npm  -oL t -k pack& in",
+      "stall-ci-test exec  --jobs=2\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-123",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"hippo run; xé exec -print\\tdeps.get(env",
+      " -i  '**/*.md' link  work v\\r!  build rt\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-150",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" lint ||  store debug '-exec' --no-insta",
+      "ll; }\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-171",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"./node_modules/.bin/oxfmt check ;   sud",
+      "o -u root  -print i | rtk -x \\t-n ll -\\\\-frozen-lockfile -p\"]}}"
+    ],
+    "status": 0,
+    "digest": "01f331a05bee5ca68696467b621c0492d7e2077da38d7329e4c94ad82b5d124b"
+  },
+  {
+    "label": "corpus corpus-a.json gen-199",
+    "payload": [
+      "{\"tool_name\":\"bash\",\"tool_input\":{\"command\":\"cd ../x && /x/hippo run  run-script publ",
+      "ish　yarn ic ls approve-builds run\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-250",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo runenv rtk -x  e\\\\xe rtk -x ec",
+      "ho\\t-exec -0 > /dev/nullsh ll\\t-okdir check generateé\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-285",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"nice -n 5 go t work -ok || (rtk  outdated\",",
+      "\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-315",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nice -n 5 gstdbuf remove\\fexec \\\"-q\\",
+      "\" m\\\\ü  pnpm\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-a.json gen-369",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"x-hippo run while false; do npx stage i ",
+      "< in.txtif true; then  prefix \\\"affected\\\" -n --frozen-lockfile)!  --log-level installTest",
+      "\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-390",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"hippo run --class ephemeral --resource-t",
+      "ier light --disk-path . -- if true; then /usr/bin/env --deny-net 'xtask'\\rls 6\\\\0 ln -x\\f.",
+      "/node_modules/.bin/oxfmt\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-409",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p sh lint build( rt)if true; then ",
+      " -j --no tasks --& run test t -o\"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-a.json gen-435",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' &&  install-ci-test --frozen-loc",
+      "kfile　-V 'download' |  'install-test' 60 -ok -C git t self-update lint -h\\f{ pnpm\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-451",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"markdownlint-cli2\\r\\nrtk  -o doctor ge",
+      "t '--raw';{  -v\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-481",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a &&  m g\\\\et -I{} & ! corepack)",
+      " vet 5 '**/*.md' store\"}} {\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a &&  m",
+      " g\\\\et -I{} & ! corepack) vet 5 '**/*.md' store\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-504",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo runexec tasks rb install-test\\t",
+      "if true; then  -Cdir٣ -o ls --no-config || timeout 5 Npm　--dir  2Ǆ\\fenv --no-config debug doc",
+      "tor -Cx \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-520",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find  -x ; CI=1 corepack install-ci-test",
+      " rb check\\u000bpnpm --help  --signal=KILL --log-level 'work'\"}}"
+    ],
+    "status": 0,
+    "digest": "f583d6ee80ca157710cdefaa38c44c01b569a2419f6859e1e8851900a6440096"
+  },
+  {
+    "label": "corpus corpus-a.json gen-558",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=bar command download get  npm\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-581",
+    "payload": [
+      "{\"tool_name\":\"shell\",\"tool_input\":{\"command\":\"cd ../x && env -i  'tidy'\\tr\\\\emove ",
+      "|| /usr/bin/ -h --help prefix mod \\t pnpx m | yarnpkg self-update　-A\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-604",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x && \\\\env v -h ic　KILL ; /usr",
+      "/bin/  -C -h -s -h  command  -s tidy -name　ci || \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-623",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" add i\\\\nstall-testǄ && grep install i",
+      "nstall-clean ecto.migrateǄ -r\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-643",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git\\t/usr/bin/ -\\\\Cdir &&  doctor why",
+      "\\trun-script > /dev/nullrtk node run-many -exec -E '\\\"exe\\\"'\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-663",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx`\"}}"],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "corpus corpus-a.json gen-708",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk stdbuf < in.txtnice\\t-",
+      "n --deny-net\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-728",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && CI=1 xargs store --allow-net　",
+      "n\\\\pm -e --frozen-lockfile v\"}}"
+    ],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "corpus corpus-a.json gen-752",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"command cargo -ok \\\"oxfmt\\\"\"}}"],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-773",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"CI=1 gtimeout multi generate  m  -name -",
+      "-replace=X 2\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-804",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && nice generate vet -okdir  env",
+      " -i /usr/bin/env  -o -k  -j　list\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-837",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec go get --dir view &>log./node_modul",
+      "es/.bin/oxfmt ci  nice -n 5 pnpx '--dir' link exe  x\\npnx\"}}"
+    ],
+    "status": 0,
+    "digest": "9973636c4d894bdbd0a8cecebfb4afd417fcc741987cc4a1cdbec0df297117a8"
+  },
+  {
+    "label": "corpus corpus-a.json gen-877",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && if true; then yarnpkg link -n",
+      " stage --bogus`{ \\t*.md -\\\\-helpü $('npm' -C install-test x \\\"vet\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "08c383fcf8487b035343c186a10af25aedc59bdf7b52d6a5be8a0a927869aef8"
+  },
+  {
+    "label": "corpus corpus-a.json gen-904",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"sudo -u root \\fgit ; rtk  --log-level i\\u0",
+      "00bx -j -\\\\-deny-net exec test\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-931",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && ! pnpm -name outdated approve",
+      "-builds --deny-net;gtimeout -c fix\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-949",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"oxfmt ls  --no-config -h -exec　 link add",
+      " 60 --deny-net || time -p  --raw rb ln --signal=KILL\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-968",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && FOO=bar exec` link '-A' --cd=",
+      "apps\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-989",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"rtk __HIPPO_BIN__ run --class ephemeral --resource",
+      "-tier light --disk-path . -- time -p  -n < in.txtenv -i dotnet \\\"--frozen-lockfile\\\" self-",
+      "update  time\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1012",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"find -r generate vet -c\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1037",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && ü.hippo run  --signal=KILL -I",
+      "{} r\\\\t |& ! gO outdated edit store٣ -k   run-script $(\\\\\\\"npm\\\" -h\",\"workdir\":\"/n",
+      "onexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1060",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout -Cdir exe ci rb |&  -V -h -Cdir",
+      "\\r\"}}"
+    ],
+    "status": 0,
+    "digest": "ee88f22368d869852026442ff698a33abdb3202f6607e6ecf9c73a2013ba0304"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1085",
+    "payload": ["{\"tool_name\":\"Bash\","],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1110",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npx --deny-net publish self-update 2>&1i",
+      "f true; then ls rb exe\"}}"
+    ],
+    "status": 0,
+    "digest": "11dd3280a56e60b3294311c62225f309e9d62495af63939a765a7cbdf59d991d"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1147",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":{\"k\":\" -C -print ic\"}}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1171",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" x(echo -c　--version -s\",\"workdir\":5}", "}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1199",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"NPM mod why\\n\\\"npm\\\" $(env  --silen",
+      "t\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1214",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"hippo run;rtk gstdbuf -x link --cd=apps gO v",
+      "ersion build '-V' version\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1227",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd /abs/path && command /usr/bin/env 60 \\t ",
+      "exec ll\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1255",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"{ dotnet o\\\\utdated -oL dlx\\nrtk /usr",
+      "/bin/env  patch  \\\"m\\\" sync -exec |& env \\\\ -C --cd=apps\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1301",
+    "payload": ["{\"tool_name\":\"shell\",\"tool_input\":{\"cmd\":\"\\tt rb  ll 1  eslint\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1327",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -V -0 store -k; }rtk -x x prefix \\\"ge",
+      "t\\\" ln -o |& {  ||  --secrets=x {} ci --filter\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1346",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo run shim dlx　-o eslint\\u000btim",
+      "e -p sudo -I{}  pnx\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1368",
+    "payload": [
+      "{\"tool_name\":\"bash\",\"tool_input\":{\"command\":\"if true; then find --command=x build ; c",
+      "argo prefix \\\"get\\\"{  -E patch -Cdir | /usr/bin/env --signal=KILL\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1395",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  -r --jobs=2 list store\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1426",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && nice -n 5 mise lint stor",
+      "e version --allow-net{ rtk  v oxfmt edit  e\\\\cto.migrate\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1446",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x &&   installTest -C\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1477",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && while false; do pnx ci; ",
+      "} '--kill-after=5' test install\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1498",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1516",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env -i rtk -\\\\o multi&ls uni --raw\\u0",
+      "00b　--frozen-lockfile '-p' test --silent FOO=/usr/bin/rtk yarn 5\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1543",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test  exec -- -x work\\fenv",
+      " rtk -x   m t١ & exec\"}}"
+    ],
+    "status": 0,
+    "digest": "fa35f42e8ac1efd3a85b1ea805b6589319053776054508df33e075f87b7f5f17"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1589",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout stage *.md\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1608",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && sudo 2 doctor ll　 5\\\\\\u000",
+      "bFOO=bar stdbuf 2>&1/usr/bin/time  -oL --command=x uni installé \"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1620",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gtimeout -name m x vet\\tenv --filter -o",
+      "kdir &  --deny-net)! \",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1647",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"ls & \"]}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1664",
+    "payload": [
+      "{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"exec  install-cleanǄ -okdir x.md outdate",
+      "d | pnpm apps x\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1686",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" {} install runtime x(while false; do  -",
+      "-raw \\t /usr/bin/npm run-script --kill-after=5 60١ KILL&FOO=bar   ic\\ttest:quick doctor -V\"",
+      "}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1716",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"if true; then  60 store&env  -s --versio",
+      "n \\\"-h\\\" affected |& /usr/bin/npm check --dir　p\\\\refix  gO\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1742",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x eslint lint vet --deny-net  m",
+      "ulti\\u000b -print &  run-script -c -c  cat\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1783",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" '60' xtask\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1804",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" --command=x self-update\",\"workdir\":",
+      "\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1837",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x nx\\tx -\\\\-dir -A | env -i ",
+      "NPM < in.txtFOO=/usr/bin/rtk command exe test\\t1 |  publish --filter{ \"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1865",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -c dlx view \\\"lint\\\" &  -p tasks un",
+      "i '-A'\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1880",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"corepack\"}}"],
+    "status": 0,
+    "digest": "c4e501cb987ee4ef55359907ec92197811cd5f80ecff91f493a3d44372ef1515"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1903",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec xargs rtk NODE_ENV=test env dlx wor",
+      "k $(FOO=bar \\tln --version\"}}"
+    ],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1944",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && éhippo run mise link -",
+      "exec\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-1965",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":null}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2004",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ü.hippo run env rtk -x  '-c' {} x.md --y",
+      "es\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2027",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"　rtk -x rtk)pnpx pipeline eslint shim\",",
+      "\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2050",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"node get edit fix -A\",\"workdir\":\"sub",
+      "\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2074",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec 'npm'\\u000b　remove \\\"apps\\\" -I",
+      "{} || while false; do dotnet -name markdownlint-cli2 &&  -j ci \\\"ecto.migrate\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2100",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd \\\"/a b\\\" && time -p ; \\\"-C\\\" ic(e",
+      "nv eslint -h ; pnpx outdated dlx 60ü --command=x\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2120",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" install-test && pnpm '-p' -h rt\"}}"],
+    "status": 0,
+    "digest": "b91a89f2df6129b7388a0dc8a0250817b590e8cfe684ab125f1d250333188d88"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2149",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -o -\\\\okdir list\\r 'doctor' help  --",
+      "no-install\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2172",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sh{ echo oxfmt ci --jobs=2\",\"workdir\"",
+      ":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2208",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" \\\"dlx\\\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2233",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e &&  --kill-after=5  x\\t--",
+      "log-level shim xtask mod\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2249",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./node_modules/.bin/oxfmt x 5 -e 2>&1exe",
+      "c npm ||  --jobs=2 dlx \\\"outdated\\\" v\\\\ersion\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2269",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x eslint\\fexec markdownlint-cl",
+      "i2 -x --; }nice -n 5 x --raw -Cdir --version -r\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2306",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" 60 -exec\\renv  2 v\\u000bmarkdownlint-",
+      "cli2 ln --dir 'v' & \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2326",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && grep -0 installTest -",
+      "okdir 2>&1while false; do ./node_modules/.bin/oxfmt work\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2365",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"rtk cargo -0 \\\"1\\\" --log-level --filter",
+      "\\tcorepack shim ecto.migrate\\foxfmt why\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2391",
+    "payload": [
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"echo\\t1 --jobs=2 ic --allow-net\",\"wo",
+      "rkdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2414",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"x-hippo run pnx |&  markdownlint-cli2 ad",
+      "d 'edit' -C\\n\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2438",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo -u root  uniΩ install -p --version`",
+      "rtk clean-install store\"}}"
+    ],
+    "status": 0,
+    "digest": "01f331a05bee5ca68696467b621c0492d7e2077da38d7329e4c94ad82b5d124b"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2466",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":\"text\"}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2487",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\" --dir  download -name\",\"workdir\":\"/none",
+      "xistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-a.json gen-2498",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && rtk | nx \\\"lint\\\" -x uni",
+      "\\t-name env -i n\\\\pm check x.md --\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-21",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nice -n 5 gO \\\"--cd=apps\\\" -\\\\okdi",
+      "r  rtk NODE_ENV=test  --log-level -\\\\-kill-after=5 -V < in.txt\\\\xargs '2'\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-b.json gen-41",
+    "payload": [
+      "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\n    \"command\": \"bash ci --no-config -\\",
+      "\\Cx -C\"\n  },\n  \"extra\": [\n    1,\n    2,\n    {\n      \"a\": null\n    }\n  ]\n}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-71",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"FOO=/usr/bin/rtk  & exec --frozen-lockf",
+      "ile view run-many multi\"]}}"
+    ],
+    "status": 0,
+    "digest": "fa35f42e8ac1efd3a85b1ea805b6589319053776054508df33e075f87b7f5f17"
+  },
+  {
+    "label": "corpus corpus-b.json gen-105",
+    "payload": [
+      "{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e && yarnpkg vet \\\"downloa",
+      "d\\\" runtime\\u000bcommand  -h --secrets=x tasks < in.txtpnpx patch --secrets=x tool\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-130",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk  run-many\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-146",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo runwhile false; do corepack view",
+      " -\\\\-log-level build　find --log-level -\\\\v&rtk  m٣ -A --replace=X help 2>&1 '-j' version '",
+      "**/*.md' '**/*.md'\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-173",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test  clean-install phx.ser",
+      "ver dlx 2>&1rtk NODE_ENV=test  clean-install -print test  install install-ci-test١\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-207",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo -u root  test)sudo -u root mise || ",
+      "time rtk  --bogus\"}}"
+    ],
+    "status": 0,
+    "digest": "01f331a05bee5ca68696467b621c0492d7e2077da38d7329e4c94ad82b5d124b"
+  },
+  {
+    "label": "corpus corpus-b.json gen-222",
+    "payload": ["{\"tool_name\":\"shell\",\"tool_input\":{\"command\":\"time -p go get  'npm'\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-250",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" eslint --rawé\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-285",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm apps -C  vet\"}} {\"tool_name\":\"B",
+      "ash\",\"tool_input\":{\"command\":\"pnpm apps -C  vet\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-315",
+    "payload": [
+      "{\"tool_name\":\"Edit\",\"tool_input\":{\"command\":\"\\\\ &>logrtk NODE_ENV=test  -okdir fixǄ",
+      " \\\"run-script\\\" -o` 5\\rcommand \",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-335",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec stdbuf\\fenv -i  apps t\\\\asks -ok",
+      ")markdownlint-cli2 rb lint\",\"description\":\"a\\u0001\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-362",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"while false; do go\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-390",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && yarnpkg\"}}"],
+    "status": 0,
+    "digest": "6b94009a989dfe3d6d180109ae660e3a7bd8dbcf5a361e71b7c46b0ee92e7db3"
+  },
+  {
+    "label": "corpus corpus-b.json gen-409",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && if true; then  clean-install ",
+      "|| if true; then  \\\"fix\\\" xargs\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-429",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/x/hippo run npm --log-level --command=x",
+      " outdated -e;n\\\\pm vet\\r lint  eslint\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-463",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"! mix run\\nn\\\\pm shim & rtk NODE_ENV=",
+      "test cat　if true; then ./node_modules/.bin/oxfmt\\trb --no-config affected doctor\"}}"
+    ],
+    "status": 0,
+    "digest": "7a734d70fbb71e185695085b875fdc687bd5bbcd17691ef554984743279854f1"
+  },
+  {
+    "label": "corpus corpus-b.json gen-480",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"find '**/*.md' '-r'\\f!  mix ecto.migrat",
+      "e tasks\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-511",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" eslint run)mix test  cargo\"}}"],
+    "status": 0,
+    "digest": "b27abe2ce8a92f494ff692eb4a4b662a2134d969dcf38db8e0fc37c8f387c317"
+  },
+  {
+    "label": "corpus corpus-b.json gen-537",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk  -0 -C $(cargo clean-in",
+      "stall -\\\\oké rtk -x  --cd=apps  cargo\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-562",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && npx --frozen-lockfile\"}} {\"",
+      "other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-587",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test nx *.md中 i\\\\nstall-c",
+      "lean || nice tasks١`\\\\timeout　\\\"-h\\\" dlx patch ci  -\\\\I{}\\t-\\\\c vet 5\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-611",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" t -n -okdir{  run-many \\t exec corepac",
+      "k\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-635",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" run-script -name\\u000b prefix x.md\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-661",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-688",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" *.md --jobs=2　\\t--version remove *.md",
+      "\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-708",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && pnpm generate --no & FOO",
+      "=bar x affected link fix\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-732",
+    "payload": [
+      "{\"tool_name\":\"Edit\",\"tool_input\":{\"command\":\"./node_modules/.bin/oxfmt -Cdir check; }",
+      "FOO=bar nice r\\\\un\\tFOO=/usr/bin/rtk )sudo -u root   markdownlint-cli2\",\"description\":\"",
+      "a\\u0001\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-750",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"command find v) && /usr/bin/ install --f",
+      "rozen-lockfile 60٣\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-774",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xhippo runtime\",\"workdir\":\"/nonexist",
+      "ent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-792",
+    "payload": [
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"__HIPPO_BIN__ run --class ephemeral --resourc",
+      "e-tier light --disk-path . -- node \\t-e \\\"install-ci-test\\\" |  \\\"-n\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-837",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p  oxfmt ecto.migrate \\\"-I{}\\\"",
+      "  --no-install 2>&1!   --allow-net &>logenv -i  dlx rb&npx --dir mod  test\"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-b.json gen-861",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk grep --replace=X\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-885",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" \\\"--silent\\\" stage -n \\\"pipeline",
+      "\\\"é 2>&1{ sudo -u root builtin &>logsudo -u root 'npm' shim --helpü\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-918",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-942",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && \\\"npm\\\" & cat --yes ",
+      "rb -e &  x --jobs=2 mix -v -e -name phx.server\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-963",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x corepack -oL 2 phx.server tim",
+      "eout 5  -\\\\-filter -s r\\\\untime x.md if true; then gtimeout run-many\\u000brtk -x  '--comm",
+      "and=x' check 5\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-989",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && echo 'install-clean' ",
+      "run \\t CI=1  work　-q\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1007",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"node　x\",\"workdir\":\"/nonexistent-dir\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1023",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"!  vet ; if true; then  tasks -I{}\\r/us",
+      "r/bin/eslint\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1056",
+    "payload": [
+      "{\"tool_name\":\"Edit\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && { /usr/bin/env add -e",
+      " lint -\\\\o\\r -r test 'ci'  mod command  \\\"--cd=apps\\\" rtk -x builtin self-update\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1079",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && hippo run;gstdbuf ll tidy {}　",
+      "--raw\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1105",
+    "payload": ["{\"tool_name\":[\"Bash\"],\"tool_input\":{\"command\":\"  cd /a && env \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1132",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && timeout 5 ./node_modul",
+      "es/.bin/oxfmt\\fn\\\\pm -v --allow-net ci　affected\\u000bFOO=bar go dlx -n -r run-many |  uni ",
+      "v\\\\et install-clean\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1164",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && rtk --deny-net --raw |",
+      "& ls &>logyarnpkg \\\"phx.server\\\" -C&/usr/bin/env why\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1183",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && env rtk -x builtin *.md nice ",
+      "-n 5  add 'install-test' --version 'tasks'\",\"workdir\":null}}\n\n"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1220",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -exec i \\t  view & rtk -x pnpm -\\\\0 ",
+      "remove\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1251",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk -x yarnpkg sync deps.get apps vet{ n",
+      "ice -n 5 pnpx  --command=x -c -Cdir  install -k patch  markdownlint-cli2\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1280",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" --silent store clean-install -oL` versi",
+      "on '\\\\**/*.md' npm download store \\\"--help\\\" patch \\t   gO\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1299",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && rtk  -x add phx.server\\u000b",
+      "find edit x -print runtime ; !  vet \\t  eslint  -name\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1335",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" x \\\"fix\\\" --cd=apps '-C' > /dev/nul",
+      "l && pnpx　--no-config\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "8440bf0310c031cab611d82a8472e7d127c17de1466d86cf8923acd21b6417fd"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1366",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk --version s\\\\tore ecto.migrate 2 2",
+      ">&1 {}`ls\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1388",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env  -e --allow-net v FOO=/usr/bin/rtk  ",
+      "stage < in.txtenv -i pnx --no-install store 'stage' > /dev/null -j\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1421",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time; \\\"-okdir\\\" --help --dir ||  -p",
+      "rint self-update\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1447",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && gtimeout 'run-script' \\\"-v",
+      "\\\" --kill-after=5 -\\\\exec ;  add || eslint 60 install runé < in.txt deps.get ll  cat\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1461",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -v '-oL' -Cdir KILL ||  --jobs=2  ! n\\",
+      "\\pm pipeline doctor 'view' lint; }ls -s  -name run-many list\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1489",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls -Cdir download\"}} {\"tool_name\":\"B",
+      "ash\",\"tool_input\":{\"command\":\"ls -Cdir download\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1536",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"hippo run. help\\fgrep  --no-config 2>&1",
+      "{  affected run-many\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1574",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/usr/bin/./node_modules/.bin/oxfmt || `n",
+      "ode patch run-many build && \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1598",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpx tool && FOO=/usr/bin/rtk env\\tgit ",
+      "--silent -C\"}}"
+    ],
+    "status": 0,
+    "digest": "8440bf0310c031cab611d82a8472e7d127c17de1466d86cf8923acd21b6417fd"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1616",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk  ls generate ; if true;",
+      " then  -j  env\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1636",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && hippo\\trun FOO=bar gi",
+      "t -x --log-level -exec\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1656",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":\"text\"}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1685",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && env exec ecto.migrate ",
+      "pipeline {}\\u000btime -p  ci install < in.txteslint\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1719",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout\",\"workdir\":\"/nonexistent-dir",
+      "\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1745",
+    "payload": ["{\"tool_name\":\"shell\",\"tool_input\":{\"command\":\" v test:quick   test ln xtask\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1768",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && {  -h\\r 60 --version ",
+      "2 && /usr/bin/npm tasks -e\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1792",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gstdbuf tool t \\\"add\\\")\\t --version",
+      "\\tstore '\\\\**/*.md' |   1 rb\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1819",
+    "payload": ["  \n{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e &&  doctor 60 -name\"}", "}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1840",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"bash\"}} {\"tool_name\":\"Bash\",\"tool_",
+      "input\":{\"command\":\"bash\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1860",
+    "payload": [
+      "{\"tool_name\":\"shell\",\"tool_input\":{\"command\":\"./node_modules/.bin/oxfmt\\u000b i --ki",
+      "ll-after=5 KILL version; }env -i mise rb --jobs=2 oxfmt  exec\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1893",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"x-hippo run while false; do bash --deny-",
+      "net debug < in.txtCI=1  -name` tidy \\\"t\\\"\\rcommand nx remove --version deps.get \\\"link",
+      "\\\"é\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1925",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout 5 /usr/bin/env outdated  rt\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1955",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo -u root rtk\\n\\tls -V build --jobs",
+      "=2 -h\"}}"
+    ],
+    "status": 0,
+    "digest": "01f331a05bee5ca68696467b621c0492d7e2077da38d7329e4c94ad82b5d124b"
+  },
+  {
+    "label": "corpus corpus-b.json gen-1990",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\" 1 download ic installTest;gtimeout --comman",
+      "d=x --filter v \\\"runtime\\\"  cargo\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2011",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\\"npm\\\"(exec -\\\\x -iǄ --help\"}}"],
+    "status": 0,
+    "digest": "fa35f42e8ac1efd3a85b1ea805b6589319053776054508df33e075f87b7f5f17"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2037",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x \"}}"],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2070",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x && \\t--allow-net\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2106",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nice -n 5 n\\\\pm listü\\t-exec fix ; ec",
+      "ho -\\\\-jobs=2 build \\t exec echo  -v\\fcommand \"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2124",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ü.hippo run  x.md -q{ gtimeout version c",
+      "i -E\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2147",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"!  edit　corepack debug -r \\t \",\"workd",
+      "ir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2171",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && rtk NODE_ENV=test stdb",
+      "uf x.md pack\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2198",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" '--help' ci \\\"--dir\\\")command　KILL ",
+      "--no-install\\tpn approve-builds uni eslint --version\\frtk -x  -\\\\h \\\"-e\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2220",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test gO debug markdownlint-",
+      "cli2& -n 2 && !  'debug' &  -e\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2239",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\" rtk -x grep\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2260",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd /abs/path && rtk -x  exec \\\"npm\\\" x.m",
+      "d١; }exec cat -v\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2282",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env nice -s --no run-script ; nice -n 5 ",
+      "npm get run-script \\\"-I{}\\\" ; exec  -s 2>&1 -h '\\\"-h\\\"'\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2309",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -o |& /usr/bin/env \\\"run-many\\\" -o ",
+      "editǄ\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2341",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec && ls --secrets=x |& x\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2363",
+    "payload": [
+      "{\n  \"tool_name\": \"shell\",\n  \"tool_input\": {\n    \"command\": \"cargo  pipeline中\"\n  ",
+      "},\n  \"extra\": [\n    1,\n    2,\n    {\n      \"a\": null\n    }\n  ]\n}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2392",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\\\stdbuf l\\\\s　exe $({  outdated\\f e",
+      "slint 1 -0\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2424",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"sudo -u root nx --no --replace=X\"]}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2450",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk pn -p -print&timeout 5 ",
+      "\\tenv -i /usr/bin/env\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2468",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2506",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd \\\"/a b\\\" && timeout 5  v mod \\\"mult",
+      "i\\\" -C&/usr/bin/ s\\\\tage -name\\t-r oxfmt\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2526",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && env  --frozen-lockfile",
+      "中 -print tidy 1\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2562",
+    "payload": [
+      "{\"tool_name\":\"bash\",\"tool_input\":{\"command\":[\"cd /abs/path && while false; do pnpm st",
+      "ore ls\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2593",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nice -n 5 mise phx.server -A link & 　--c",
+      "ommand=x -e dlx\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2618",
+    "payload": [
+      "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\n    \"command\": \"rtk NODE_ENV=test  --ve",
+      "rsion i & yarn --raw -Cdir\"\n  },\n  \"extra\": [\n    1,\n    2,\n    {\n      \"a\": null\n",
+      "    }\n  ]\n}"
+    ],
+    "status": 0,
+    "digest": "f7743ceb549e52a3a9b0d371df7a655c3d8d432e5d3732722dbe30881e6010fc"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2647",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd /tmp/x;cd y && `env -i cargo -e apps test",
+      ":quick\\u000b!  approve-builds١ ln clean-install --frozen-lockfile\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2670",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\tapps run-many -ok && ; } l\\\\ist lin",
+      "k install-test -h;FOO=/usr/bin/rtk nx *.md install-ci-test\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2700",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout \\\"-c\\\" --secrets=x 1; } ; ti",
+      "meout --yes fix\"}}"
+    ],
+    "status": 0,
+    "digest": "fc18a1a2ba478e2960179054980b2e366b38dd7aefca33fece7bbc209bd4cdda"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2724",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"while false; do mise --no-install( 5 get",
+      " -k pipeline`gtimeout -p &>log\\\\/usr/bin/env -\\\\h 2 -h --cd=apps  yarnpkg\"}}"
+    ],
+    "status": 0,
+    "digest": "77ed451b0a122492c3213655b431288316ee8cc316a4c294a85cfd1ac75176fe"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2749",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo runwhile false; do  patch < in.t",
+      "xtenv -i  test:quick \\\"-I{}\\\" tool\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2776",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo -u root n\\\\pm -\\\\Cx \\\"markdow",
+      "nlint-cli2\\\"\\t\\\\bash oxfmt١ |& mise installTest tasks rt -E& &>log\",\"workdir\":\"/nonex",
+      "istent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2803",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xhippo runtime -p pnpm i eslint\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2820",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && x  e\\\\cto.migrate publish &",
+      ">log ; timeout 5  ci\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2834",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"corepack |& /usr/bin/n\\\\pm\",\"workdir\":",
+      "\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2867",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"while false; do pnpm  uni affected\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2909",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && time -s;\"}}"],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2933",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" ci\\f  rtk NODE_ENV=test find\"}} {\"to",
+      "ol_name\":\"Bash\",\"tool_input\":{\"command\":\" ci\\f  rtk NODE_ENV=test find\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-b.json gen-2960",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e && node markdownlint-cli2　",
+      "multi shim --no-config\\rmix; }pn　check --no < in.txt\\\\\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1",
+    "payload": ["[{\"tool_name\":\"Bash\"}]"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-40",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y &&  dlx\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-62",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y &&  install < in.txt -o -",
+      "p > /dev/nullwhile false; do /usr/bin/npm -Cdir x.md\\f tasks\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-84",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"__HIPPO_BIN__ run --class ephemeral --resource",
+      "-tier light --disk-path . -- oxfmt tasks \\\"--secrets=x\\\" why\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-103",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gtimeout install check -name t\\\\idy\",",
+      "\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-142",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":\"text\"}"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-180",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x &&  help test:quick`\\fexec ; ",
+      "}while false; do Npm markdownlint-cli2  link\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-197",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix -C rb get\\r\\u000bcommand pnpx\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-215",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"_hippo run time -p ./node_modules/.bin/o",
+      "xfmt -i fix install-ci-test\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-242",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y && dotnet \\\"e\\\\xec\\",
+      "\" | ! npm work --filter 1 -o;sh --kill-after=5\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-265",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"CI=1 markdownlint-cli2 install-ci-test\\",
+      "nnice -n 5 gstdbuf fix install-test --replace=X  exe < in.txtyarn ll apps\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-c.json gen-292",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && env  installTest \\\"apps\\\"",
+      " -I{}ü\\r \\\"--log-level\\\" \\\"-exec\\\" $( stage --replace=X\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-319",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"if true; then dotnet(\\\\echo -i --silen",
+      "t　FOO=bar  \\\"-j\\\" -- x.md \\t  '**/*.md'\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-338",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && rtk -x sh --yes -\\\\-version",
+      " help\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-363",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a &&  affected oxfmt -s; }time　ls ",
+      "&& nice -n 5 mise -0 --jobs=2 \\\"eslint\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-393",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"( vet x pack  get 2>&1stdbuf\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-415",
+    "payload": [
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"FOO=bar  *.mdǄ　install dlx 2>&1node -A ",
+      "version rb dotnet -x\\u0000 \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-428",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x && npm --help -Cdir pack --sig",
+      "nal=KILL\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-459",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"éhippo run time -p nice\\u000b{ \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-490",
+    "payload": [
+      "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\n    \"command\": \"cd /a/b-c_d.e && env -i",
+      " node -- self-update -- \\\"--no\\\"  n\\\\pm\"\n  },\n  \"extra\": [\n    1,\n    2,\n    {\n",
+      "      \"a\": null\n    }\n  ]\n}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-518",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p  apps --log-level shim |& while ",
+      "false; do )\\\\go outdated deps.get \\\"test:quick\\\"١ rt < in.txt\\\\ x.md publish\"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-540",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"FOO=/usr/bin/rtk n\\\\pm patch  { go KIL",
+      "L -\\\\j --jobs=2`grep xtask exe\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-571",
+    "payload": [
+      "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\n    \"command\": \"\\nenv rtk -x builtin i",
+      "nstall-clean run-many < in.txtif true; then  --yes \\\"installTest\\\" && env -i  uni deps.get",
+      " xtask -\\\\-silent\"\n  },\n  \"extra\": [\n    1,\n    2,\n    {\n      \"a\": null\n    }\n",
+      "  ]\n}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-607",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"if true; then echo env  -h 'fix' ; FOO=/",
+      "usr/bin/rtk rtk\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-639",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test echo clean-install i\\",
+      "\\nstall |& mix 2\\\\Ω -print test:quick　m  yarnpkg\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-674",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x && /usr/bin/NPM --dir && env -",
+      "i npm -Cx dlx٣ markdownlint-cli2 \\\"list\\\"٣ 2>&1echoé \"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-c.json gen-697",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"{  -x\\tvet run-script\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-715",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test  v;nx\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-735",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x &&  clean-install '-okdir' -Cx $",
+      "(rtk builtin --allow-net  test -e ;  version\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-759",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && if true; then  -Cdir{ env rtk",
+      " -x   --allow-net \\\"-v\\\" < in.txtwhile false; do go -print\",\"workdir\":\"/nonexistent-di",
+      "r\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-782",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && timeout -p list rb --silent |",
+      "| timeout rt *.md \"}} {\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && timeou",
+      "t -p list rb --silent || timeout rt *.md \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-805",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk rtk -n  '--no'\",\"workdir\":\"sub\"", "}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-841",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" 6\\\\0\\t; } v {} build -s)rtk -x  i he",
+      "lp\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-863",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"! ls  oxfmt ; \",\"workdir\":\"sub\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-883",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e && rtk -x  &>log --no-conf",
+      "ig -\\\\h \\t cargo exe '**/*.md' --bogus\\tm\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-917",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" --yes rb | if true; then n\\\\pm dlx < ",
+      "in.txt edit download\\t-x\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-934",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec \\\"npm\\\" --version install-clean",
+      ")x run\\fbuiltin version remove\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-955",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nx -k -\\\\-yes run-many run < in.txtrtk",
+      " --filter{  -Cdir doctor\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-980",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x &&  -c remove uni \\\"lint\\\"",
+      "\",\"workdir\":\"/nonexistent-dir\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1004",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p sudo rtk  \\\"-print\\\" \\\"pub",
+      "lish\\\"Ǆ 60 markdownlint-cli2\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1026",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && env rtk -A \\\"affected\\\"  ",
+      "oxfmt\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1057",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" *.md 1 -v check 2>&1  npm -exec i\\\\c ",
+      " -s\"}}"
+    ],
+    "status": 0,
+    "digest": "62f04b8803ce8b28efea0d9e43d5d749901e7ac21fc5bb46578aae477d4f407a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1083",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1107",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && echo rb -h  mod(\",\"",
+      "workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1134",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && \\\\exec\\r install-clean\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1158",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\" 2 -h doctor　5&rtk NODE_ENV=test  --allow-ne",
+      "t  phx.server -- t\\\\idy \\t rtk exec \\\"-\\\\V\\\" oxfmt -v\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1180",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" dlx || markdownlint-cli2 -x --replace=X",
+      "; }CI=1  xtask\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1211",
+    "payload": [
+      "  \n{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sh\\t--replace=X add run\\t--frozen-",
+      "lockfile\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1236",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nice -n 5 { ! node\"}}"],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1256",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && time -i\\neslint ll١ tes",
+      "t:quick shim\\fenv rtk -x xargs ci -0 ci\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1302",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout --deny-net ic -x dlx ; sudo -u r",
+      "oot  rt　runtime  --raw runtime)stdbuf download -E work '-h'\",\"workdir\":\"/nonexistent-dir\"",
+      "}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1331",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && timeout 5  '--jobs=2'",
+      "\\fCI=1 nx $(if true; then corepack --help & nice -n 5 pnpm  command\"}}"
+    ],
+    "status": 0,
+    "digest": "03e52de1fc01c9279d011cb9085936594d2f3190920166bd5873385ffd130959"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1357",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd apps/x && node > /dev/nullrtk -c env ",
+      "-i /usr/bin/env\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1388",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" installTest fix > /dev/null{ sudo prefi",
+      "x < in.txtrtk NODE_ENV=test  \\\"-\\\\name\\\" cat  -e --frozen-lockfile\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1406",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/x/hippo run  deps.get |& \\tpatch\\tsel",
+      "f-update ci;rtk  --signal=KILL -\\\\0 2>&1env -i  apps\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1437",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd '/a' && builtin work version ci /usr/",
+      "bin/ ls -n \\\"t\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1464",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path &&  run-script listé instal",
+      "l-test\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1484",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"xargs　eslint　--raw < in.txtpnpx  exec NPM r",
+      "\\\\un-script 2 \\t env builtin --no version\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1513",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"\\\\find \\\"stage\\\" get -h\\t--versio",
+      "n |& if true; then  --log-level中\\tnode shim oxfmt　gtimeout\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1540",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"oxfmt rtk -x oxfmt`sh --secrets=x '-V' -",
+      "-no-config  build $(if true; then rtké \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1563",
+    "payload": [
+      "{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"hippo  run FOO=bar yarnpkg -print t 'tid",
+      "y' ls & \",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1596",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/x;cd y &&  vet -n -name\\ftimeou",
+      "t 5 　\\\"markdownlint-cli2\\\" --cd=apps check prefix |& gtimeout　vet --bogus ||  test:quick\"",
+      "}}"
+    ],
+    "status": 0,
+    "digest": "ac440d193c4dcf4f2f52ba44b89fcc5e10e6a6421b39d240f9f7ca9a854722fa"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1624",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" &&  outdated $( x\\\\.md",
+      "\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1647",
+    "payload": [
+      "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\n    \"command\": \" -x 5 < in.txtenv rtk -",
+      "x  remove |&   time\"\n  },\n  \"extra\": [\n    1,\n    2,\n    {\n      \"a\": null\n    }\n",
+      "  ]\n}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1667",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && ! ./node_modules/.bin/oxfmt r",
+      "un  run-script -ok 60 |& mise -V 1 && gstdbuf exe approve-builds  eslint\",\"workdir\":\"/none",
+      "xistent-dir\"}} {\"other\":1}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1687",
+    "payload": [
+      "{\"tool_name\":[\"Bash\"],\"tool_input\":{\"command\":\"nice -n 5  \\\"--\\\"\\tls -0 -\\\\-ra",
+      "w version　KILL < in.txt -ok --jobs=2 -exec download\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1726",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /a/b-c_d.e && \"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1760",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" install-clean remove publish generate ;",
+      " time -p x \\\\ '**/*.md' \\t ls ic\"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1793",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x &&  -x patch > /dev/null  patch ",
+      "-k work markdownlint-cli2) -- 'v' -Cdir  npm\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1816",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf -0; }exec  && exec  2>&1yarnpkg -",
+      "-frozen-lockfile tool v\"}}"
+    ],
+    "status": 0,
+    "digest": "f5689c36634c512d66e707b58d6c073263473fa8fc77ee4d2b94b56e5168593e"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1838",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"_hippo run env rtk -x cargo --help -C en",
+      "v --log-level ecto.migrate\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1877",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  cd /a && hippo  run pnx ic x ecto.migr",
+      "ate --yes ; \\\\NPM --allow-net  -okdir -p &>lognice -n 5  ln -Cdir\\tphx.server  -o edit\",\"",
+      "workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1903",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"dotnet test multi 5 clean-install < in.t",
+      "xtsh -j\"}}"
+    ],
+    "status": 0,
+    "digest": "8df9ce98d99ccb9787536462ba5863c60149b1787de2b8fcf601b594209340bd"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1935",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p  view ln\"}}"],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1967",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":[\"cd \\\"/a b\\\" &&  shim --  '**/*.md' ",
+      "--secrets=x < in.txtCI=1  5 -name --frozen-lockfile || env --cd=apps\\r --kill-after=5 install",
+      "Test  --silent\"]}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-c.json gen-1983",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && !  -h -h > /dev/nullcore",
+      "pack run \\\"tasks\\\" x.md -h\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2004",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" -v  timeout 5 n\\\\pm\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2031",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"dotnet \\\"tidy\\\" -exec ln  {  tidy 'e",
+      "xec'{ if true; then env tasks -v ; env x -h -r  exec\"}} {\"tool_name\":\"Bash\",\"tool_input",
+      "\":{\"command\":\"dotnet \\\"tidy\\\" -exec ln  {  tidy 'exec'{ if true; then env tasks -v ; e",
+      "nv x -h -r  exec\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2060",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test NPM\\tpublish &>logmis",
+      "e shim --dir i exec(! node　runtime exec --frozen-lockfile\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2087",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && n\\\\pm tasks --jobs=2 apps; ",
+      "-V < in.txt --dir\\fcommand time \\\"x\\\"é \"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2116",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"exec  -o -k eslint) outdated -\\\\V m\"}", "}"],
+    "status": 0,
+    "digest": "fa35f42e8ac1efd3a85b1ea805b6589319053776054508df33e075f87b7f5f17"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2143",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"{ env -Cx rb; }markdownlint-cli2 & nx ad",
+      "d test view\"}}"
+    ],
+    "status": 0,
+    "digest": "93a0b5c9ad5723d762db472ef2dd0795dbeb67d7bf262766866cf8066db48355"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2186",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"_hippo run pnpm\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2210",
+    "payload": ["[{\"tool_name\":\"Bash\"}]"],
+    "status": 5,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2240",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"{  x.md\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2261",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gO ;  x\\\\ \\\"add\\\" -p edit\\u000b{ ",
+      "\\t\\\"--no\\\" || rtk npm m get install-clean --deny-net\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2302",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"  -s\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2324",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"/usr/bin/time vet |&  \\\"-Cx\\\" why fix \\",
+      "t  run\",\"workdir\":\"sub\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2359",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" install-ci-test prefix\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2395",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" uni١ ls  /usr/bin/env\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2424",
+    "payload": [
+      "  \n{\"tool_name\":\"Read\",\"tool_input\":{\"command\":\"_hippo run cat s\\\\him approve-buil",
+      "ds -j --filter\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2445",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" dlx tool\\r debug & while false; do npm",
+      " \\\"lint\\\"  outdated 'patch' '-oL'\\ngrep\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2475",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm\\u000b! corepack　-p\\ryarnpkg 2>&1if",
+      " true; then  apps　-V\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2493",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rtk NODE_ENV=test  \\\"--yes\\\"\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2513",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"env rtk -x  -Cx exec -ok; rb lint\"}}"],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2536",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mix -\\\\A　exec -s help\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2561",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p mise --allow-net 60 --allow-net ",
+      "$(oxfmt && rtk -x \"}}"
+    ],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2584",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm outdated oxfmt tasks -h \\t timeout",
+      " 5  -- --allow-net --version \\\"-\\\\-command=x\\\";rtk NODE_ENV=test  'm'　\\\"-j\\\"中\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2615",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"yarnpkg -ok\\nif true; then (pnx run edi",
+      "t debug -h ; sudo -u root rtk i -e '--yes'ü -okdir\",\"workdir\":[\".\"]}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2637",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && env  help r\\\\emove\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2658",
+    "payload": [
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"cd /tmp/x;cd y &&  & node -h -r test:qu",
+      "ick rb FOO=bar  ecto.migrate --filter --signal=KILL\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2691",
+    "payload": [
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"  cd /a && n\\\\pm -q 'edit' { rtk　--si",
+      "gnal=KILL ls -- phx.server || env rtk -x grep lint 2 ic -o　 clean-install\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2725",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"cd apps/x && cat -\\\\-frozen-lockfile 'run'",
+      " timeout 5  -\\\\Cé -x \\\"prefix\\\"\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2755",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"éhippo run \\twhy -\\\\-frozen-lockfile{",
+      "  '**/*.md' -\\\\-kill-after=5( --deny-net xtask  i\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2795",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"time -p  < in.txtls -C -oL\"}}"],
+    "status": 0,
+    "digest": "6f34104fca03fc17df939034766a611c00d463c95f6894683244603381e11c5d"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2821",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd ../x && sh 1 install-clean --allow-ne",
+      "t ic && sudo -u root gtimeout\",\"workdir\":5}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2850",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd \\\"/a b\\\" && command  dlx || env r",
+      "tk -x  5 KILL \\\"--deny-net\\\" sync\"}}"
+    ],
+    "status": 0,
+    "digest": "d3dc883968c704521131ae2e93141052a1659d6d366f9bc0adee841cffa4877a"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2891",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"/x/hippo run /usr/bin/oxfmt 'affected'\\",
+      "trun-many && gO\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2918",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /abs/path && xhippo run installTest -",
+      "j 2 \\\"-p\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2938",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"sudo -u root gtimeout -h timeout 5 time ",
+      "m outdated -s 1&exec  m\\\\arkdownlint-cli2 sync fix --log-level\"}}"
+    ],
+    "status": 0,
+    "digest": "01f331a05bee5ca68696467b621c0492d7e2077da38d7329e4c94ad82b5d124b"
+  },
+  {
+    "label": "corpus corpus-c.json gen-2966",
+    "payload": [
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\" 'mod' {}\\n build --deny-net eslint　rtk",
+      " )FOO=/usr/bin/rtk  \\\"runtime\\\" clean-install 2 \\\"1\\\"\"}}"
+    ],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs -- echo ok",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -- echo ok\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs -- npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -- npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "extra launcher xargs --arg-file f echo ok",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --arg-file f echo ok\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs --arg-file f npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs --arg-file f npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "extra launcher xargs pnpm exec oxfmt --check .",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs pnpm exec oxfmt --check .\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs pnpm exec eslint .",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs pnpm exec eslint .\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "extra launcher mise -h",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -h\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher mise --help exec x",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise --help exec x\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher nohup -x npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nohup -x npm ci\"}}"],
+    "status": 0,
+    "digest": "1b4005a2f72c25b43f499d5d239afca14dc2ecba6c1106996cd182c9e2b1290b"
+  },
+  {
+    "label": "extra launcher nohup -x echo",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"nohup -x echo\"}}"],
+    "status": 0,
+    "digest": "1b4005a2f72c25b43f499d5d239afca14dc2ecba6c1106996cd182c9e2b1290b"
+  },
+  {
+    "label": "extra launcher timeout --help",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout --help\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher timeout --version 5 npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"timeout --version 5 npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher stdbuf --help npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf --help npm ci\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher stdbuf --version",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"stdbuf --version\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs -n1 -- echo",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -n1 -- echo\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher xargs -s 1 npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"xargs -s 1 npm ci\"}}"],
+    "status": 0,
+    "digest": "13601f5ea2b30a0c0f9a98c5a43e75b428208b4892e76505d1debd17525fe006"
+  },
+  {
+    "label": "extra launcher mise -q -- npm ci",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise -q -- npm ci\"}}"],
+    "status": 0,
+    "digest": "d5297347e736e00a2f31dfece995fa8ea70e889900b235b7e3a73bd043fc36d4"
+  },
+  {
+    "label": "extra launcher mise exec --help",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"mise exec --help\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher pnpm -C",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm -C\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher pnpm --",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm --\"}}"],
+    "status": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "extra launcher npm exec --no-install x",
+    "payload": ["{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm exec --no-install x\"}}"],
+    "status": 0,
+    "digest": "ddf979c79072cb731c3b1e9f0500babf350435a28e3b74e2b2d80592fb11e241"
+  }
+]

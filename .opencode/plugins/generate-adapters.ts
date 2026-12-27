@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../../scripts/generate-local-adapters.sh", import.meta.url));
+const wrapper = fileURLToPath(new URL("../../scripts/run-node.sh", import.meta.url));
+const entry = fileURLToPath(new URL("../../scripts/generate-local-adapters.mjs", import.meta.url));
 
 interface Events {
   readonly subscribe: (filter: { readonly types: readonly string[] }) => AsyncIterable<unknown>;
@@ -39,7 +40,7 @@ const generateAdaptersPlugin = {
         }
       };
       try {
-        const child = spawn("bash", [script], { stdio: ["ignore", "ignore", "pipe"] });
+        const child = spawn("bash", [wrapper, entry], { stdio: ["ignore", "ignore", "pipe"] });
         // The listeners come before any use of the child's streams. When spawn hits EMFILE or ENFILE, Node returns a
         // child with no stderr stream and reports the failure as "error" on a later tick, so that event is the one warning.
         child.on("error", (failure: Readonly<Error>) => {
@@ -51,7 +52,7 @@ const generateAdaptersPlugin = {
             finish(text);
             return;
           }
-          finish(code === 0 ? "" : `Command failed: bash ${script}`);
+          finish(code === 0 ? "" : `Command failed: bash ${wrapper} ${entry}`);
         });
         // That case gives no stderr stream, so the view below admits its absence and the stream is read only when present.
         const streams: { readonly stderr?: Readable } = child;

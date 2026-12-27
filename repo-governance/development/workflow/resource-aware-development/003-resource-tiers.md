@@ -53,4 +53,4 @@ measured need, or a tier is edited after `./hippo status` shows a shorter wait.
 ## Enforcement
 
 **Unenforced by decision**, because the right tier depends on what the work really needs, which no mechanical check
-settles. `scripts/check-hippo-consumer.sh` confirms only that each guarded command carries a `--resource-tier`.
+settles. `scripts/check-hippo-consumer.mjs` confirms only that each guarded command carries a `--resource-tier`.

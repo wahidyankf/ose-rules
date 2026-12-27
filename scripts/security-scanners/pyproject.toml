@@ -5,7 +5,7 @@ name = "security-scanners"
 version = "0.0.0"
 description = "Pinned lint, static-scan, and dependency-audit tools for the repository's pull-request gates."
 requires-python = "==3.14.11"
-dependencies = ["semgrep==1.182.0", "ruff==0.17.2", "pip-audit==2.10.1"]
+dependencies = ["semgrep==1.182.0", "ruff==0.17.2", "pip-audit==2.10.1", "coverage==7.17.0"]
 
 [tool.uv]
 # Tools only: the project is never built or installed as a package.
@@ -24,6 +24,18 @@ override-dependencies = [
   "opentelemetry-instrumentation-requests==0.66b2",
   "opentelemetry-instrumentation-threading==0.66b2",
 ]
+
+[tool.coverage.run]
+# Branch coverage of the retirement script alone. The test runs it in a child process, so the child is measured too:
+# coverage.py's startup hook reads COVERAGE_PROCESS_START, which the gate sets, and the child keeps the -I isolation.
+branch = true
+parallel = true
+# The test runs the script with its own working directory, so the pattern matches the absolute path it is run by.
+include = ["*/scripts/retire-ci-node-npm.py"]
+
+[tool.coverage.report]
+fail_under = 99
+show_missing = true
 
 [tool.ruff]
 # The repository's Python files are checked by this project's pinned Ruff. The gates pass this file with --config, because

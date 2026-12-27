@@ -25,9 +25,8 @@ Inputs:
 - `growth` (`number`, optional, default `200`): the new state lines that make a folder due.
 - `trigger` (`enum`: `size`, `growth`, `handoff`, `request`; optional): the trigger that holds. When omitted, step 2
   finds it.
-- `scanner` (`command`, optional, default
-  `scripts/public-safety/outbound-preflight.sh --surface baseline --file-list <list>`): the secret scanner and its exit
-  mapping. An adopter with another scanner names it here, keeping the same mapping.
+- `scanner` (`command`, optional, default `node scripts/outbound-preflight.mjs --surface baseline --file-list <list>`):
+  the secret scanner and its exit mapping. An adopter with another scanner names it here, keeping the same mapping.
 
 The session must be the writer that HANDOFF.md names. HANDOFF.md names its writer by a session label, never by host,
 user, or path. When it names another writer, stop and report, unless the
