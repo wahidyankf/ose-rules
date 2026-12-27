@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/command-code-policy-hook.mjs\" agent-policy",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/command-code-policy-hook.mjs\" agent-policy",
             "timeout": 30,
             "failClosed": true
           }
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.mjs\"",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.mjs\"",
             "timeout": 120
           }
         ]
