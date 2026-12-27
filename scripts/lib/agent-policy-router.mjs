@@ -105,11 +105,9 @@ export function physicalPath(target) {
   let parent = path.resolve(target);
   /** @type {string[]} */
   const suffix = [];
-  while (!existsSync(parent)) {
+  // The root is the last candidate: when it is missing too, the resolution below fails with its own error.
+  while (!existsSync(parent) && parent !== path.parse(parent).root) {
     const next = path.dirname(parent);
-    if (next === parent) {
-      throw new Error("Path cannot be resolved");
-    }
     // A root ends in a separator, so its child name starts one character later than the root's length.
     const separator = next.endsWith("/") ? 0 : 1;
     suffix.unshift(parent.slice(next.length + separator));

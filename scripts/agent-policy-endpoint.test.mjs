@@ -7,9 +7,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  closeSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -254,16 +256,74 @@ await test("a compute guard that writes text that is not JSON refuses the call",
   assertRefused(decide(root, [], bash(root, "npm ci")), "could not normalize or evaluate");
 });
 
+/** One mebibyte, the size a payload needs to outlive a pipe buffer. */
+const MEBIBYTE = 1_048_576;
+/** Two mebibytes, a payload that outlives a pipe buffer twice over. */
+const TWO_MEBIBYTES = 2_097_152;
+/** The deny line the native compute hook prints in these tests. */
+const NATIVE_DENY = '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"native"}}';
+/** The native compute hook as an adopter ships it: it reads its whole standard input before it decides. */
+const NATIVE_HOOK_SOURCE = `#!/bin/bash\ncat >/dev/null\nprintf '%s' '${NATIVE_DENY}'\n`;
+
+/**
+ * Writes the native compute hook into a checkout.
+ * @param {string} root
+ */
+function writeNativeHook(root) {
+  mkdirSync(path.join(root, ".claude/hooks"), { recursive: true });
+  writeFileSync(path.join(root, ".claude/hooks/require-hippo-boundary.sh"), NATIVE_HOOK_SOURCE);
+}
+
 await test("a native compute hook takes the place of the repository guard", () => {
   const root = checkout("native-hook");
   writeFileSync(path.join(root, "hippo.lock"), "");
-  mkdirSync(path.join(root, ".claude/hooks"), { recursive: true });
-  writeFileSync(
-    path.join(root, ".claude/hooks/require-hippo-boundary.sh"),
-    "#!/bin/bash\n" +
-      'printf \'%s\' \'{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"native"}}\'\n'
-  );
+  writeNativeHook(root);
   assertRefused(decide(root, [], bash(root, "npm ci")), "native");
+});
+
+await test("a native compute hook is handed a payload larger than a pipe buffer and still decides", () => {
+  const root = checkout("native-large");
+  writeFileSync(path.join(root, "hippo.lock"), "");
+  writeNativeHook(root);
+  assertRefused(decide(root, [], bash(root, `npm ci ${"x".repeat(MEBIBYTE + 1)}`)), "native");
+});
+
+await test("the endpoint entry reads its whole standard input before it refuses an invalid harness", () => {
+  const root = checkout("entry-large", [
+    "agent-policy-endpoint.mjs",
+    "lib/agent-policy-endpoint.mjs",
+    "lib/agent-policy-router.mjs",
+    "lib/secret-guard.mjs",
+  ]);
+  const run = spawnSync(process.execPath, [path.join(root, "scripts/agent-policy-endpoint.mjs"), "--harness", "vim"], {
+    cwd: root,
+    encoding: "utf8",
+    input: "x".repeat(TWO_MEBIBYTES),
+  });
+  assert.equal(run.error, undefined);
+  assert.equal(run.status, 0);
+  assertRefused(run.stdout, "could not normalize or evaluate");
+});
+
+await test("the endpoint entry refuses a standard input that cannot be read, as a policy failure", () => {
+  const root = checkout("entry-unreadable", [
+    "agent-policy-endpoint.mjs",
+    "lib/agent-policy-endpoint.mjs",
+    "lib/agent-policy-router.mjs",
+    "lib/secret-guard.mjs",
+  ]);
+  const fd = openSync(path.join(runRoot, "write-only-stdin"), "w");
+  try {
+    const run = spawnSync(process.execPath, [path.join(root, "scripts/agent-policy-endpoint.mjs")], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: [fd, "pipe", "pipe"],
+    });
+    assert.equal(run.status, 0);
+    assertRefused(run.stdout, "could not normalize or evaluate");
+  } finally {
+    closeSync(fd);
+  }
 });
 
 await test("a memory invocation is judged for its target kind", () => {

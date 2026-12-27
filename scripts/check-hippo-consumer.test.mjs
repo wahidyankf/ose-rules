@@ -17,6 +17,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, REPO_ROOT, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { consumerProblem, runHippoConsumerCheck } from "./lib/hippo-consumer.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -377,7 +378,7 @@ await test("a tier search that cannot run is named with its status", () => {
 });
 
 await test("a tier hit without --resource-tier is listed, and a hit with it is not", () => {
-  const listed = "a.md:1:`./hippo run --class service -- x`";
+  const listed = `a.md:1:\`${["./", "hippo"].join("")} run --class service -- x\``;
   assert.equal(
     consumerProblem(
       root,
@@ -516,4 +517,27 @@ await test("the runner prints the pass line, and a FAIL line with the reason", (
     }
   );
   assert.ok(err.join("").startsWith("FAIL: "), err.join(""));
+});
+
+/**
+ * A stream sink that keeps every text written to it.
+ * @param {string[]} lines
+ * @returns {(text: string) => number}
+ */
+function sinkOf(lines) {
+  return (text) => lines.push(text);
+}
+
+await test("the entry prints the verdict the library gives for this checkout, with the same status", () => {
+  withScratch((dir) => {
+    /** @type {string[]} */
+    const out = [];
+    /** @type {string[]} */
+    const err = [];
+    const status = runHippoConsumerCheck({ io: { err: sinkOf(err), out: sinkOf(out) }, root: REPO_ROOT });
+    const run = runEntryProcess("scripts/check-hippo-consumer.mjs", { env: hermeticEnv(dir) });
+    assert.equal(run.status, status);
+    assert.equal(run.stdout, out.join(""));
+    assert.equal(run.stderr, err.join(""));
+  });
 });

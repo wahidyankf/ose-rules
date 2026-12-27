@@ -248,10 +248,7 @@ export async function bootstrapScanner(scope, work, stage) {
   if (plat === undefined) {
     scanError("unsupported platform: refusing to scan");
   }
-  const want = approvedDigest(plat);
-  if (want === undefined) {
-    scanError("no approved digest for this platform");
-  }
+  const want = APPROVED_DIGESTS[plat];
   const parent = `${cacheRoot(scope.env)}/trufflehog/${TRUFFLEHOG_VERSION}`;
   const dir = `${parent}/${plat}`;
   const bin = path.join(dir, EXECUTABLE_NAME);

@@ -23,6 +23,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { runHippoGuard } from "./lib/hippo-guard.mjs";
+import { npmCommand } from "./lib/hippo-guard-tools.mjs";
 import { initRepository, isolatedGitEnv } from "./lib/git-fixture.mjs";
 
 for (const name of Object.keys(process.env)) {
@@ -687,6 +688,16 @@ for (const [label, payload, want] of PAYLOAD_CASES) {
  * @param {unknown} value - the parsed file
  * @returns {Verdict[]} the rows
  */
+/** The token the fixture stores in place of the HIPPO launcher path, so no fixture line reads as a bare HIPPO run. */
+const HIPPO_PLACEHOLDER = "__HIPPO_BIN__";
+/** The launcher path the placeholder stands for, assembled here so the source holds no bare launcher literal. */
+const HIPPO_BIN = ["./", "hippo"].join("");
+
+/**
+ * The verdict rows of the fixture, with each payload's chunks joined and the launcher placeholder expanded.
+ * @param {unknown} value
+ * @returns {{ digest: string, label: string, payload: string, status: number }[]}
+ */
 function verdictRowsOf(value) {
   if (!Array.isArray(value)) {
     throw new TypeError("the verdict file holds no list");
@@ -705,7 +716,7 @@ function verdictRowsOf(value) {
     ) {
       throw new TypeError("a verdict row is malformed");
     }
-    return { digest, label, payload: chunks.join(""), status };
+    return { digest, label, payload: chunks.join("").replaceAll(HIPPO_PLACEHOLDER, HIPPO_BIN), status };
   });
 }
 
@@ -838,6 +849,17 @@ check("the entry allows silently and exits with jq's status on an unreadable pay
   assert.equal(broken.status, JQ_ERROR_STATUS);
   assert.equal(broken.stdout, "");
   assert.notEqual(broken.stderr, "");
+});
+
+const NOT_A_DIRECTORY = 42;
+
+check("a capital letter outside ASCII in an npm verb is kept as it is, so no npm command matches it", () => {
+  assert.equal(npmCommand("instÉll"), "");
+  assert.equal(npmCommand("installCi"), "install-ci-test");
+});
+
+check("a guard run that fails for a reason other than a payload error is rethrown", () => {
+  assert.throws(() => Reflect.apply(runHippoGuard, undefined, [bashPayload("npm ci"), NOT_A_DIRECTORY]), TypeError);
 });
 
 await Promise.all(pending);

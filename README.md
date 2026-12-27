@@ -128,12 +128,14 @@ new version, never an edit to what a published tag resolved to.
 | `markdown-lint`           | `pull-request`               | global            | `pnpm exec markdownlint-cli2`                                                                                                                                 | none here; markdownlint is tested upstream                                        |
 | `js-toolchain`            | `pull-request`               | global            | `node scripts/check-js-toolchain.mjs`                                                                                                                         | `scripts/check-js-toolchain.test.mjs`                                             |
 | `js-toolchain-tests`      | `pull-request`               | global            | `node --test scripts/check-js-toolchain.test.mjs`                                                                                                             | `scripts/check-js-toolchain.test.mjs` (is the test)                               |
+| `js-coverage`             | `pull-request`               | global            | `pnpm run test:coverage`                                                                                                                                      | c8 over every node:test file, 99 floor (`.c8rc.json`)                             |
 | `js-lint`                 | `pull-request`               | global            | `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .`                                                                                           | none here; the configuration is the check                                         |
 | `js-typecheck`            | `pull-request`               | global            | `pnpm exec tsc -p tsconfig.json`                                                                                                                              | none here; the configuration is the check                                         |
 | `js-audit`                | `pull-request`               | lockfile packages | `pnpm audit --audit-level=low`                                                                                                                                | owner: repository maintainer; failure blocks merge, see Live Registry Checks      |
 | `python-lint`             | `pull-request`               | global            | `uv run --locked --project scripts/security-scanners ruff check --config scripts/security-scanners/pyproject.toml .`                                          | none here; the configuration is the check                                         |
 | `python-format`           | `pull-request`               | global            | `uv run --locked --project scripts/security-scanners ruff format --check --config scripts/security-scanners/pyproject.toml .`                                 | none here; the configuration is the check                                         |
 | `python-tests`            | `pull-request`               | global            | `uv run --locked --project scripts/security-scanners python -I -B scripts/test-ci-node-npm.py`                                                                | `scripts/test-ci-node-npm.py` (is the test)                                       |
+| `python-coverage`         | `pull-request`               | global            | branch coverage of the retirement script, fail under 99                                                                                                       | `scripts/test-ci-node-npm.py` (is the test)                                       |
 | `semgrep-rules-test`      | `pull-request`               | global            | `uv run --locked --project scripts/security-scanners semgrep --test --config scripts/security-scanners/semgrep/rules scripts/security-scanners/semgrep/tests` | `scripts/security-scanners/semgrep/tests/` (is the test)                          |
 | `semgrep`                 | `pull-request`               | global            | `uv run --locked --project scripts/security-scanners semgrep scan --config scripts/security-scanners/semgrep/rules --error .`                                 | rules tested by `semgrep-rules-test`                                              |
 | `pip-audit`               | `pull-request`               | global            | `uv export --locked (hashes), then uv run pip-audit --require-hashes --strict`                                                                                | none here; live vulnerability check                                               |
@@ -155,11 +157,12 @@ new version, never an edit to what a published tag resolved to.
 | `shell-lint`              | `pull-request`               | global            | `scripts/check-shell-lint.mjs` (ShellCheck and shfmt, pinned; see Security Controls)                                                                          | none here; it lints every tracked shell file in its declared dialect (sh or bash) |
 
 Every check is global or runs over a commit range, because a deletion anywhere can break an unaffected document: link,
-index, registry, and harness-parity checks read the whole tree. The repository's runtime code is its gate tooling: Bash
-scripts, JavaScript and TypeScript scripts, and one Python script with its test. Those scripts carry the tests named in
-the Test location column, and `test:unit` runs the Node.js ones. The repository has no product runtime, no behaviour
-corpus, and no coverage floor; decision D19 records the coverage exemption, and no network denial applies. Markdown line
-length (`MD013`) stays disabled by the catalog's own decision; oxfmt wraps prose at 120 columns instead.
+index, registry, and harness-parity checks read the whole tree. The repository's runtime code is its gate tooling: thin
+Bash wrappers, JavaScript and TypeScript scripts, and one Python script with its test. Those scripts carry the tests
+named in the Test location column, and `test:unit` runs the Node.js ones. The repository has no product runtime and no
+behaviour corpus, and no network denial applies. `js-coverage` and `python-coverage` fail below 99% coverage of the code
+under `scripts/`; the harness plugins outside it are not measured. Markdown line length (`MD013`) stays disabled by the
+catalog's own decision; oxfmt wraps prose at 120 columns instead.
 
 ### Security Controls
 

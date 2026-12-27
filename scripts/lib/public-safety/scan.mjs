@@ -145,7 +145,7 @@ function startStatus(error) {
  * @param {NodeJS.Signals | null} signal
  * @returns {number}
  */
-function exitStatus(status, signal) {
+export function exitStatus(status, signal) {
   if (status !== null) {
     return status;
   }
@@ -163,11 +163,11 @@ function startNotice(command, error) {
 }
 
 /**
- * The bytes of a chunk a child wrote.
+ * The bytes of a chunk a child wrote. A stream with no encoding emits Buffers; a string is encoded as UTF-8.
  * @param {unknown} chunk
  * @returns {Buffer}
  */
-function bufferOf(chunk) {
+export function bufferOf(chunk) {
   return Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
 }
 

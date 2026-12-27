@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ENTRIES, isolatedEnv, tempDir, CHILD_TIMEOUT_OPTION } from "./lib/public-safety-test-harness.mjs";
+import { ENTRIES, isolatedEnv, tempDir, CHILD_TIMEOUT_OPTION } from "./lib/public-safety/test-harness.mjs";
 
 const EXIT_CLEAN = 0;
 const EXIT_BLOCKED = 1;

@@ -403,6 +403,17 @@ async function runCalls(calls, index, context) {
 }
 
 /**
+ * Refuses a call that names no delegated policy. The payload is read first, so the caller never writes into a closed
+ * pipe, as the shell wrapper's standard input was always drained.
+ * @param {() => string | Promise<string>} readStdin
+ * @returns {Promise<number>}
+ */
+async function refuseUnread(readStdin) {
+  await readStdin();
+  return EXIT_REFUSED;
+}
+
+/**
  * Runs one native pre-tool call through the policy named by the registration. Returns the status the hook exits with.
  * @param {{ root: string, args: readonly string[], hookDirectory: string, readStdin: () => string | Promise<string>, io?: typeof stdio, commands?: Commands, env?: NodeJS.ProcessEnv }} options
  * @returns {Promise<number>}
@@ -417,7 +428,7 @@ export async function runCommandCodePolicyHook({
   env = process.env,
 }) {
   if (args.length !== ARGUMENT_COUNT) {
-    return EXIT_REFUSED;
+    return refuseUnread(readStdin);
   }
   const [policy = ""] = args;
   // The external layout keeps its hooks in commandcode/hooks, and its delegates in claude/hooks.
@@ -432,7 +443,7 @@ export async function runCommandCodePolicyHook({
   }
   const delegate = delegateCommand(policy, root, external);
   if (delegate === null) {
-    return EXIT_REFUSED;
+    return refuseUnread(readStdin);
   }
   let calls;
   try {

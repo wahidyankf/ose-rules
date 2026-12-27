@@ -15,6 +15,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { runCompleteGate } from "./lib/check-complete.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -279,4 +280,42 @@ await test("the gate receives the Git variables scrubbed and the status it retur
   assert.equal(third.command, path.join("/checkout", "rhino"));
   assert.deepEqual(third.args, ["gate", "run", "--surface", "pull-request", "--base", "base1", "--head", "head1"]);
   assert.equal(third.cwd, "/checkout");
+});
+
+/**
+ * Writes a git stand-in whose merge-base answer is the given shell lines. Every other call runs the real git by its
+ * absolute path, so the stand-in never calls itself.
+ * @param {string} dir
+ * @param {string} mergeBase - the shell lines that answer the merge-base call
+ * @returns {string} the directory to put first on PATH
+ */
+function gitStandIn(dir, mergeBase) {
+  const bin = path.join(dir, "bin");
+  mkdirSync(bin);
+  const script = `#!/bin/sh
+if [ "$1" = merge-base ]; then
+${mergeBase}
+fi
+exec ${REAL_GIT} "$@"
+`;
+  writeFileSync(path.join(bin, "git"), script, { mode: MODE_EXECUTABLE });
+  return bin;
+}
+
+await test("the entry exits with the status of a failed merge-base, through its own process", () => {
+  withScratch((dir) => {
+    const shell = ["  echo 'fatal: stand-in merge-base failure' >&2", `  exit ${EXIT_GIT}`].join("\n");
+    const run = runEntryProcess(ENTRY, { env: hermeticEnv(dir, { PATH: gitStandIn(dir, shell) }) });
+    assert.equal(run.status, EXIT_GIT);
+    assert.match(run.stderr, /stand-in merge-base failure/u);
+  });
+});
+
+await test("the entry refuses a change with no commit since origin/main, through its own process", () => {
+  withScratch((dir) => {
+    const bin = gitStandIn(dir, `  exec ${REAL_GIT} rev-parse HEAD`);
+    const run = runEntryProcess(ENTRY, { env: hermeticEnv(dir, { PATH: bin }) });
+    assert.equal(run.status, EXIT_USAGE);
+    assert.match(run.stderr, /no commit since origin\/main to gate/u);
+  });
 });

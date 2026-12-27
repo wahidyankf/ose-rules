@@ -11,7 +11,9 @@ import {
   CHILD_TIMEOUT_OPTION,
   standInText,
   runLeaf,
-} from "./lib/public-safety-test-harness.mjs";
+  runNode,
+  stubScannerCache,
+} from "./lib/public-safety/test-harness.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -382,7 +384,7 @@ await test("a suite started under a hook's Git variables still builds fixtures a
     [
       'import assert from "node:assert/strict";',
       'import { execFileSync } from "node:child_process";',
-      'import { mkdtempSync } from "node:fs";',
+      'import { mkdtempSync, rmSync } from "node:fs";',
       'import os from "node:os";',
       'import path from "node:path";',
       'import { test } from "node:test";',
@@ -390,8 +392,12 @@ await test("a suite started under a hook's Git variables still builds fixtures a
       "const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !selectors.includes(name)));",
       'test("a fixture repository is built and committed in isolation", () => {',
       '  const fixture = mkdtempSync(path.join(os.tmpdir(), "hook-fixture-"));',
-      '  execFileSync("git", ["init", "-q", fixture], { env });',
-      '  assert.equal(execFileSync("git", ["-C", fixture, "rev-parse", "--show-toplevel"], { encoding: "utf8", env }).trim(), fixture);',
+      "  try {",
+      '    execFileSync("git", ["init", "-q", fixture], { env });',
+      '    assert.equal(execFileSync("git", ["-C", fixture, "rev-parse", "--show-toplevel"], { encoding: "utf8", env }).trim(), fixture);',
+      "  } finally {",
+      "    rmSync(fixture, { force: true, recursive: true });",
+      "  }",
       "});",
       "",
     ].join("\n")
@@ -454,4 +460,21 @@ await test("an unreadable term-screening program is a scan error, never a clean 
   assert.equal(run.status, EXIT_SCAN_ERROR);
   assert.match(run.text, /blocked scan-error/u);
   assert.ok(!run.text.includes("zz-synthetic-private-name"));
+});
+
+await test("the real gate entry refuses an unset surface and passes a clean message", (t) => {
+  const dir = tempDir(t);
+  const cache = stubScannerCache(path.join(dir, "cache"));
+  const tmp = path.join(dir, "tmp");
+  mkdirSync(tmp);
+  const env = { PUBLIC_SAFETY_CACHE: cache, TMPDIR: tmp };
+  const refused = runNode(ENTRIES.gate, [], { cwd: root, env: { ...env, RHINO_GATE_SURFACE: undefined } });
+  assert.equal(refused.status, EXIT_SCAN_ERROR);
+  assert.equal(refused.text, "[public-safety] blocked scan-error RHINO_GATE_SURFACE is unset\n");
+  const clean = runNode(ENTRIES.gate, [], {
+    cwd: root,
+    env: { ...env, PUBLIC_SAFETY_MESSAGE: "an ordinary declared message", RHINO_GATE_SURFACE: "commit-msg" },
+  });
+  assert.equal(clean.status, EXIT_CLEAN, clean.text);
+  assert.ok(clean.text.endsWith("[public-safety] commit-msg: clean\n"), clean.text);
 });

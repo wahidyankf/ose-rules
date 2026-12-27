@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  closeSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -12,7 +14,8 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { after, test } from "node:test";
+import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { runMusePolicyHook } from "./lib/muse-policy-hook.mjs";
 import { initRepository } from "./lib/git-fixture.mjs";
 
@@ -23,9 +26,11 @@ const scratchHome = path.join(scratch, "home");
 const RANDOM_RADIX = 36;
 /** The characters of a random name that the fixtures skip, the leading zero and point. */
 const RANDOM_SKIP = 2;
+/** The attempts a removal makes when the platform reports a busy entry, so a late write cannot leave the scratch behind. */
+const RM_RETRIES = 5;
 mkdirSync(scratchHome);
-after(() => {
-  rmSync(scratch, { force: true, recursive: true });
+process.on("exit", () => {
+  rmSync(scratch, { force: true, maxRetries: RM_RETRIES, recursive: true });
 });
 const ENTRY = path.join(repo, "scripts/muse-policy-hook.mjs");
 const EXIT_ALLOW = 0;
@@ -307,4 +312,59 @@ await test("the configured PreToolUse command refuses with status 2 when the ent
   const checkout = fixtureCheckout("throw new Error('crashed entry');\n");
   const result = runPreToolCommand(checkout, `${path.dirname(process.execPath) + path.delimiter}/usr/bin:/bin`);
   assert.equal(result.status, EXIT_DENY, result.stderr);
+});
+
+const EXIT_DENY_STATUS = 2;
+
+await test("the entry refuses an invalid argument list, through its own process", () => {
+  withScratch((dir) => {
+    const refusal = runEntryProcess("scripts/muse-policy-hook.mjs", { env: hermeticEnv(dir), input: "{}" });
+    assert.equal(refusal.status, EXIT_DENY_STATUS);
+    assert.equal(refusal.stderr, "Invalid Muse hook payload.\n");
+  });
+});
+
+/** Two mebibytes, a payload that outlives a pipe buffer twice over. */
+const TWO_MEBIBYTES = 2_097_152;
+
+await test("the entry refuses an empty payload, through its own process", () => {
+  withScratch((dir) => {
+    const refusal = runEntryProcess("scripts/muse-policy-hook.mjs", {
+      args: ["agent-policy"],
+      env: hermeticEnv(dir),
+      input: "",
+    });
+    assert.equal(refusal.status, EXIT_DENY_STATUS);
+    assert.equal(refusal.stderr, "Empty Muse hook payload.\n");
+  });
+});
+
+await test("the entry refuses when standard input cannot be read, as an empty payload", () => {
+  withScratch((dir) => {
+    const fd = openSync(path.join(dir, "write-only"), "w");
+    try {
+      const refusal = runEntryProcess("scripts/muse-policy-hook.mjs", {
+        args: ["agent-policy"],
+        env: hermeticEnv(dir),
+        stdinFd: fd,
+      });
+      assert.equal(refusal.status, EXIT_DENY_STATUS);
+      assert.equal(refusal.stderr, "Empty Muse hook payload.\n");
+    } finally {
+      closeSync(fd);
+    }
+  });
+});
+
+await test("the entry reads its whole standard input before it refuses invalid arguments", () => {
+  withScratch((dir) => {
+    const refusal = runEntryProcess("scripts/muse-policy-hook.mjs", {
+      args: ["bogus"],
+      env: hermeticEnv(dir),
+      input: "x".repeat(TWO_MEBIBYTES),
+    });
+    assert.equal(refusal.error, undefined);
+    assert.equal(refusal.status, EXIT_DENY_STATUS);
+    assert.equal(refusal.stderr, "Invalid Muse hook payload.\n");
+  });
 });

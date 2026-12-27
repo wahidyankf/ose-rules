@@ -1106,10 +1106,19 @@ const processIo = {
 export function runGuard(entry, io = processIo) {
   /** @type {Dict | undefined} */
   let result;
+  // Standard input is read first, on every path, so a refusal never leaves the caller writing into a closed pipe. A
+  // read that fails leaves no text, which the parse below refuses as it refuses any other text that is not JSON.
+  /** @type {string} */
+  let payload;
+  try {
+    payload = io.readStdin();
+  } catch {
+    payload = "";
+  }
   try {
     const root = realpathSync(path.resolve(path.dirname(realpathSync(entry)), ".."));
     result = decide(
-      JSON.parse(io.readStdin()),
+      JSON.parse(payload),
       JSON.parse(readFileSync(path.resolve(root, ".agents/agent-policy.json"), "utf8")),
       root
     );

@@ -47,7 +47,7 @@ export function utf8ByteString(text) {
  */
 export function splitNul(text) {
   const parts = text.split(NUL);
-  const tail = parts.pop() ?? "";
+  const [tail = ""] = parts.splice(-1);
   return { records: parts, tail };
 }
 
@@ -112,7 +112,7 @@ export function addedLines(diff) {
       return { binary: true, text: "" };
     }
     if (record.startsWith(HUNK_HEADER)) {
-      const field = record.replace(HUNK_START, "").split(HUNK_FIELD_SEPARATOR)[0] ?? "";
+      const [field = ""] = record.replace(HUNK_START, "").split(HUNK_FIELD_SEPARATOR);
       const start = Number.parseInt(field, DECIMAL);
       line = Number.isNaN(start) ? 0 : start;
       inHunk = true;

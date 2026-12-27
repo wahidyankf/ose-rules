@@ -9,7 +9,8 @@ const FLAG = "--hook-directory";
 const FLAG_ARGUMENTS = 2;
 
 /**
- * Reads all of standard input as text. A closed standard input reads as empty, which the hook refuses.
+ * Reads all of standard input as text. A closed standard input reads as empty, which the hook allows: the shell wrapper
+ * read empty input through jq, which printed nothing, so no delegate ran and the status was 0.
  * @returns {Promise<string>}
  */
 async function readStandardInput() {

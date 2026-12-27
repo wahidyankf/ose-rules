@@ -16,3 +16,7 @@ overrides:
   "markdown-it@<14.3.3": 14.3.3
   "katex@<0.18.2": 0.18.10
   smol-toml: 1.9.1
+  # Transitive security fixes for c8's test-exclude (glob and minimatch). Each pin is the newest release at least 14 days
+  # old on the bump date (2026-12-27, cutoff 2026-12-13) with no OSV entry. See docs/reference/security-waivers.md.
+  "minimatch@>=7.0.0 <11.0.13": 11.0.13
+  "glob@>=13.0.0 <14.0.9": 14.0.9

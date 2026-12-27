@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -15,6 +16,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
 const work = realpathSync(mkdtempSync(path.join(os.tmpdir(), "generate-adapters-")));
@@ -929,3 +931,12 @@ await test(
     );
   }
 );
+
+await test("the entry does nothing under CI and exits 0, through its own process, leaving its home empty", () => {
+  withScratch((dir) => {
+    const run = runEntryProcess("scripts/generate-local-adapters.mjs", { env: hermeticEnv(dir) });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout + run.stderr, "");
+    assert.deepEqual(readdirSync(path.join(dir, "home")), []);
+  });
+});

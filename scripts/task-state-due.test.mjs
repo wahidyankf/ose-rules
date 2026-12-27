@@ -19,6 +19,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
 const ENTRY = path.join(repo, "scripts/task-state-due.mjs");
@@ -671,4 +672,20 @@ await test("a throttle that cannot write its marker stays quiet, as does a missi
   appendFileSync(markerDirectory, "not a directory\n");
   expectSilent("a file where the marker directory belongs", ["--throttled"]);
   assert.ok(lstatSync(markerDirectory).isFile());
+});
+
+const DUE_ENTRY = "scripts/task-state-due.mjs";
+const EXIT_OK = 0;
+
+await test("the entry exits 0 whatever its arguments, and its only output is a hook report", () => {
+  withScratch((dir) => {
+    for (const args of [["--event", "Probe", "--throttled"], ["--bogus"]]) {
+      const run = runEntryProcess(DUE_ENTRY, { args, env: hermeticEnv(dir) });
+      assert.equal(run.status, EXIT_OK, run.stderr);
+      assert.equal(run.stderr, "");
+      if (run.stdout !== "") {
+        assert.equal(typeof JSON.parse(run.stdout), "object");
+      }
+    }
+  });
 });

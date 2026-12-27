@@ -990,7 +990,7 @@ gates:
           - { literal: scripts/lib/public-safety/seams.test.mjs }
           - { literal: scripts/lib/public-safety/terms.test.mjs }
           - { literal: scripts/lib/public-safety/text.test.mjs }
-          - { literal: scripts/lib/public-safety-test-harness.test.mjs }
+          - { literal: scripts/lib/public-safety/test-harness.test.mjs }
       run-on:
         pull-request:
           reason: "The scanner regression suite needs the pull-request checkout; local hooks must remain bounded."
@@ -1211,6 +1211,16 @@ gates:
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: js-coverage
+      type: check
+      command:
+        executable: pnpm
+        args:
+          - { literal: run }
+          - { literal: test:coverage }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
     - id: js-lint
       type: check
       command:
@@ -1296,6 +1306,21 @@ gates:
           - { literal: -I }
           - { literal: -B }
           - { literal: scripts/test-ci-node-npm.py }
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: python-coverage
+      type: check
+      command:
+        executable: bash
+        args:
+          - literal: -c
+          - literal:
+              'set -eu; export COVERAGE_RCFILE="$PWD/scripts/security-scanners/pyproject.toml"
+              COVERAGE_PROCESS_START="$PWD/scripts/security-scanners/pyproject.toml"
+              COVERAGE_FILE="$PWD/scripts/security-scanners/.coverage"; cov() { uv run --locked --project
+              scripts/security-scanners coverage "$@"; }; cov erase; cov run scripts/test-ci-node-npm.py; cov combine;
+              cov report'
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."

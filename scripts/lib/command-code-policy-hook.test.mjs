@@ -407,3 +407,18 @@ await test("admissionClass gives a push its cache class on any command line, and
   assert.equal(admissionClass("format-lint-markdown", { tool_input: { file_path: EXIT_NINE } }), "");
   assert.equal(admissionClass("block-env-file-access", { tool_input: { file_path: "a.md" } }), "");
 });
+
+await test("a refusal for a call without a delegated policy reads the standard input first", async () => {
+  let reads = 0;
+  const status = await runCommandCodePolicyHook({
+    args: ["not-a-policy"],
+    hookDirectory,
+    readStdin: () => {
+      reads += 1;
+      return "";
+    },
+    root,
+  });
+  assert.equal(status, EXIT_REFUSED);
+  assert.equal(reads, 1);
+});

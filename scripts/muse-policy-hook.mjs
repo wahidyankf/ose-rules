@@ -18,8 +18,11 @@ async function readStandardInput() {
   }
 }
 
+// Standard input is read whole before any check, so a refusal on any path never leaves the caller writing into a closed
+// pipe.
+const payload = await readStandardInput();
 process.exitCode = await runMusePolicyHook({
   args: process.argv.slice(FIRST_ARGUMENT),
-  readStdin: readStandardInput,
+  readStdin: () => payload,
   root: path.resolve(import.meta.dirname, ".."),
 });

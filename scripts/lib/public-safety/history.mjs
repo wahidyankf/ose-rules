@@ -35,19 +35,19 @@ export function parseChanges(text) {
   const changes = [];
   let index = 0;
   while (index < tokens.length) {
-    const status = tokens[index] ?? "";
+    const [status = ""] = tokens.slice(index, index + 1);
     index += 1;
     if (index >= terminated) {
       scanError("a commit's change list is truncated");
     }
-    const old = tokens[index] ?? "";
+    const [old = ""] = tokens.slice(index, index + 1);
     index += 1;
     let next = old;
     if (status.startsWith(RENAME_PREFIX)) {
       if (index >= terminated) {
         scanError("a commit's change list is truncated");
       }
-      next = tokens[index] ?? "";
+      [next = ""] = tokens.slice(index, index + 1);
       index += 1;
     }
     changes.push({ next, old, status });

@@ -11,7 +11,7 @@ import {
   realProgram,
   CHILD_TIMEOUT_OPTION,
   standInText,
-} from "./lib/public-safety-test-harness.mjs";
+} from "./lib/public-safety/test-harness.mjs";
 
 const TRUFFLEHOG_VERSION = "3.97.1";
 const EXIT_CLEAN = 0;

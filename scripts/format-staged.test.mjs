@@ -17,6 +17,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { runFormatStaged } from "./lib/format-staged.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -217,4 +218,15 @@ await test("the library formats the eligible present paths in order and stops at
 
 await test("the library lists nothing for an empty selection", () => {
   assert.equal(runFormatStaged({ files: [], run: () => EXIT_FORMATTER }), 0);
+});
+
+await test("the entry skips the paths the formatter does not own, through its own process", () => {
+  withScratch((dir) => {
+    const notes = path.join(dir, "notes.txt");
+    writeFileSync(notes, "text\n");
+    const deleted = path.join(dir, "deleted.md");
+    const run = runEntryProcess("scripts/format-staged.mjs", { args: [notes, deleted], env: hermeticEnv(dir) });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout + run.stderr, "");
+  });
 });

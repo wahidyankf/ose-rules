@@ -131,13 +131,13 @@ placeholder would destroy what the artifact means, the artifact has no place in 
 ```bash
 node --test scripts/outbound-preflight.test.mjs scripts/outbound-preflight-faults.test.mjs \
   scripts/outbound-preflight-cache.test.mjs scripts/check-public-safety.test.mjs \
-  scripts/lib/public-safety/*.test.mjs scripts/lib/public-safety-test-harness.test.mjs
+  scripts/lib/public-safety/*.test.mjs
 ```
 
 `pnpm run test:unit` runs the same files with the rest of the unit suite. A RED run installs a stub that refuses
 nothing, which points both entries at it, with `node --import` and a data URL that calls `installRedStub`; every refusal
 assertion must then fail. The shared helpers, including the depth bound on PATH stand-ins, are in
-`scripts/lib/public-safety-test-harness.mjs`.
+`scripts/lib/public-safety/test-harness.mjs`.
 
 Each file of the former shell suite is covered by these node:test names. Titles are shortened here; the file names are
 exact.

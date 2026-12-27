@@ -15,6 +15,7 @@
     "lint": "./hippo run --class ephemeral --resource-tier light --disk-path . -- oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node --test scripts/*.test.mjs scripts/lib/*.test.mjs scripts/lib/public-safety/*.test.mjs",
+    "test:coverage": "c8 node --test scripts/*.test.mjs scripts/lib/*.test.mjs scripts/lib/public-safety/*.test.mjs",
     "test:quick": "pnpm run typecheck && pnpm run lint && pnpm run test:unit",
     "check:hippo-consumer": "./hippo run --class ephemeral --resource-tier light --disk-path . -- node ./scripts/check-hippo-consumer.mjs",
     "check:complete": "./hippo run --class ephemeral --resource-tier heavy --disk-path . -- node ./scripts/check-complete.mjs"
@@ -23,6 +24,7 @@
     "@commitlint/cli": "19.8.1",
     "@commitlint/config-conventional": "19.8.1",
     "@types/node": "24.19.2",
+    "c8": "12.0.0",
     "husky": "9.1.7",
     "js-yaml": "5.4.1",
     "markdownlint-cli2": "0.23.2",

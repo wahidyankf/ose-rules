@@ -358,13 +358,14 @@ async function gateRun(base, here, env) {
 }
 
 /**
- * Runs the gate for one surface. A refusal is written as a scan error, and the working directory is removed.
- * @param {{ env: NodeJS.ProcessEnv, here: string }} input
+ * Runs the gate for one surface. A refusal is written as a scan error, and the working directory is removed. A caller
+ * that passes sinks receives the output in place of the process streams.
+ * @param {{ env: NodeJS.ProcessEnv, here: string, sinks?: import("./scan.mjs").Sinks }} input
  * @returns {Promise<number>}
  */
 export async function runCheck(input) {
-  const { env, here } = input;
-  const base = newScope({ cwd: here, env });
+  const { env, here, sinks } = input;
+  const base = newScope({ cwd: here, env, sinks });
   return withInterruptWatch(base, async () => {
     try {
       return await gateRun(base, here, env);

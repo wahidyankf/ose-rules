@@ -4,6 +4,7 @@ import { accessSync, constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, rm
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { runTrackedPathGuard, signalHandler } from "./lib/tracked-paths.mjs";
 import { pathToFileURL } from "node:url";
 
@@ -502,3 +503,49 @@ await test("a signal removes the scratch directory and re-raises the signal with
   handler();
   assert.deepEqual(calls, ["cleanup", [process.pid, "SIGHUP"]]);
 });
+
+await test("the entry passes the tracked-path guard over this checkout, through its own process", () => {
+  withScratch((dir) => {
+    const run = runEntryProcess("scripts/check-tracked-paths.mjs", { env: hermeticEnv(dir) });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stderr, "");
+  });
+});
+
+const SIGNAL_DELIVERIES = 2;
+const SIGNAL_TIMEOUT_MS = 10_000;
+const SIGNAL_POLL_MS = 50;
+
+await test(
+  "the default signal handler runs its cleanup and passes the signal on to this process",
+  { timeout: SIGNAL_TIMEOUT_MS },
+  async () => {
+    let cleaned = 0;
+    const deliveries = [];
+    const twice = new Promise((resolve) => {
+      const counter = () => {
+        deliveries.push("SIGCONT");
+        if (deliveries.length === SIGNAL_DELIVERIES) {
+          process.off("SIGCONT", counter);
+          resolve(deliveries.length);
+        }
+      };
+      process.on("SIGCONT", counter);
+    });
+    process.on(
+      "SIGCONT",
+      signalHandler("SIGCONT", () => {
+        cleaned += 1;
+      })
+    );
+    // The interval keeps the event loop alive until the signals arrive, so the wait is not abandoned.
+    const keepAlive = setInterval(() => null, SIGNAL_POLL_MS);
+    process.kill(process.pid, "SIGCONT");
+    try {
+      assert.equal(await twice, SIGNAL_DELIVERIES);
+    } finally {
+      clearInterval(keepAlive);
+    }
+    assert.equal(cleaned, 1);
+  }
+);

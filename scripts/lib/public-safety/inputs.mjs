@@ -31,26 +31,11 @@ const DEFAULT_SURFACE_LABEL = "input";
  */
 
 /**
- * The text of an argument that names something, such as a surface or a path.
- * @param {Argument | undefined} value
- * @returns {string}
- */
-function textOf(value) {
-  if (value === undefined) {
-    return "";
-  }
-  return typeof value === "string" ? value : value.toString("utf8");
-}
-
-/**
  * The bytes of a text argument.
- * @param {Argument | undefined} value
+ * @param {Argument} value
  * @returns {Buffer}
  */
 function bytesArgument(value) {
-  if (value === undefined) {
-    return Buffer.alloc(0);
-  }
   return typeof value === "string" ? Buffer.from(value, "utf8") : value;
 }
 
@@ -91,7 +76,7 @@ function surfaceLabel(surface) {
  * Stages a text argument as a file under the work directory, with a newline after it, as the shell's printf did.
  * @param {Pass} pass
  * @param {{ work: string }} context
- * @param {Argument | undefined} value
+ * @param {Argument} value
  */
 function addText(pass, context, value) {
   pass.textCount += 1;
@@ -171,27 +156,25 @@ function addNamesList(pass, context, listFile) {
 }
 
 /**
- * Applies one flag and its value to the pass. An unknown flag refuses the scan.
+ * Applies one flag and its value to the pass. The caller has already refused every flag the leaf does not take.
  * @param {Pass} pass
  * @param {{ scope: import("./scan.mjs").Scope, work: string }} context
  * @param {string} flag
- * @param {Argument | undefined} value
+ * @param {Argument} value
  */
 function applyFlag(pass, context, flag, value) {
   if (flag === "--surface") {
-    pass.surface = textOf(value);
+    pass.surface = String(value);
   } else if (flag === "--terms") {
-    pass.termsFile = textOf(value);
+    pass.termsFile = String(value);
   } else if (flag === "--text") {
     addText(pass, context, value);
   } else if (flag === "--file") {
-    addFile(pass, context, textOf(value));
+    addFile(pass, context, String(value));
   } else if (flag === "--file-list") {
-    addFileList(pass, context, textOf(value));
-  } else if (flag === "--names-list") {
-    addNamesList(pass, context, textOf(value));
+    addFileList(pass, context, String(value));
   } else {
-    scanError("unrecognized argument");
+    addNamesList(pass, context, String(value));
   }
 }
 
@@ -206,9 +189,12 @@ export function parseArguments(argv, context) {
   /** @type {Pass} */
   const pass = { inputs: [], namesCount: 0, surface: "", termsFile: context.defaultTerms, textCount: 0 };
   for (let index = 0; index < argv.length; index += FLAG_PAIR) {
-    const flag = textOf(argv[index]);
+    const flag = String(argv[index]);
+    if (!VALUE_FLAGS.has(flag)) {
+      scanError("unrecognized argument");
+    }
     const value = argv[index + 1];
-    if (VALUE_FLAGS.has(flag) && value === undefined) {
+    if (value === undefined) {
       scanError(`${flag} needs a value`);
     }
     applyFlag(pass, context, flag, value);

@@ -17,7 +17,7 @@ import {
   STAND_IN_DEPTH_LIMIT,
   standInText,
   tempDir,
-} from "./public-safety-test-harness.mjs";
+} from "./test-harness.mjs";
 
 const SAVED = { gate: ENTRIES.gate, leaf: ENTRIES.leaf };
 const CHILD_EXIT_STATUS = 3;

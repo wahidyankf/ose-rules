@@ -1303,4 +1303,27 @@ check("the router command passes its session directory and writes the refusal it
   assert.match(written[0] ?? "", /Destination policy endpoint is unavailable/u);
 });
 
+check("a call with no repository root is skipped, and a repeated target is sent once", async () => {
+  const seenFile = path.join(runFixture, "dedupe-seen.json");
+  const repo = endpointRepo("dedupe", String.raw`printf "%s\n" "$(cat)" >>"${seenFile}"`);
+  const target = { repo_root: repo, target_kind: "dereference", target_path: "f" };
+  const decision = await evaluateDestinations(
+    [
+      invocationOf({ repo_root: undefined, target_kind: "dereference", target_path: "x" }),
+      invocationOf(target),
+      invocationOf(target),
+    ],
+    {}
+  );
+  assert.equal(decision, undefined);
+  const deliveries = readFileSync(seenFile, "utf8")
+    .split("\n")
+    .filter((line) => line !== "");
+  assert.equal(deliveries.length, 1);
+});
+
+check("a payload that normalizes to no calls is refused as one that could not be normalized", async () => {
+  assert.match(reasonOf(await route([], { harness: "claude" })), /could not normalize/u);
+});
+
 await Promise.all(pending);

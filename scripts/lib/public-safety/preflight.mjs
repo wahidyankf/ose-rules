@@ -22,18 +22,21 @@ const NEWLINE = "\n";
  */
 
 /**
- * Creates the run's private working directory under the temporary directory, as the shell does.
+ * Creates the run's private working directory under the temporary directory, as the shell does. A directory that cannot
+ * be created is undefined, and the run refuses.
  * @param {import("./scan.mjs").Scope} scope
- * @returns {string}
+ * @returns {string | undefined}
  */
 function makeWork(scope) {
   const base =
     scope.env.TMPDIR === undefined || scope.env.TMPDIR === "" ? DEFAULT_TEMPORARY_DIRECTORY : scope.env.TMPDIR;
+  let work;
   try {
-    return mkdtempSync(path.join(base, "public-safety."));
+    work = mkdtempSync(path.join(base, "public-safety."));
   } catch {
-    return scanError("cannot create a working directory");
+    // Left undefined: the run refuses before it reads anything.
   }
+  return work;
 }
 
 /**
@@ -124,30 +127,26 @@ async function execute(context, argv, defaultTerms) {
  */
 export async function runPreflight(argv, options) {
   const { defaultTerms, scope } = options;
-  let work;
-  try {
-    work = makeWork(scope);
-  } catch (error) {
-    if (!(error instanceof ScanError)) {
-      throw error;
-    }
-    refuse(scope, error.message);
+  const work = makeWork(scope);
+  if (work === undefined) {
+    refuse(scope, "cannot create a working directory");
     return EXIT_SCAN_ERROR;
   }
   /** @type {import("./scanner.mjs").Stage} */
   const stage = { dir: undefined };
   const ledger = { path: path.join(work, "findings.txt") };
+  let status = EXIT_SCAN_ERROR;
   try {
-    return await execute({ ledger, scope, stage, work }, argv, defaultTerms);
+    status = await execute({ ledger, scope, stage, work }, argv, defaultTerms);
   } catch (error) {
     refuse(scope, error instanceof ScanError ? error.message : "the scan failed unexpectedly");
-    return EXIT_SCAN_ERROR;
   } finally {
     rmSync(work, { force: true, recursive: true });
     if (stage.dir !== undefined) {
       rmSync(stage.dir, { force: true, recursive: true });
     }
   }
+  return status;
 }
 
 /**

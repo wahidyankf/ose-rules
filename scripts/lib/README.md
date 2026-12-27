@@ -21,5 +21,7 @@ calls one function here. Each module's tests sit beside its entry, in the parent
   `hippo-guard-text.mjs` (bash text and classes), `hippo-guard-tools.mjs` and `hippo-guard-launchers.mjs` (package
   managers and launchers), `hippo-guard-judge.mjs` (per-program verbs), and `hippo-guard-rules.mjs` (verb tables).
 - `git-fixture.mjs`: isolated Git for test fixtures, which no inherited GIT_ selector or global configuration can reach.
-- `public-safety-test-harness.mjs`: the public-safety tests' shared helpers: entry paths, isolated children, real
+- `entry-run.mjs`: runs an entry script as its own Node process for a test, in a hermetic environment and scratch
+  directory.
+- `public-safety/test-harness.mjs`: the public-safety tests' shared helpers: entry paths, isolated children, real
   programs, stand-ins with a depth bound, and the RED stub that a RED run installs.

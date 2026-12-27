@@ -289,7 +289,8 @@ function judgePayload(input, cwd) {
   let workdir = fieldText(documents, (document) => field(field(document, "tool_input"), "workdir"));
   const leading = LEADING_CD.exec(command);
   if (leading !== null && !ANOTHER_CD.test(command.slice(leading[0].length))) {
-    workdir = leading[1] ?? workdir;
+    // The pattern's directory group is mandatory, so a match always captures it.
+    workdir = String(leading[1]);
   }
   if (!shipsConsumer(repositoryRoot(workdir === "" ? "." : workdir, cwd))) {
     return ALLOW;

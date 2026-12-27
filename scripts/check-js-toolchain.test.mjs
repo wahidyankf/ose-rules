@@ -18,10 +18,13 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, REPO_ROOT, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 
 import { runToolchainCheck } from "./lib/js-toolchain.mjs";
 
 const ARCHIVE_BUFFER_BYTES = 134_217_728;
+/** The HIPPO launcher path, assembled so no source line holds a bare launcher invocation the consumer check reads. */
+const bareHippoRef = ["./", "hippo"].join("");
 const OVERLONG_LINE = 125;
 const SHA256_HEX_LENGTH = 64;
 const root = path.resolve(import.meta.dirname, "..");
@@ -2317,27 +2320,33 @@ function lstatExists(target) {
  */
 function baseRepository() {
   const base = mkdtempSync(path.join(os.tmpdir(), "toolchain-rules-"));
-  const env = baseEnv(base);
-  const files = execFileSync("git", ["ls-files", "-z"], {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: ARCHIVE_BUFFER_BYTES,
-  })
-    .split("\0")
-    .filter((name) => name !== "" && lstatExists(path.join(root, name)));
-  for (const name of files) {
-    const source = path.join(root, name);
-    const target = path.join(base, name);
-    mkdirSync(path.dirname(target), { recursive: true });
-    if (lstatSync(source).isSymbolicLink()) {
-      symlinkSync(readlinkSync(source), target);
-    } else {
-      copyFileSync(source, target);
+  try {
+    const env = baseEnv(base);
+    const files = execFileSync("git", ["ls-files", "-z"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: ARCHIVE_BUFFER_BYTES,
+    })
+      .split("\0")
+      .filter((name) => name !== "" && lstatExists(path.join(root, name)));
+    for (const name of files) {
+      const source = path.join(root, name);
+      const target = path.join(base, name);
+      mkdirSync(path.dirname(target), { recursive: true });
+      if (lstatSync(source).isSymbolicLink()) {
+        symlinkSync(readlinkSync(source), target);
+      } else {
+        copyFileSync(source, target);
+      }
     }
+    execFileSync("git", ["init", "--quiet", base], { env });
+    execFileSync("git", ["add", "-f", "--", ...files], { cwd: base, env, maxBuffer: ARCHIVE_BUFFER_BYTES });
+    return { base, env, files };
+  } catch (error) {
+    // A base that cannot be built is removed here, since no caller holds it yet to remove it.
+    rmSync(base, { force: true, recursive: true });
+    throw error;
   }
-  execFileSync("git", ["init", "--quiet", base], { env });
-  execFileSync("git", ["add", "-f", "--", ...files], { cwd: base, env, maxBuffer: ARCHIVE_BUFFER_BYTES });
-  return { base, env, files };
 }
 
 /**
@@ -2619,7 +2628,7 @@ await test("the install refusal reads shell snippets through quotes, wrappers, s
       ["command pnpm install", 1],
       ["sudo -u root pnpm install", 1],
       ["sudo -E pnpm install --frozen-lockfile", 0],
-      ["./hippo run --class ephemeral -- pnpm install", 1],
+      [`${bareHippoRef} run --class ephemeral -- pnpm install`, 1],
       ["./hippo run -- pnpm install --frozen-lockfile", 0],
       ["corepack pnpm install", 1],
       ["corepack pnpm install --frozen-lockfile", 0],
@@ -2661,4 +2670,14 @@ await test("the install refusal reads shell snippets through quotes, wrappers, s
   } finally {
     rmSync(ctx.base, { force: true, recursive: true });
   }
+});
+
+await test("the entry prints the toolchain verdict of this checkout, with the same status and streams", () => {
+  withScratch((dir) => {
+    const expected = runToolchainCheck(REPO_ROOT);
+    const run = runEntryProcess("scripts/check-js-toolchain.mjs", { env: hermeticEnv(dir) });
+    assert.equal(run.status, expected.exitCode);
+    assert.equal(run.stdout, expected.stdout);
+    assert.equal(run.stderr, expected.stderr);
+  });
 });

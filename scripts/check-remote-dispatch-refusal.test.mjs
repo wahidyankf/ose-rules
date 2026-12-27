@@ -14,6 +14,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { contractProblem, runRemoteDispatchCheck } from "./lib/remote-dispatch-refusal.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -221,4 +222,12 @@ await test("the runner prints the pass line, and a FAIL line with the reason", (
   );
   assert.equal(err.length, 1);
   assert.ok(err.join("").startsWith("FAIL: "), err.join(""));
+});
+
+await test("the entry passes this checkout's remote-dispatch contract, through its own process", () => {
+  withScratch((dir) => {
+    const run = runEntryProcess("scripts/check-remote-dispatch-refusal.mjs", { env: hermeticEnv(dir) });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "Remote-dispatch refusal contract: PASS\n");
+  });
 });

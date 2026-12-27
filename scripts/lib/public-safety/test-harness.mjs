@@ -2,11 +2,22 @@
 // timeout and without the repository-local Git variables, and how a PATH stand-in reaches the real program. Test code
 // only: no production module imports this file.
 import { execFileSync, spawnSync } from "node:child_process";
-import { accessSync, constants, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  accessSync,
+  chmodSync,
+  constants,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "..", "..");
+const root = path.resolve(import.meta.dirname, "..", "..", "..");
 
 /** The timeout every spawned test child gets, so a hung child fails its test instead of stalling the run. */
 export const CHILD_TIMEOUT_MS = 120_000;
@@ -179,4 +190,184 @@ export function installRedStub() {
   ENTRIES.gate = stub;
   ENTRIES.leaf = stub;
   return stub;
+}
+
+/** The pinned TruffleHog version a scanner cache is keyed by. */
+export const TRUFFLEHOG_VERSION = "3.97.1";
+const MODE_EXECUTABLE = 0o755;
+const SCANNER_NAME = "trufflehog";
+const STAMP_NAME = "trufflehog.sha256";
+
+/** The fixed Git identity fixture commits use, so no commit depends on the host's configuration. */
+export const FIXTURE_IDENTITY = ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"];
+
+/**
+ * The platform name a scanner is cached under on this host, as the leaf names it.
+ * @returns {string}
+ */
+export function hostPlatform() {
+  const system = os.platform() === "darwin" ? "darwin" : "linux";
+  const machine = os.arch() === "arm64" ? "arm64" : "amd64";
+  return `${system}_${machine}`;
+}
+
+/**
+ * Quotes a text as one Bash word in single quotes, so no expansion or word splitting reaches it.
+ * @param {string} text
+ * @returns {string}
+ */
+export function shellQuote(text) {
+  return `'${text.replaceAll("'", String.raw`'\''`)}'`;
+}
+
+/**
+ * Writes an executable script from Bash lines, with the depth guard a stand-in carries.
+ * @param {string} file
+ * @param {readonly string[]} lines
+ */
+export function writeScript(file, lines) {
+  writeFileSync(file, standInText([...lines]));
+  chmodSync(file, MODE_EXECUTABLE);
+}
+
+/**
+ * Writes a PATH stand-in: the given Bash lines run first, then the real program by its absolute path, resolved before
+ * PATH changes. A line that exits ends the call, which is how a stand-in makes the failure it stands for.
+ * @param {string} dir
+ * @param {string} name
+ * @param {readonly string[]} lines
+ * @returns {string} the stand-in's path
+ */
+export function writeStandIn(dir, name, lines) {
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, name);
+  writeScript(file, [...lines, `exec ${shellQuote(realProgram(name))} "$@"`]);
+  return file;
+}
+
+/**
+ * A Git stand-in that answers each call whose arguments contain a rule's match with the rule's lines, and passes every
+ * other call to the real Git.
+ * @param {string} dir
+ * @param {readonly { match: string, lines: readonly string[] }[]} rules
+ * @returns {string} the directory, for PATH
+ */
+export function gitStandIn(dir, rules) {
+  mkdirSync(dir, { recursive: true });
+  const arms = rules.flatMap(({ match, lines }) => [`*${shellQuote(match)}*)`, ...lines, ";;"]);
+  writeStandIn(dir, "git", ['case "$*" in', ...arms, "esac"]);
+  return dir;
+}
+
+/**
+ * The PATH a child gets when a stand-in directory is put first on it.
+ * @param {string} dir
+ * @returns {string}
+ */
+export function pathWith(dir) {
+  return `${dir}${path.delimiter}${process.env.PATH ?? ""}`;
+}
+
+/**
+ * The stub scanner the cache tests use: it reports each file line that holds a GitHub-shaped token, and exits 183 when
+ * it reports one.
+ * @returns {string[]}
+ */
+const STUB_RECORD = `{"DetectorName":"Github","SourceMetadata":{"Data":{"Filesystem":{"file":"%s","line":%s}}}}`;
+
+/**
+ * The stub scanner the tests use: it reports each file line that holds a GitHub-shaped token, as one JSON record the
+ * leaf reads with jq, and exits 183 when it reports one.
+ * @returns {string[]}
+ */
+export function stubScannerLines() {
+  return [
+    "set -uo pipefail",
+    'dir=""',
+    'for arg in "$@"; do [[ -d "$arg" ]] && dir="$arg"; done',
+    "found=0",
+    "while IFS= read -r file; do",
+    "  line=$(grep -nE -- 'ghp_[A-Za-z0-9_]{36,255}' \"$file\" 2>/dev/null | head -1 | cut -d: -f1)",
+    '  [[ -z "$line" ]] && continue',
+    "  found=1",
+    `  printf '${STUB_RECORD}\\n' "$file" "$line"`,
+    'done < <(find "$dir" -type f 2>/dev/null | sort)',
+    '[[ "$found" -eq 1 ]] && exit 183',
+    "exit 0",
+  ];
+}
+
+/**
+ * The SHA-256 digest of a file, as lowercase hexadecimal.
+ * @param {string} file
+ * @returns {string}
+ */
+export function fileDigest(file) {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+/**
+ * Places the stub scanner in a cache root, stamped with its own digest, so the leaf verifies it and uses it without a
+ * download.
+ * @param {string} cache - the cache root the leaf reads
+ * @returns {string} the cache root
+ */
+export function stubScannerCache(cache) {
+  const parent = path.join(cache, "trufflehog", TRUFFLEHOG_VERSION, hostPlatform());
+  mkdirSync(parent, { recursive: true });
+  const bin = path.join(parent, SCANNER_NAME);
+  writeScript(bin, stubScannerLines());
+  writeFileSync(path.join(parent, STAMP_NAME), `${fileDigest(bin)}\n`);
+  return cache;
+}
+
+/**
+ * Runs Git in a repository under the isolated environment, with the fixture identity, and returns its trimmed output.
+ * @param {string} repo
+ * @param {readonly string[]} args
+ * @param {Record<string, string | undefined>} [extra]
+ * @returns {string}
+ */
+export function gitIn(repo, args, extra = {}) {
+  return execFileSync("git", ["-C", repo, ...FIXTURE_IDENTITY, ...args], {
+    ...CHILD_TIMEOUT_OPTION,
+    encoding: "utf8",
+    env: isolatedEnv(extra),
+  }).trim();
+}
+
+/**
+ * Creates an empty repository at a directory.
+ * @param {string} repo
+ */
+export function initRepo(repo) {
+  mkdirSync(repo, { recursive: true });
+  execFileSync("git", ["init", "-q", repo], { ...CHILD_TIMEOUT_OPTION, env: isolatedEnv() });
+}
+
+/**
+ * Writes a file of a repository, creating its directories.
+ * @param {string} repo
+ * @param {string} rel
+ * @param {string} content
+ */
+export function writeRepoFile(repo, rel, content) {
+  mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+  writeFileSync(path.join(repo, rel), content);
+}
+
+/**
+ * Writes one file of a repository, stages that file alone, commits it, and returns the full commit ID. Nothing else
+ * is staged, so an untracked scripts directory stays untracked.
+ * @param {string} repo
+ * @param {string} rel
+ * @param {string} content
+ * @param {string} message
+ * @returns {string}
+ */
+export function commitFile(repo, rel, content, message) {
+  writeRepoFile(repo, rel, content);
+  gitIn(repo, ["add", "--", rel]);
+  gitIn(repo, ["commit", "-q", "-m", message]);
+  return gitIn(repo, ["rev-parse", "HEAD"]);
 }

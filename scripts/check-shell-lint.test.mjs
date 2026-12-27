@@ -16,6 +16,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { hermeticEnv, runEntry as runEntryProcess, withScratch } from "./lib/entry-run.mjs";
 import { runShellLint } from "./lib/shell-lint.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -524,4 +525,14 @@ await test("a bash directive names the bash group, and a group with no file is n
   } finally {
     rmSync(made.base, { force: true, recursive: true });
   }
+});
+
+await test("the entry refuses with the unusable status when the pinned tools are not on PATH", () => {
+  withScratch((dir) => {
+    const bin = path.join(dir, "bin");
+    mkdirSync(bin);
+    const run = runEntryProcess("scripts/check-shell-lint.mjs", { env: hermeticEnv(dir, { PATH: bin }) });
+    assert.equal(run.status, EXIT_UNUSABLE);
+    assert.match(run.stderr, /shfmt is not installed/u);
+  });
 });

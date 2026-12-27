@@ -582,4 +582,30 @@ check("the entry runs as a command, refusing a protected reference and staying s
   });
   assert.equal(allowedRun.stdout, "");
 });
+check("runGuard refuses when its standard input cannot be read", () => {
+  /** @type {string[]} */
+  const written = [];
+  runGuard(path.join(tmpdir(), "no-such-entry-for-the-secret-guard.mjs"), {
+    readStdin: () => {
+      throw new Error("unreadable standard input");
+    },
+    write: (text) => written.push(text),
+  });
+  assert.match(written[0] ?? "", /could not be loaded; tool refused/u);
+});
+check("runGuard reads its standard input even when its own entry cannot be resolved", () => {
+  /** @type {number[]} */
+  const reads = [];
+  /** @type {string[]} */
+  const written = [];
+  runGuard(path.join(tmpdir(), "no-such-entry-for-the-secret-guard.mjs"), {
+    readStdin: () => {
+      reads.push(1);
+      return JSON.stringify(bash("echo ready"));
+    },
+    write: (text) => written.push(text),
+  });
+  assert.equal(reads.length, 1);
+  assert.match(written[0] ?? "", /could not be loaded; tool refused/u);
+});
 await Promise.all(pending);

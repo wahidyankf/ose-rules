@@ -13,7 +13,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { ENTRIES, isolatedEnv, CHILD_TIMEOUT_OPTION, standInText } from "./lib/public-safety-test-harness.mjs";
+import { ENTRIES, isolatedEnv, CHILD_TIMEOUT_OPTION, standInText } from "./lib/public-safety/test-harness.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -111,6 +111,7 @@ function tarLines() {
     'case "$FAKE_TAR_MODE" in',
     'tar-fail) echo -n partial > "$dest/trufflehog"; exit 1 ;;',
     'dangling) ln -s "$CASE_TMP/absent" "$dest/trufflehog"; exit 0 ;;',
+    'noexec) cat "$STUB" > "$dest/trufflehog"; exit 0 ;;',
     "esac",
     'cp "$STUB" "$dest/trufflehog" || exit 1',
     'if [[ "$FAKE_TAR_MODE" == hold ]] && mkdir "$FAKE_SCENARIO/first-extraction" 2>/dev/null; then',
@@ -161,6 +162,7 @@ function mvLines() {
     "#!/usr/bin/env bash",
     'case "$*" in',
     "*.stage.*)",
+    '  [[ "$FAKE_MV_FAIL" == 1 ]] && exit 1',
     '  if [[ "$FAKE_MV_RACE" == 1 ]] && mkdir "$FAKE_SCENARIO/mv-raced" 2>/dev/null; then',
     '    "$NODE" "$LEAF" --surface commit --terms "$TERMS" --text \'ordinary clean text\' > "$FAKE_SCENARIO/winner-output" 2>&1',
     '    echo -n "$?" > "$FAKE_SCENARIO/winner-exit"',
@@ -168,6 +170,18 @@ function mvLines() {
     "  ;;",
     "esac",
     'exec env PATH="$FAKE_ORIG_PATH" mv "$@"',
+  ];
+}
+
+/**
+ * The fake chmod: with FAKE_CHMOD set to noop, the mode change does nothing, so an extracted file keeps its mode.
+ * @returns {string[]}
+ */
+function chmodLines() {
+  return [
+    "#!/usr/bin/env bash",
+    'if [[ "$FAKE_CHMOD" == noop ]]; then exit 0; fi',
+    'exec env PATH="$FAKE_ORIG_PATH" chmod "$@"',
   ];
 }
 
@@ -214,10 +228,13 @@ function scenario(t, name) {
   writeScript(path.join(bin, "tar"), tarLines());
   writeScript(path.join(bin, "shasum"), shasumLines());
   writeScript(path.join(bin, "mv"), mvLines());
+  writeScript(path.join(bin, "chmod"), chmodLines());
   execFileSync("cp", [path.join(bin, "shasum"), path.join(bin, "sha256sum")], { ...CHILD_TIMEOUT_OPTION });
   const env = isolatedEnv({
     CASE_TMP: base,
+    FAKE_CHMOD: "real",
     FAKE_DIGEST_FAIL: "0",
+    FAKE_MV_FAIL: "0",
     FAKE_MV_RACE: "0",
     FAKE_ORIG_PATH: process.env.PATH ?? "",
     FAKE_SCENARIO: scenarioDir,
@@ -465,5 +482,40 @@ await test("an empty leftover platform directory does not block publication", (t
   mkdirSync(s.final, { recursive: true });
   assert.equal(runOnce(s, "normal").status, EXIT_CLEAN);
   assertEntry(s.final);
+  assertNoStaging(s.parent);
+});
+
+const READ_ONLY_DIRECTORY = 0o555;
+const WRITABLE_DIRECTORY = 0o755;
+
+await test("a publish whose rename fails refuses, and publishes no scanner entry", (t) => {
+  const s = scenario(t, "mv-fail");
+  const run = runOnce(s, "normal", { FAKE_MV_FAIL: "1" });
+  assert.equal(run.status, EXIT_SCAN_ERROR);
+  assert.ok(run.text.includes("scan-error cannot publish the scanner cache entry"));
+  assert.ok(!existsSync(path.join(s.final, "trufflehog")));
+  assert.ok(!existsSync(path.join(s.final, "trufflehog.sha256")));
+});
+
+await test("a staging directory that cannot be created in the cache refuses before any extraction", (t) => {
+  const s = scenario(t, "read-only-cache");
+  mkdirSync(s.parent, { recursive: true });
+  chmodSync(s.parent, READ_ONLY_DIRECTORY);
+  try {
+    const run = runOnce(s, "normal");
+    assert.equal(run.status, EXIT_SCAN_ERROR);
+    assert.ok(run.text.includes("scan-error cannot create a staging directory for the scanner"));
+    assert.ok(!existsSync(s.final));
+  } finally {
+    chmodSync(s.parent, WRITABLE_DIRECTORY);
+  }
+});
+
+await test("an extracted scanner that is not executable after its mode change refuses, and publishes nothing", (t) => {
+  const s = scenario(t, "not-executable");
+  const run = runOnce(s, "noexec", { FAKE_CHMOD: "noop" });
+  assert.equal(run.status, EXIT_SCAN_ERROR);
+  assert.ok(run.text.includes("scan-error the scanner is not executable after extraction"));
+  assert.ok(!existsSync(path.join(s.final, "trufflehog.sha256")));
   assertNoStaging(s.parent);
 });

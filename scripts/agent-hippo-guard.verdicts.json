@@ -1501,7 +1501,7 @@
   {
     "label": "corpus corpus-a.json gen-989",
     "payload": [
-      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"rtk ./hippo run --class ephemeral --resource",
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"cmd\":\"rtk __HIPPO_BIN__ run --class ephemeral --resource",
       "-tier light --disk-path . -- time -p  -n < in.txtenv -i dotnet \\\"--frozen-lockfile\\\" self-",
       "update  time\"}}"
     ],
@@ -2253,7 +2253,7 @@
   {
     "label": "corpus corpus-b.json gen-792",
     "payload": [
-      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"./hippo run --class ephemeral --resourc",
+      "{\"tool_name\":\"Bash \",\"tool_input\":{\"command\":\"__HIPPO_BIN__ run --class ephemeral --resourc",
       "e-tier light --disk-path . -- node \\t-e \\\"install-ci-test\\\" |  \\\"-n\\\"\"}}"
     ],
     "status": 0,
@@ -2963,7 +2963,7 @@
   {
     "label": "corpus corpus-c.json gen-84",
     "payload": [
-      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"./hippo run --class ephemeral --resource",
+      "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"__HIPPO_BIN__ run --class ephemeral --resource",
       "-tier light --disk-path . -- oxfmt tasks \\\"--secrets=x\\\" why\",\"workdir\":\"sub\"}}"
     ],
     "status": 0,
