@@ -1211,8 +1211,8 @@ await test("the toolchain checker accepts supported headings, scopes class (c), 
       path.join(root, "scripts/check-js-toolchain.mjs"),
       path.join(fixture, "scripts/check-js-toolchain.mjs")
     );
-    mkdirSync(path.join(fixture, "scripts/lib"), { recursive: true });
-    symlinkSync(path.join(root, "scripts/lib/js-toolchain.mjs"), path.join(fixture, "scripts/lib/js-toolchain.mjs"));
+    // The archive already carries HEAD's copy of the library, so the working-tree copy replaces it here.
+    copyFileSync(path.join(root, "scripts/lib/js-toolchain.mjs"), path.join(fixture, "scripts/lib/js-toolchain.mjs"));
     execFileSync("git", ["init", "--quiet", `--template=${templates}`, fixture], { env });
     const fixturePath = realpathSync(fixture);
     const gitPath = path.join(fixturePath, ".git");

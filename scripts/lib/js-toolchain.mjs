@@ -106,6 +106,22 @@ function recordOf(value) {
 }
 
 /**
+ * Reads an element at an index the caller has already proven is present. An absent element is a fault in this module,
+ * never in the checked input, so it stops the check rather than passing on a fallback value.
+ * @template T The type of each element of the list.
+ * @param {readonly T[]} list
+ * @param {number} index
+ * @returns {T}
+ */
+export function element(list, index) {
+  const value = list[index];
+  if (value === undefined) {
+    throw new RangeError(`no element at index ${index}`);
+  }
+  return value;
+}
+
+/**
  * @param {string} text
  * @returns {Readonly<Record<string, unknown>>}
  */
@@ -287,7 +303,7 @@ function envPrefixWidth(part) {
   let index = 1;
   const optionWidth = 2;
   while (part[index]?.startsWith("-")) {
-    const option = expandLongOption(part[index] ?? "", [
+    const option = expandLongOption(element(part, index), [
       "ignore-environment",
       "env0-from",
       "default-signal",
@@ -342,13 +358,13 @@ function wrapperPrefixWidth(first, part) {
   let index = 1;
   const optionWidth = 2;
   while (part[index]?.startsWith("-") || isSudoAssignment(first, part[index] ?? "")) {
-    if (isSudoAssignment(first, part[index] ?? "")) {
+    if (isSudoAssignment(first, element(part, index))) {
       index += 1;
       continue;
     }
     const option =
       first === "sudo"
-        ? expandLongOption(part[index] ?? "", [
+        ? expandLongOption(element(part, index), [
             "askpass",
             "auth-type",
             "bell",
@@ -381,7 +397,7 @@ function wrapperPrefixWidth(first, part) {
             "version",
             "validate",
           ])
-        : (part[index] ?? "");
+        : element(part, index);
     if (option === "--") {
       return index + 1;
     }
@@ -433,7 +449,7 @@ function hippoPrefixWidth(part) {
   let run = false;
   const optionWidth = 2;
   while (index < part.length) {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "run" && !run) {
       run = true;
       index += 1;
@@ -466,7 +482,7 @@ function timeoutPrefixWidth(part) {
   let index = 1;
   const optionWidth = 2;
   while (index < part.length) {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "--") {
       index += 1;
       break;
@@ -552,8 +568,9 @@ const NODE_TOOL_LEAVES = new Set(["node", "nodejs"]);
  * @returns {boolean} Whether a literal tool name, with any version removed, is a Node.js name.
  */
 function isNodeTool(tool) {
-  const name = tool.split("@")[0] ?? "";
-  return NODE_TOOL_LEAVES.has(name.split(/[:/]/u).at(-1) ?? "");
+  const name = element(tool.split("@"), 0);
+  const leaves = name.split(/[:/]/u);
+  return NODE_TOOL_LEAVES.has(element(leaves, leaves.length - 1));
 }
 
 /**
@@ -585,7 +602,7 @@ function toolListNamesNode(tokens) {
 function miseSubcommandIndex(part) {
   let index = 1;
   while (part[index]?.startsWith("-")) {
-    const option = part[index] ?? "";
+    const option = element(part, index);
     if (MISE_VALUE_OPTIONS.has(option)) {
       index += MISE_VALUE_OPTION_WIDTH;
     } else if (
@@ -829,8 +846,8 @@ const NPM_SCRIPT_SUBCOMMANDS = new Set([
  */
 function npmNamesInstall(args) {
   let index = 0;
-  while (index < args.length && (args[index] ?? "").startsWith("-")) {
-    const option = args[index] ?? "";
+  while (index < args.length && element(args, index).startsWith("-")) {
+    const option = element(args, index);
     if (option.includes("=") || NPM_BOOLEAN_OPTIONS.has(option)) {
       index += 1;
     } else if (NPM_VALUE_OPTIONS.has(option)) {
@@ -889,7 +906,7 @@ function npmNamesInstall(args) {
 function operandsWidth(part, valueOptions) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    index += valueOptions.has(part[index] ?? "") ? PAIR : 1;
+    index += valueOptions.has(element(part, index)) ? PAIR : 1;
   }
   if (part[index] === "--") {
     index += 1;
@@ -906,7 +923,7 @@ function operandsWidth(part, valueOptions) {
 function flockPrefixWidth(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "-c" || token === "--command") {
       return 0;
     }
@@ -926,7 +943,7 @@ function flockPrefixWidth(part) {
 function npxPrefixWidth(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "-c" || token === "--call" || token.startsWith("--call=")) {
       return 0;
     }
@@ -987,7 +1004,7 @@ const PNPM_SHORT_VALUE_OPTIONS = new Set(["-C", "-F"]);
 function pnpmExecWidth(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-")) {
-    const option = part[index] ?? "";
+    const option = element(part, index);
     index += PNPM_VALUE_OPTIONS.has(option) || PNPM_SHORT_VALUE_OPTIONS.has(option) ? PAIR : 1;
   }
   if (!PNPM_EXEC_SUBCOMMANDS.has(part[index] ?? "")) {
@@ -1011,7 +1028,7 @@ function corepackWidth(part) {
   while ((part[index] ?? "").startsWith("-")) {
     index += 1;
   }
-  return COREPACK_TOOLS.has(executableName(part[index] ?? "").split("@")[0] ?? "") ? index : 0;
+  return COREPACK_TOOLS.has(element(executableName(part[index] ?? "").split("@"), 0)) ? index : 0;
 }
 
 /**
@@ -1021,7 +1038,7 @@ function corepackWidth(part) {
  * @returns {number}
  */
 function commandPrefixWidth(part) {
-  const raw = part[0] ?? "";
+  const raw = element(part, 0);
   if (SHELL_PREFIX.test(raw)) {
     return 1;
   }
@@ -1215,13 +1232,15 @@ function heredocSubstitutions(body, scan) {
 }
 
 /**
- * Makes the word under construction exist, and records whether it was quoted.
+ * Makes the word under construction exist, records whether it was quoted, and returns it.
  * @param {ScanState} state
  * @param {boolean} quoted
+ * @returns {OpenWord}
  */
 function openWord(state, quoted) {
   state.word ??= { dyn: "", quoted: false, text: "" };
   state.word.quoted ||= quoted;
+  return state.word;
 }
 
 /**
@@ -1232,15 +1251,12 @@ function openWord(state, quoted) {
  * @param {boolean} quoted
  */
 function appendText(state, chars, dyn, quoted) {
-  openWord(state, quoted);
-  if (state.word === null) {
-    return;
-  }
-  state.word.text += chars;
+  const word = openWord(state, quoted);
+  word.text += chars;
   if (dyn === "var") {
-    state.word.dyn = "var";
-  } else if (dyn === "subst" && state.word.dyn === "") {
-    state.word.dyn = "subst";
+    word.dyn = "var";
+  } else if (dyn === "subst" && word.dyn === "") {
+    word.dyn = "subst";
   }
 }
 
@@ -1268,7 +1284,7 @@ function finishWord(state) {
     });
     return;
   }
-  const current = state.segments.at(-1) ?? [];
+  const current = element(state.segments, state.segments.length - 1);
   // A brace is a keyword only where a command begins.
   if (current.length === 0 && !done.quoted && (done.text === "{" || done.text === "}")) {
     return;
@@ -1770,7 +1786,7 @@ function shellPayload(part) {
   let noexec = false;
   let stdin = false;
   while (index < part.length) {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "--") {
       index += 1;
       break;
@@ -1818,7 +1834,7 @@ function evalPayload(part) {
 function npxPayload(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "-c" || token === "--call") {
       return part[index + 1];
     }
@@ -1840,7 +1856,7 @@ function miseExecPayload(part) {
     return;
   }
   for (let at = index + 1; at < part.length && part[at] !== "--"; at += 1) {
-    const token = part[at] ?? "";
+    const token = element(part, at);
     if (token === "-c" || token === "--command") {
       return part[at + 1];
     }
@@ -1858,7 +1874,7 @@ function miseExecPayload(part) {
 function flockPayload(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "-c" || token === "--command") {
       return part[index + 1];
     }
@@ -1874,7 +1890,7 @@ function flockPayload(part) {
 function watchPayload(part) {
   let index = 1;
   while ((part[index] ?? "").startsWith("-") && part[index] !== "--") {
-    index += WATCH_VALUE_OPTIONS.has(part[index] ?? "") ? PAIR : 1;
+    index += WATCH_VALUE_OPTIONS.has(element(part, index)) ? PAIR : 1;
   }
   if (part[index] === "--") {
     index += 1;
@@ -1889,7 +1905,7 @@ function watchPayload(part) {
  */
 function envPayload(part) {
   for (let index = 1; index < part.length; index += 1) {
-    const token = part[index] ?? "";
+    const token = element(part, index);
     if (token === "-S" || token === "--split-string") {
       return part[index + 1];
     }
@@ -1925,7 +1941,7 @@ PAYLOAD_READERS.set("env", envPayload);
  * @returns {string | null | undefined}
  */
 function commandPayload(part) {
-  return PAYLOAD_READERS.get(executableName(part[0] ?? ""))?.(part);
+  return PAYLOAD_READERS.get(executableName(element(part, 0)))?.(part);
 }
 
 /**
@@ -1950,8 +1966,8 @@ function commandLevels(words, literal, depth, recurse, bodies = []) {
     }
     const values = rest.map((word) => word.text);
     // An assignment or a keyword is not a command, so it is never emitted as one.
-    if (!SHELL_PREFIX.test(values[0] ?? "")) {
-      parts.push([executableName(values[0] ?? ""), ...values.slice(1)]);
+    if (!SHELL_PREFIX.test(element(values, 0))) {
+      parts.push([executableName(element(values, 0)), ...values.slice(1)]);
     }
     const width = commandPrefixWidth(values);
     if (width === 0) {
@@ -2194,6 +2210,9 @@ function pnpmLongOptionWidth(option, next) {
 }
 
 /** @typedef {{width: number, known: boolean, informational: boolean}} PnpmOption */
+/** The capture group of the short-option flags, and of the operand attached to the option, in pnpmShortOption. */
+const SHORT_FLAG_GROUP = 1;
+const SHORT_ATTACHED_GROUP = 3;
 /** @param {string} option
  * @param {boolean} prefix
  * @returns {PnpmOption}
@@ -2204,9 +2223,13 @@ function pnpmShortOption(option, prefix) {
   }
   // A value-taking short ends the option cluster; the attached remainder is its operand, never another flag.
   const cluster = /^-(?<flags>[rwyPDhv]*)(?<valued>[CF])?(?<attached>.*)$/u.exec(option);
-  const flags = cluster?.groups?.flags ?? "";
-  const valued = cluster?.groups?.valued;
-  const attached = cluster?.groups?.attached ?? "";
+  if (cluster === null) {
+    // A line break in the token stops the pattern, so the token carries no flag and no operand.
+    return { informational: false, known: false, width: 1 };
+  }
+  const flags = element(cluster, SHORT_FLAG_GROUP);
+  const valued = cluster.groups?.valued;
+  const attached = element(cluster, SHORT_ATTACHED_GROUP);
   const separated = valued !== undefined && attached === "";
   const known =
     (valued === undefined ? flags !== "" && attached === "" : prefix || separated) && (prefix || !flags.includes("v"));
@@ -2292,7 +2315,7 @@ function pnpmInstallStatus(part) {
   const consumeOptions = (previous, phase) => {
     let state = previous;
     while (part[index]?.startsWith("-") && part[index] !== "--") {
-      const option = part[index] ?? "";
+      const option = element(part, index);
       const parsed = pnpmOption(option, part[index + 1], phase === "prefix");
       if (phase === "install-test" && !parsed.known) {
         break;
@@ -2311,7 +2334,7 @@ function pnpmInstallStatus(part) {
   // Each of these prefixes may appear once, with options between them, in any order.
   const prefixes = new Set();
   while (index < part.length) {
-    const prefix = part[index] ?? "";
+    const prefix = element(part, index);
     const kind = ["recursive", "multi", "m"].includes(prefix) ? "recursive" : prefix;
     if (!["recursive", "pm", "with"].includes(kind) || prefixes.has(kind)) {
       break;
@@ -2415,7 +2438,7 @@ function canonicalFrozenInstall(text, depth = 0) {
   if (segments.length !== 1) {
     return false;
   }
-  let words = segments[0] ?? [];
+  let words = element(segments, 0);
   let width = canonicalWidth(words.map((word) => word.text));
   while (width > 0) {
     words = words.slice(width);
@@ -2431,26 +2454,26 @@ function canonicalFrozenInstall(text, depth = 0) {
     const payload = shellPayload(values);
     return typeof payload === "string" && canonicalFrozenInstall(payload, depth + 1);
   }
-  return PNPM_COMMANDS.has(name.split("@")[0] ?? "") && pnpmFrozenInstall([name, ...values.slice(1)]);
+  return PNPM_COMMANDS.has(element(name.split("@"), 0)) && pnpmFrozenInstall([name, ...values.slice(1)]);
 }
 
 /**
  * Checks a step's run text for the install forms rule 4 forbids. A step that runs an install runs the canonical frozen
  * install, and carries no continue-on-error: key or a shell other than bash.
  * @param {Readonly<Record<string, unknown>>} step
+ * @param {string} command
  * @param {string} where
  */
-function checkInstallCommand(step, where) {
-  const command = typeof step.run === "string" ? step.run : "";
+function checkInstallCommand(step, command, where) {
   const parts = shellCommands(command);
   if (parts.some((part) => part[0] === UNREADABLE_SHELL)) {
     fail("4", `${where} runs a shell command string the checker cannot read`);
   }
   const installs = parts.some((part) => {
-    const status = PNPM_LAUNCHER.test(part[0] ?? "") ? pnpmInstallStatus(part) : undefined;
+    const status = PNPM_LAUNCHER.test(element(part, 0)) ? pnpmInstallStatus(part) : undefined;
     return status !== undefined && status.install && !status.informational;
   });
-  const unfrozen = parts.some((part) => PNPM_LAUNCHER.test(part[0] ?? "") && pnpmUnfrozenInstall(part));
+  const unfrozen = parts.some((part) => PNPM_LAUNCHER.test(element(part, 0)) && pnpmUnfrozenInstall(part));
   const npm = parts.some((part) => part[0] === "npm" && npmNamesInstall(part.slice(1)));
   const yarn = parts.some((part) => part[0] === "yarn" || part[0] === "yarnpkg");
   if (unfrozen) {
@@ -2650,7 +2673,7 @@ function isStepList(value) {
  * @returns {unknown}
  */
 function resolveMerges(value, active = new Set()) {
-  if (value === null || typeof value !== "object") {
+  if (!isRecord(value) && !Array.isArray(value)) {
     return value;
   }
   if (active.has(value)) {
@@ -2660,9 +2683,6 @@ function resolveMerges(value, active = new Set()) {
   try {
     if (Array.isArray(value)) {
       return value.map((item) => resolveMerges(item, active));
-    }
-    if (!isRecord(value)) {
-      return value;
     }
     /** @type {Record<string, unknown>} */
     const explicit = {};
@@ -2817,7 +2837,7 @@ function checkEntry(name, entry) {
   }
   for (const step of steps) {
     if (typeof step.run === "string") {
-      checkInstallCommand(step, name);
+      checkInstallCommand(step, step.run, name);
     }
     checkNodeInput(step.with, name);
   }
@@ -2859,8 +2879,9 @@ function checkNodeImage(image, nodeVersion, where) {
   if (official === null) {
     return;
   }
-  const [tag, digest, ...extra] = image.slice(official[0].length).split("@");
-  const version = NODE_IMAGE_TAG.exec(tag ?? "")?.groups?.version;
+  const pieces = image.slice(official[0].length).split("@");
+  const version = NODE_IMAGE_TAG.exec(element(pieces, 0))?.groups?.version;
+  const [digest, ...extra] = pieces.slice(1);
   if (nodeVersion === null || version !== nodeVersion) {
     fail("14", `${where} names ${image}, not the .mise.toml node version`);
   }
@@ -2936,7 +2957,7 @@ function checkSources(files) {
  */
 function headingAbove(lines, index) {
   for (let above = index - 1; above >= 0; above -= 1) {
-    const text = lines[above] ?? "";
+    const text = element(lines, above);
     const heading = CLASS_HEADING.exec(text);
     if (heading?.groups?.letter !== undefined) {
       return heading.groups.letter;
@@ -2961,12 +2982,12 @@ function headingAbove(lines, index) {
  * @param {string} where
  */
 function checkReason(lines, index, where) {
-  const reason = lines[index - 1] ?? "";
+  const reason = element(lines, index - 1);
   if (!COMMENT.test(reason) || LABEL_HEADING.test(reason)) {
     fail("13", `${where} has no one-line reason directly above it`);
     return;
   }
-  const before = lines[index - REASON_GAP] ?? "";
+  const before = element(lines, index - REASON_GAP);
   if (COMMENT.test(before) && !LABEL_HEADING.test(before)) {
     fail("13", `${where} has a reason that runs past one line`);
   }

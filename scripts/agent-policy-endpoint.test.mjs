@@ -35,6 +35,10 @@ const runRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), "endpoint-test-"
 process.on("exit", () => {
   rmSync(runRoot, { force: true, recursive: true });
 });
+// The endpoint reads the caller's home directory, so each run gets a home of its own, removed with runRoot.
+const homeRoot = path.join(runRoot, "home");
+mkdirSync(homeRoot);
+process.env.HOME = homeRoot;
 
 /**
  * Makes a fixture checkout with the endpoint's own files and a policy, and the given extra files copied from the repo.
