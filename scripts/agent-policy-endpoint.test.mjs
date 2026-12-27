@@ -260,6 +260,9 @@ await test("a compute guard that writes text that is not JSON refuses the call",
 const MEBIBYTE = 1_048_576;
 /** Two mebibytes, a payload that outlives a pipe buffer twice over. */
 const TWO_MEBIBYTES = 2_097_152;
+/** The refusal the entry writes when standard input cannot be read, as ed256bf wrote it for the same failure. */
+const UNREADABLE_REFUSAL =
+  '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Repository policy could not normalize or evaluate this invocation; tool refused."}}\n';
 /** The deny line the native compute hook prints in these tests. */
 const NATIVE_DENY = '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"native"}}';
 /** The native compute hook as an adopter ships it: it reads its whole standard input before it decides. */
@@ -321,6 +324,29 @@ await test("the endpoint entry refuses a standard input that cannot be read, as 
     });
     assert.equal(run.status, 0);
     assertRefused(run.stdout, "could not normalize or evaluate");
+  } finally {
+    closeSync(fd);
+  }
+});
+
+await test("the endpoint entry refuses a standard input that is a directory, with the refusal for an unreadable input", () => {
+  const root = checkout("entry-directory-stdin", [
+    "agent-policy-endpoint.mjs",
+    "lib/agent-policy-endpoint.mjs",
+    "lib/agent-policy-router.mjs",
+    "lib/secret-guard.mjs",
+  ]);
+  // Reading a directory's descriptor fails with EISDIR, so the entry must defer that failure to the library's read.
+  const fd = openSync(runRoot, "r");
+  try {
+    const run = spawnSync(process.execPath, [path.join(root, "scripts/agent-policy-endpoint.mjs")], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: [fd, "pipe", "pipe"],
+    });
+    assert.equal(run.error, undefined);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, UNREADABLE_REFUSAL);
   } finally {
     closeSync(fd);
   }
