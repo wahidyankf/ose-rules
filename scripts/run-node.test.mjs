@@ -42,24 +42,26 @@ const HARNESS_HOOK = "--harness-hook";
 const EXIT_BLOCKING = 2;
 const REGISTRATIONS = [".claude/settings.json", ".codex/hooks.json", ".commandcode/settings.json", ".muse/hooks.json"];
 const WRAPPER_PATH = "scripts/run-node.sh";
+const BLOCKING_EVENT = "PreToolUse";
 
 /**
- * The shell commands a harness registration runs through the Node wrapper, found by walking its JSON.
+ * The shell commands a harness registration runs through the Node wrapper, each with the hook event that runs it.
  * @param {unknown} value
- * @param {string[]} [found]
- * @returns {string[]}
+ * @param {string} event
+ * @param {{ event: string, command: string }[]} [found]
+ * @returns {{ event: string, command: string }[]}
  */
-function wrapperCommands(value, found = []) {
+function wrapperCommands(value, event = "", found = []) {
   if (Array.isArray(value)) {
     for (const item of value) {
-      wrapperCommands(item, found);
+      wrapperCommands(item, event, found);
     }
   } else if (value !== null && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
       if (key === "command" && typeof item === "string" && item.includes(WRAPPER_PATH)) {
-        found.push(item);
+        found.push({ command: item, event });
       } else {
-        wrapperCommands(item, found);
+        wrapperCommands(item, /^[A-Z]/u.test(key) ? key : event, found);
       }
     }
   }
@@ -84,22 +86,27 @@ await test("a harness hook with no Node exits 2, the status a harness reads as b
   assert.ok(run.stderr.includes("Repository policy requires Node on PATH"), run.stderr);
 });
 
-await test("every harness hook that reaches run-node exits 2 when Node is missing", () => {
+await test("a PreToolUse guard exits 2 when Node is missing, and every other hook exits 1, never 2", () => {
   const bin = path.join(dir, "bin-without-node");
   mkdirSync(bin);
   symlinkSync("/bin/bash", path.join(bin, "bash"));
-  const commands = REGISTRATIONS.flatMap((relative) => {
+  const hooks = REGISTRATIONS.flatMap((relative) => {
     const found = wrapperCommands(JSON.parse(readFileSync(path.join(root, relative), "utf8")));
     assert.ok(found.length > 0, `${relative} registers no run-node hook`);
     return found;
   });
-  for (const command of commands) {
+  assert.ok(
+    hooks.some((hook) => hook.event === BLOCKING_EVENT),
+    "no PreToolUse guard reaches run-node"
+  );
+  for (const { event, command } of hooks) {
     const expanded = command
       .replaceAll("$CLAUDE_PROJECT_DIR", root)
       .replaceAll("$(git rev-parse --show-toplevel)", root);
     assert.ok(!expanded.includes("$"), `an unexpanded variable remains in ${command}`);
+    const expected = event === BLOCKING_EVENT ? EXIT_BLOCKING : EXIT_NO_NODE;
     const run = spawnSync("/bin/sh", ["-c", expanded], { encoding: "utf8", env: { HOME: home, PATH: bin } });
-    assert.equal(run.status, EXIT_BLOCKING, `${expanded}: ${run.stderr}`);
+    assert.equal(run.status, expected, `${event}: ${expanded}: ${run.stderr}`);
     assert.ok(run.stderr.includes("Repository policy requires Node on PATH"), run.stderr);
   }
 });

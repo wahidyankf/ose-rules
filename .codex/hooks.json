@@ -5,12 +5,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.mjs\"",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/generate-local-adapters.mjs\"",
             "timeout": 120
           },
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --event SessionStart",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --event SessionStart",
             "timeout": 10
           }
         ]
@@ -21,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --event UserPromptSubmit",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --event UserPromptSubmit",
             "timeout": 10
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" --harness-hook \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --throttled --event PostToolUse",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/run-node.sh\" \"$(git rev-parse --show-toplevel)/scripts/task-state-due.mjs\" --throttled --event PostToolUse",
             "timeout": 10
           }
         ]

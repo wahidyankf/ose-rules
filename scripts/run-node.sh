@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs a Node entry under the Node binary this machine can find, so a hook or a GUI host whose PATH omits Node still
-# runs its gate. The candidate list matches scripts/agent-policy-router.sh. A missing Node exits 1. A harness hook
-# passes --harness-hook first, and then a missing Node exits 2, the status a harness reads as a blocking refusal.
+# runs its gate. The candidate list matches scripts/agent-policy-router.sh. A missing Node exits 1. A PreToolUse guard
+# passes --harness-hook first, and then a missing Node exits 2, the status a harness reads as a blocking refusal. Other
+# hooks keep exit 1, which a harness reads as non-blocking, so a missing Node never stops a prompt or a session.
 set -euo pipefail
 
 exit_without_node=1
