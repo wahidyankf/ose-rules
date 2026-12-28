@@ -36,7 +36,7 @@ Each gate runs in the pull-request gate, and no hook runs a linter.
 
 A new gate is introduced in order:
 
-1. **Clean.** Fix the existing violations, or waive them under the rule below.
+1. **Clean.** Fix the existing violations. A waiver covers only a spot the rule below admits.
 2. **Verify.** Run the linter over its full scope and confirm it exits cleanly.
 3. **Turn it on.** Only then wire it into the pull-request gate.
 
