@@ -43,7 +43,7 @@ actual cleanup is verified and its proof is recorded in the final delivery recor
 blocking condition remains rather than passing with a caveat.
 
 Touched code, configuration, or layout that breaks a covering standard or plan requirement blocks `Done`, as does a
-departure with neither the standard's own exception nor the owner's decision, per
+departure with neither the standard's own exception nor the owner's explicit decision, per
 [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
 A plan at `Status: Done` reads as finished. That signal is worth more than any individual plan's convenience, and it is

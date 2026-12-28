@@ -30,7 +30,7 @@ states is a defect: a reader who skips examples and one who copies them follow d
 | **should**, **should not** | expected behaviour; a deviation is allowed and states its reason |
 | **may**                    | permission; never an obligation, and never a polite "must"       |
 
-A **should** deviation is never allowed to avoid the work of meeting the rule, per
+A **should** deviation is the rule's own exception, taken on its terms, and never to avoid the work of meeting it, per
 [Standards Bind in Full](../../principles/standards-bind-in-full.md).
 
 Strength comes from the words, never tone; two documents stating one requirement at different strengths contradict.

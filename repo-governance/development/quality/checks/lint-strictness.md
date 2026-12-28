@@ -50,6 +50,9 @@ Suppress a rule only at the spots where following it would cost clarity or repro
 Every waiver sits at the point of suppression, as an inline directive or a commented entry in the tool's configuration,
 and states its reason.
 
+The size of a backlog is never a reason for a waiver, per
+[Standards Bind in Full](../../../principles/standards-bind-in-full.md).
+
 Never suppress silently, and never disable a rule across the repository to quiet one file. A waiver nobody can find is
 indistinguishable from a rule nobody enforces.
 

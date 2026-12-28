@@ -56,8 +56,8 @@ run together while sharing a write are a `HIGH` finding naming the steps and the
 ## A Departure From a Standard Rates `HIGH`
 
 A requirement, step, or exclusion that departs from or defers a covering standard without that standard's own exception
-or the owner's quoted decision is a `HIGH` finding, as is touched work with no step to meet the standard covering it,
-per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+or the owner's explicit decision, quoted, is a `HIGH` finding, as is touched work with no step to meet the standard
+covering it, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
 ## Distinguish Blocking From Not
 

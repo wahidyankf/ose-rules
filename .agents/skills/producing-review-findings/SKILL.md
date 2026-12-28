@@ -24,7 +24,9 @@ Read the linked plan or issue before the diff. A finding is worth raising only w
 declared scope and inside this discipline's charter.
 
 A defect the change itself introduces is always in scope, however far it sits from the stated purpose. A remedy that is
-work the change never set out to do is an adjacent improvement: leave it for a follow-up. When the declared scope is
+work the change never set out to do, and that no standard or plan requirement covering what it touches asks for, is an
+adjacent improvement: leave it for a follow-up. A remedy a covering one asks for is in scope, per
+[Standards Bind in Full](../../../repo-governance/principles/standards-bind-in-full.md). When the declared scope is
 missing, vague, or contradicted by the diff, that is itself a finding, raised against the description.
 
 ## Outside the Charter, Note and Route
