@@ -3,8 +3,8 @@ description: >-
   States that an adopted standard or plan requirement binds in full: work that touches what it covers meets it in that
   work, refactoring as far as needed, and a departure the standard does not define needs the owner's decision.
 when_to_use: >-
-  Use before changing code, configuration, or layout that a standard or plan covers, and before proposing, recording, or
-  accepting a departure, exception, waiver, or deferral.
+  Use before changing anything a standard or plan covers, and before proposing, recording, or accepting a departure,
+  exception, waiver, or deferral.
 ---
 
 # Standards Bind in Full
@@ -14,9 +14,9 @@ work.
 
 ## What It Requires
 
-- A unit of work that touches code, configuration, or layout covered by an adopted standard or a requirement of its plan
-  **must** meet it in that unit of work, refactoring as far as that takes. The refactoring is part of the work, never an
-  adjacent improvement, a learning, or a follow-up.
+- A unit of work that touches anything an adopted standard or a requirement of its plan covers, such as code,
+  configuration, layout, or documents, **must** meet it in that unit of work, refactoring as far as that takes. The
+  refactoring is part of the work, never an adjacent improvement, a learning, or a follow-up.
 - A person or agent **must not** propose or record a departure, exception, waiver, or deferral to avoid that work. Cost,
   size, and schedule are not grounds.
 - An exception the standard itself defines applies on its own terms. Any other departure **must** have the owner's
@@ -46,8 +46,8 @@ is reasonable alone, and together they leave code that no standard predicts.
 
 - **Followed:** at hand-off, what the work touched meets every covering standard and plan requirement, or each departure
   names the standard's own exception or quotes the owner's decision.
-- **Violated:** touched code, configuration, or layout lands breaking one; or a waiver, deviation row, deferral,
-  follow-up, or offered option rests on the effort of meeting it.
+- **Violated:** touched work lands breaking one; or a waiver, deviation row, deferral, follow-up, or offered option
+  rests on the effort of meeting it.
 
 ## Enforcement
 

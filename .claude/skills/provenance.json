@@ -475,7 +475,7 @@
     {
       "id": "agent/plan-execution-checker",
       "path": "agents/plan-execution-checker.md",
-      "digest": "f7d5e1f85adf57b314958e4ac6c985e6e7a099286c6c616752cdc83b8f84a68d"
+      "digest": "641ea883b710ebd51461c610fe575b1570b9ffbb77698350f58b7faca370782b"
     },
     {
       "id": "agent/plan-fixer",
@@ -625,7 +625,7 @@
     {
       "id": "agent/swe-architect",
       "path": "agents/swe-architect.md",
-      "digest": "d0d3bf03dddfb26e77757849172ac2dd2de4bc2404fa1fd9117ee8d1eb85299d"
+      "digest": "0363d1196aa58cb7fc74d1f71ae17276941178e8018fcc2c7bc62218eb93eed7"
     },
     {
       "id": "agent/swe-debugger",
