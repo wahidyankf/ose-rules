@@ -26,7 +26,8 @@ and a report to its owner is how it gets one.
 
 The carve-out is narrow. A defect that stops the current plan from meeting its own acceptance criteria is not a
 learning. Fixing it is ordinary execution, recorded in the Execution Record and, where the plan changes, as a revised
-checkpoint.
+checkpoint. Nor is work that a covering standard or requirement asks of what the plan touches: it is ordinary execution,
+per [Standards Bind in Full](../../../principles/standards-bind-in-full.md).
 
 Tests need a selection of their own. Routing every test change out of the plan is the stricter reading; this convention
 selects a narrower one. A test covering behaviour this plan delivered may land with the plan, because it pins down what

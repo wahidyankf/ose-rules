@@ -52,7 +52,8 @@ Tuning on a guess tends to land where little time is spent, costs clarity, and l
 [Minimal Sufficiency](../../principles/minimal-sufficiency.md) owns the scope of a change, including reporting adjacent
 improvements rather than folding them in. Within that scope, an edit to existing code also:
 
-- traces every changed line to the request;
+- traces every changed line to the request, which includes the refactoring
+  [Standards Bind in Full](../../principles/standards-bind-in-full.md) requires;
 - matches the surrounding style and naming, even where a different style would be preferred;
 - removes the imports, variables, and functions that this change left unused, and nothing else;
 - mentions unrelated dead code instead of deleting it;

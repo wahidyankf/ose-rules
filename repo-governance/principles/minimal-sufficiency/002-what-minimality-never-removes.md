@@ -19,6 +19,8 @@ These are the work, not additions to it:
 - validating input at a trust boundary;
 - handling errors that would otherwise lose data;
 - security and accessibility requirements;
+- meeting every adopted standard and plan requirement that covers what the change touches, refactoring included, per
+  [Standards Bind in Full](../standards-bind-in-full.md);
 - test-first development, specifications, and documentation the repository requires;
 - propagating a rule change to everywhere the rule applies;
 - calibrating against the real environment where a simulated one cannot prove the behaviour;

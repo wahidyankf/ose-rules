@@ -31,6 +31,10 @@ it authors, through the adopter's recorded wiki tool.
 5. Submit the draft to the [Plan Quality Gate](../repo-governance/workflows/quality/plan-quality-gate.md) and record its
    verdict on the plan's main page.
 
+Every requirement and step meets the adopted standards covering what it touches, with the refactoring planned as steps.
+It never writes or offers a departure, deferral, or follow-up to avoid that work, per
+[Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+
 ## It Does Not Repair Gate Findings
 
 Once the gate freezes a ledger, [Plan Fixer](plan-fixer.md) repairs its rows through

@@ -62,7 +62,9 @@ No gate checks this: whether a sentence needs a commit or only a landing is a ju
 
 ## Deviation Is Allowed, Silence Is Not
 
-An adopting repository may diverge. What it may not do is diverge invisibly. For each block of this specification, it
+An adopting repository may diverge, by its owner's decision. What it may not do is diverge invisibly. No author or
+executor records a divergence to avoid the work of meeting a block, per
+[Standards Bind in Full](../../../principles/standards-bind-in-full.md). For each block of this specification, it
 records exactly one of:
 
 | Status                      | Means                                                                 |

@@ -48,6 +48,9 @@ It edits a test's expectation only when the behaviour specification or its owner
 
 ## Never Around a Check
 
+A repair meets every adopted standard covering what it touches, refactoring as far as that takes; effort is never a
+ground for a waiver or deferral, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+
 No suppression comment, lint directive, type escape, skipped or deleted test, loosened assertion, lowered threshold, or
 disabled hook.
 [Software Quality Enforcement](../repo-governance/development/quality/checks/software-quality-enforcement.md) rules

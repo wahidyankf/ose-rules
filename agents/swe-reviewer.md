@@ -100,6 +100,10 @@ wording, and preference findings are advisory. Each finding names the project, f
 what was observed, and its criticality, with how many files were read; zero read is never a clean result. Accepted false
 positives the caller supplies are left out of the count.
 
+A breach of a covering standard or plan requirement in what the change touched is blocking, whatever waiver, deferral,
+or deviation note accompanies it, unless the standard itself defines that exception or the owner decided it, per
+[Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+
 ## Shell
 
 `shell` reads history for test-first evidence, resolves token values to compute contrast, and runs static checks and the

@@ -70,7 +70,9 @@ This document owns the `extensions.software-development` inventory in the reposi
   task-runner choices that
   [Layers and Adapters](../../../development/quality/testing/behaviour-driven-development/002-layers-and-adapters.md)
   and Test Boundaries and Gates ask a repository to record. A stronger local rule, such as a higher coverage floor or a
-  language confined to one project, is recorded here as a deviation with its reason, and adoption never loosens it.
+  language confined to one project, is recorded here as a deviation with its reason, and adoption never loosens it. A
+  row or status that departs from a standard needs the standard's own exception or the owner's explicit decision; none
+  is added to avoid meeting the standard, per [Standards Bind in Full](../../../principles/standards-bind-in-full.md).
 - **Project Applicability.** One link per project README. Applicable test layers, useful coverage, and each
   not-applicable boundary with its technical reason live in that README, never as a target that does nothing.
 - **Version Sources.** Manifest and toolchain file paths only.
