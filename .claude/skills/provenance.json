@@ -370,7 +370,7 @@
     {
       "id": "instruction",
       "path": "AGENTS.md",
-      "digest": "26e53d8c3710279e1ad36bef0792b02d2c8135b04485f003ea014423b49b7b71"
+      "digest": "d89a7b2c538c1568122e621eb65c8d4e3c8846e3f5ae90d33b8e11633acc695d"
     },
     {
       "id": "agent/agent-maker",
@@ -470,12 +470,12 @@
     {
       "id": "agent/plan-checker",
       "path": "agents/plan-checker.md",
-      "digest": "169cda62c6d303be8a346ff76efdd01ee0a78ece6538764431874d0cf7e3d079"
+      "digest": "d95f9d82cb8de9f0b1eb026a09ac5e8ac2ce0608d5b874017d795eb32e649f1c"
     },
     {
       "id": "agent/plan-execution-checker",
       "path": "agents/plan-execution-checker.md",
-      "digest": "d59f47b46701874cd35cb1c049b9aeb084dc7574881787753d5ecbc9e7601f6e"
+      "digest": "45f3d9e20f33c0155c944511470048906bbd9d49dd8cbe2b9cdaf44a0ab44394"
     },
     {
       "id": "agent/plan-fixer",
@@ -485,12 +485,12 @@
     {
       "id": "agent/plan-leg-executor",
       "path": "agents/plan-leg-executor.md",
-      "digest": "35e53dc754255b29ad3af437f63ce8009f815ec759d62056224d5ff4934f1e3d"
+      "digest": "a17fcf2b0d2b5795a2a86b8c2fc9a63d6ac0a723965d4811abbec1e727381a75"
     },
     {
       "id": "agent/plan-maker",
       "path": "agents/plan-maker.md",
-      "digest": "458bd598d1da5c0b83508a364d59c236ffdae572ad89307873661b2348083fbe"
+      "digest": "ab540b6766308bafc1a0d0490c4291560f49580cd79d285388ede4a156149c4d"
     },
     {
       "id": "agent/pr-review-checker",
@@ -625,17 +625,17 @@
     {
       "id": "agent/swe-architect",
       "path": "agents/swe-architect.md",
-      "digest": "909ac07caf586581f257e75b4c6e533fe75d4f4056ef2a11569efe82666d5b17"
+      "digest": "92a8b51fa1f3cedd617b88bfa802c35d2aa918a09f68f91add9db3b6c7f97b38"
     },
     {
       "id": "agent/swe-debugger",
       "path": "agents/swe-debugger.md",
-      "digest": "e10184c878e207d96c80a7f251b68f7097d65a84c01a094194f9ad04b2f71e40"
+      "digest": "8e376fab6529d0939af8e3f2925851641d2118203383d98a39c137fe79f30817"
     },
     {
       "id": "agent/swe-developer",
       "path": "agents/swe-developer.md",
-      "digest": "8fd96226e237b7cdc16abc5a1e3822b8775e82807bf5a4910c28b21011db2f23"
+      "digest": "732c40afef8f5643690ba7fe06e4bf48fc2069b92d9f952db4a8f940fc782748"
     },
     {
       "id": "agent/swe-infra-tester",
@@ -655,7 +655,7 @@
     {
       "id": "agent/swe-reviewer",
       "path": "agents/swe-reviewer.md",
-      "digest": "860de0dfa6ae5231eaaaedf7aee7d51dc53a190fcb0e883c9865b8e75f6b1cd0"
+      "digest": "abaa3a44390d5eb62a3709bea65c3daf3d6a684acd886ea9bf0da5616a2196d7"
     },
     {
       "id": "agent/swe-usability-tester",
