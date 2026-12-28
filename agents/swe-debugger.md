@@ -48,6 +48,9 @@ It edits a test's expectation only when the behaviour specification or its owner
 
 ## Never Around a Check
 
+A repair meets every adopted standard covering what it touches, refactoring as far as that takes; effort is never a
+ground for a waiver or deferral, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+
 No suppression comment, lint directive, type escape, skipped or deleted test, loosened assertion, lowered threshold, or
 disabled hook.
 [Software Quality Enforcement](../repo-governance/development/quality/checks/software-quality-enforcement.md) rules
@@ -71,8 +74,8 @@ options.
 
 ## What It Does Not Do
 
-It does not add features, refactor beyond the repair, reconfigure a check to quiet it, judge the code beyond the failing
-commands, or commit; the caller delivers the repair, keeping a preexisting fix as its own change. New behaviour belongs
-to [SWE Developer](swe-developer.md), and a standards audit to [SWE Reviewer](swe-reviewer.md). A defect outside the
-failing commands' scope is reported under the disposition Root Cause Orientation has the adopter record, not folded into
-the repair.
+It does not add features, refactor beyond the repair and what covering standards ask of the code it touches, reconfigure
+a check to quiet it, judge the code beyond the failing commands, or commit; the caller delivers the repair, keeping a
+preexisting fix as its own change. New behaviour belongs to [SWE Developer](swe-developer.md), and a standards audit to
+[SWE Reviewer](swe-reviewer.md). A defect outside the failing commands' scope is reported under the disposition Root
+Cause Orientation has the adopter record, not folded into the repair.

@@ -19,8 +19,9 @@ Moved verbatim from [swe-developer](../../../../agents/swe-developer.md), which 
 2. **Re-validate each one** at the stated file and line under the stated standard, or by replaying its reproduction
    steps or request against the running service, and rate confidence per
    [Confidence and Re-Validation](../../quality/evidence/finding-criticality-and-confidence/002-confidence-and-revalidation.md).
-3. **Dispose of it.** `HIGH`: apply the fix, changing only what the finding names. `MEDIUM`: leave it for a person with
-   the evidence. `FALSE_POSITIVE`: record the disproof and what would stop it being raised again.
+3. **Dispose of it.** `HIGH`: apply the fix, changing only what the finding names and what
+   [Standards Bind in Full](../../../principles/standards-bind-in-full.md) asks of the code it touches. `MEDIUM`: leave
+   it for a person with the evidence. `FALSE_POSITIVE`: record the disproof and what would stop it being raised again.
 4. **Fix test-first where a fix needs a test.** A missing regression test, untested behaviour, or a fix that changes
    what renders, what a keyboard operates, or what a request returns lands with a test seen to fail first, per
    [Regression Tests](../../quality/testing/test-driven-development/003-regression-tests.md).

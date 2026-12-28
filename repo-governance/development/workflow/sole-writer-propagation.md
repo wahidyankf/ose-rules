@@ -37,7 +37,8 @@ A single writer bound to a frozen ledger lets three cycles suffice:
    holds is `not-applicable`, with evidence. A row whose correct repair is a judgement the ledger does not settle is
    `needs-decision`; the writer does not guess.
 3. **Edit only for the row.** Each change traces to one row ID; no formatting sweep, rename, or refactor exceeds what
-   the row requires.
+   the row requires, which includes meeting the standards covering what it touches, per
+   [Standards Bind in Full](../../principles/standards-bind-in-full.md).
 4. **Verify each row.** After its edit, the writer proves the row closed with the narrowest sufficient check and records
    the evidence.
 5. **Idempotency.** Before editing, the writer checks whether the row's target state already holds; if so, the row is

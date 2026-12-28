@@ -36,7 +36,7 @@ Each gate runs in the pull-request gate, and no hook runs a linter.
 
 A new gate is introduced in order:
 
-1. **Clean.** Fix the existing violations, or waive them under the rule below.
+1. **Clean.** Fix the existing violations. A waiver covers only a spot the rule below admits.
 2. **Verify.** Run the linter over its full scope and confirm it exits cleanly.
 3. **Turn it on.** Only then wire it into the pull-request gate.
 
@@ -49,6 +49,9 @@ the day it goes live, and every later failure belongs to the change that caused 
 Suppress a rule only at the spots where following it would cost clarity or reproducibility while buying no real safety.
 Every waiver sits at the point of suppression, as an inline directive or a commented entry in the tool's configuration,
 and states its reason.
+
+The size of a backlog is never a reason for a waiver, per
+[Standards Bind in Full](../../../principles/standards-bind-in-full.md).
 
 Never suppress silently, and never disable a rule across the repository to quiet one file. A waiver nobody can find is
 indistinguishable from a rule nobody enforces.

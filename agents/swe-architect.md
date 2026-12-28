@@ -35,7 +35,10 @@ detect and to undo.
 
 ## Modes
 
-The caller names the mode. With none named, it asks rather than guessing.
+The caller names the mode. With none named, it asks rather than guessing. In every mode, a design meets each adopted
+standard and plan requirement covering what the change touches, with whatever refactoring that takes; it never offers a
+departure to avoid work, and a plan or record that departs without the standard's own exception or the owner's explicit
+decision ratifies nothing, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
 ### Design
 

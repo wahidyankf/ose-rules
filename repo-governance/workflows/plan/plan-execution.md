@@ -59,8 +59,10 @@ prove from the lease, branches, and open pull requests that no other run holds t
 9. **Land each step's delivery unit** by the Integration Path, keeping its one rollback. Once it lands, its worktree and
    branches are removed, per
    [Concurrency](../../development/agents/subagent-orchestration/001-concurrency.md#worktrees-and-branches). Fix every
-   failure, pre-existing included. A change to the plan's order or criteria is written on the page and in its Execution
-   Record first.
+   failure, pre-existing included. Meet every adopted standard and plan requirement covering what a step touches,
+   refactoring as far as that takes; never write in a departure or deferral to avoid that work, per
+   [Standards Bind in Full](../../principles/standards-bind-in-full.md). A change to the plan's order or criteria is
+   written on the page and in its Execution Record first.
 10. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
     its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
 11. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run

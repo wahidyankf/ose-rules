@@ -56,6 +56,9 @@ caller runs leak review and review rows with an execution-tier read-only checker
 
 - **Execution-tier HARD RULE:** every spawn names an agent whose declared `tier` fits the workload. Never a plan-tier
   agent, a general-purpose agent, or an inherited-model default, fallback included; a leg needing one halts instead.
+- **Standards:** meet every adopted standard and plan requirement covering what the unit touches, refactoring as far as
+  that takes, and put that in each developer brief; never record a departure or deferral to avoid it, per
+  [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 - **Takeover:** trust earlier DONE evidence; re-run only changes, plus the full set once at the end.
 - **Developer runs:** backgrounded; never end a turn while one runs. One blocking wait per final report. Out of room:
   wait, verify, commit, stop. Silence past the limit returns as a blocker.

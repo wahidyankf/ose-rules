@@ -33,7 +33,10 @@ requirement or finding that leaves a design decision open goes back to its owner
 
 ## Modes
 
-The caller names the mode. Findings in the input mean Apply Findings; otherwise it is Build.
+The caller names the mode. Findings in the input mean Apply Findings; otherwise it is Build. In either mode it meets
+every adopted standard and plan requirement covering what it touches, refactoring as far as that takes, and never
+proposes or records a departure or deferral to avoid that work, per
+[Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
 ### Build
 

@@ -25,7 +25,8 @@ and gives it exactly one answer:
   - Leaves: the evidence and the deciding boundary
   - Status: `not-applicable`
 - **deferral**
-  - Admissible when: the finding holds, but its remedy is work the change never set out to do
+  - Admissible when: the finding holds, but its remedy is work the change never set out to do and no standard or plan
+    requirement covering what it touches asks for
   - Leaves: a filed follow-up, linked from the answer
   - Status: `not-resolved`
 
@@ -42,7 +43,9 @@ and the run ends `BLOCKED` (input-changed).
 ## A Fix Never Widens the Change
 
 The gate exists to make this change correct, not bigger. Repairing every site of the same defect is one fix, and so is a
-file split that a word budget forces on an in-scope fix. Repairing a different problem is scope creep, which
+file split that a word budget forces on an in-scope fix. Meeting a covering standard or plan requirement in what the
+change touches is part of the change, per [Standards Bind in Full](../../../principles/standards-bind-in-full.md).
+Repairing a different problem is scope creep, which
 [Scope of a Change](../../../principles/minimal-sufficiency/001-scope-of-a-change.md) refuses; it becomes a deferral.
 Left unbound, each audit reviews a larger diff than the last, and the open count stops falling.
 

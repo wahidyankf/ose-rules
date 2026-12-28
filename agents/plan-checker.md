@@ -53,6 +53,12 @@ A checkpoint whose proof is not a **Deterministic proof**, or that is not **Exec
 finding naming the checkpoint and the missing check or the context it would need. Steps the execution DAG leaves free to
 run together while sharing a write are a `HIGH` finding naming the steps and the shared resource.
 
+## A Departure From a Standard Rates `HIGH`
+
+A requirement, step, or exclusion that departs from or defers a covering standard without that standard's own exception
+or the owner's explicit decision, quoted, is a `HIGH` finding, as is touched work with no step to meet the standard
+covering it, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
+
 ## Distinguish Blocking From Not
 
 Criticality decides which rows block under the gate's `mode`; the rest are recorded, not repaired. Rating every finding
