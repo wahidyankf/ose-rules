@@ -41,7 +41,8 @@ holds for how an agent works: how it plans, delegates, asks, tracks, and reviews
 - [SWE Delegation](swe-delegation.md) — dispatching coding work to the fitting swe agent, its exceptions, and naming a
   tier-matched agent for plan units and other dispatched work
 - [Task Tracking](task-tracking.md) — the task list kept before and during every task
-- [Task Tracking Modules](task-tracking/README.md) — list lifecycle, direction and continuity, and bindings
+- [Task Tracking Modules](task-tracking/README.md) — list lifecycle, direction and continuity, bindings, and progress
+  answers
 - [Deployment Platform Agent Capability](vercel-mcp-capability.md) — probing a deployment platform's agent integration
   while planning
 - [Web Research Delegation](web-research-delegation.md) — routing public-web research to one designated agent

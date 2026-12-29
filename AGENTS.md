@@ -68,6 +68,8 @@ direct agent access, not user-authorized release or deploy tooling, health probe
 - Adopted standards and plan requirements bind in full: meet them where work touches, refactoring as needed, and never
   propose or record a departure to avoid that work, per
   [Standards Bind in Full](repo-governance/principles/standards-bind-in-full.md).
+- Answer how far a plan or long task has got as
+  [Progress Answers](repo-governance/development/agents/task-tracking/004-progress-answers.md) says.
 - Before any rule edit, follow [Rules Propagation](repo-governance/workflows/quality/rules-propagation.md) unprompted.
 - Dispatch every create, modify, update, or delete of code or declarative configuration to the fitting `swe-*` agent,
   except a harness without subagents or a tool repin, per
