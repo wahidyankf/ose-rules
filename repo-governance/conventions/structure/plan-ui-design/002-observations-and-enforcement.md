@@ -12,20 +12,19 @@ when_to_use: >-
 ## Followed
 
 - An interface-changing plan has a child page `UI Design` directly after the PRD.
-- That page shows only the selected design's assets.
-- Each other alternative is a numbered supporting page with high-fidelity assets at three device classes.
+- That page shows one high-fidelity design of every screen and has no child pages.
 - Every row of the page's routes, states, and viewports table has its design on the page.
 - Every acceptance criterion that names a screen appears in at least one journey.
+- The screens appear in the order the user meets them, the start screen first, each with its main state first.
 
 ## Violated
 
 - The design lives in a section or supporting page of the TRD or the PRD.
 - A plan with no interface change carries an empty UI Design page.
-- A low-fidelity asset is produced or embedded.
-- A non-selected alternative's assets sit on the UI Design page.
-- An alternative exists only as text.
+- A plan carries alternative designs, a comparison of them, or a low-fidelity drawing.
 - Only one screen is drawn, or a listed screen has no design.
 - A journey exists only as a sentence.
+- The screens are out of the order the user meets them, or a screen shows another state before its main state.
 
 ## Enforcement
 

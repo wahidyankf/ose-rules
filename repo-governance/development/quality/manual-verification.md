@@ -20,7 +20,7 @@ demands it everywhere gets satisfied ritually and stops meaning anything.
 1. [Quality Gate Results](manual-verification/001-quality-gate-results.md)
 2. [Verification Layers](manual-verification/002-verification-layers.md)
 3. [Exploratory and Usability Review](manual-verification/003-exploratory-and-usability.md)
-4. [Interface Alternatives](manual-verification/004-interface-alternatives.md)
+4. [Interface Design](manual-verification/004-interface-design.md)
 5. [Evidence Safety and Accessibility](manual-verification/005-evidence-safety.md)
 6. [Behaviour Change Verification](manual-verification/006-behaviour-change-verification.md)
 7. [Enumerated Coverage](manual-verification/007-enumerated-coverage.md)

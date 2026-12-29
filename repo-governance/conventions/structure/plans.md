@@ -84,6 +84,7 @@ scratch location and is never committed. No tracked file in a repository records
 17. [Learning Triage](plans/017-learning-triage.md)
 18. [Learning Routing](plans/018-learning-routing.md)
 19. [Bug-Fix Plan](plans/019-bug-fix-plan.md)
+20. [TRD Contents](plans/020-trd-contents.md)
 
 ## Conditional Conventions
 

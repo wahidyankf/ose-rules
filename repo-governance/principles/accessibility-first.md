@@ -50,7 +50,6 @@ A redundant cue works the same way. Colour may reinforce a label, a shape, or a 
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | [Diagrams](../conventions/writing/diagrams.md)                                                         | a diagram in either form is described for a reader who will never see it   |
 | [Evidence Safety and Accessibility](../development/quality/manual-verification/005-evidence-safety.md) | every capture carries a text alternative stating the finding               |
-| [Interface Alternatives](../development/quality/manual-verification/004-interface-alternatives.md)     | accessibility is a named selection criterion, not a check after selection  |
 | [Verification Layers](../development/quality/manual-verification/002-verification-layers.md)           | accessibility rules belong to the programmatic layer, captures stay usable |
 | [Verification Routing](../development/agents/planning-capabilities/006-verification-routing.md)        | evidence is itself accessible                                              |
 | [Top-Level Schema](../conventions/structure/repository-configuration/001-top-level-schema.md)          | heading hierarchy has its own validator section                            |

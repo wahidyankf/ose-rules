@@ -18,14 +18,14 @@ materially changes a user interface carries a fifth, `UI Design`, between the PR
 the PP itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single page carries these roles as
 sections.
 
-| Page      | Answers                                                                                      |
-| --------- | -------------------------------------------------------------------------------------------- |
-| main page | an overview only, as below                                                                   |
-| BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks      |
-| PRD       | personas, user stories, acceptance criteria, product scope, product risks                    |
-| UI Design | the interface alternatives and the selected design, only where the plan changes an interface |
-| TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)           |
-| Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG  |
+| Page      | Answers                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| main page | an overview only, as below                                                                  |
+| BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks     |
+| PRD       | personas, user stories, acceptance criteria, product scope, product risks                   |
+| UI Design | the interface design, only where the plan changes an interface                              |
+| TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)          |
+| Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
 
 The main page holds the `Status:` line first, a one-line takeaway, a short overview (why, scope, done-when, and how),
 one line pointing to any open question on the TRD, links to its child pages, the gate verdicts, and the Learnings
