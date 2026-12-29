@@ -59,6 +59,21 @@ A requirement, step, or exclusion that departs from or defers a covering standar
 or the owner's explicit decision, quoted, is a `HIGH` finding, as is touched work with no step to meet the standard
 covering it, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
+## Three Parts Presence Alone Misses
+
+These parts are required only by what the work touches, so each is checked against the work, and each is a finding
+naming the page:
+
+- an interface-changing plan with no `UI Design` page directly after the PRD, a design held in a section or supporting
+  page of the TRD or the PRD, or an empty UI Design page on a plan that changes no interface, per
+  [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page);
+- a plan that adds or changes a database table while its TRD names only the engine, or describes the data in prose
+  alone; and
+- an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list.
+
+The last two follow
+[Technical Shape](../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
+
 ## Distinguish Blocking From Not
 
 Criticality decides which rows block under the gate's `mode`; the rest are recorded, not repaired. Rating every finding

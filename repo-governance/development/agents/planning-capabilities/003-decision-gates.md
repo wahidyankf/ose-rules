@@ -50,7 +50,7 @@ Both gates use the same protocol:
 ## Each Choice Is Applied, Not Logged
 
 A plan keeps no question or decision log. Each resolved choice is written into the page it governs, as the rule or the
-design itself, with the reason where an executor or reviewer needs it: scope in the PRD, approach and rationale in the
-TRD, order in the Delivery page.
+design itself, with the reason where an executor or reviewer needs it: scope in the PRD, the selected interface in the
+UI Design page, approach and rationale in the TRD, order in the Delivery page.
 
 Conversation is not durable and is not shared. A choice that changes no page was not applied.

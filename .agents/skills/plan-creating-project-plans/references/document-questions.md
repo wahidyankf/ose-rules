@@ -18,6 +18,7 @@ Split from [plan-creating-project-plans](../SKILL.md), which links this section,
 | main page        | what is this and where does it stand    | duplicating its child pages                 |
 | BRD              | why is this worth doing                 | describing the solution instead of the need |
 | PRD              | what must be true when it is done       | listing tasks instead of testable outcomes  |
+| UI Design        | what will the user meet, and why        | saying how it is built                      |
 | TRD              | how will it be built                    | re-arguing whether it should be             |
 | supporting page  | one topic too large for its parent page | restating the parent                        |
 | Delivery         | what do I do, in what order             | describing intentions rather than actions   |

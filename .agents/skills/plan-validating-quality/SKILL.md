@@ -49,7 +49,8 @@ perfectly testable criteria and still not deliver what it was for.
 
 The common failure is a document that answers someone else's. A BRD that describes the solution has skipped the argument
 for doing it at all. A PRD full of tasks has stopped stating outcomes. A TRD that re-argues whether the work is
-worthwhile is defending a decision that was already made.
+worthwhile is defending a decision that was already made. A TRD or PRD that holds the interface design, or a UI Design
+page that says how it is built, has put one page's answer on another.
 
 Read each page alone. If it only makes sense alongside another, one of them is doing the other's job.
 

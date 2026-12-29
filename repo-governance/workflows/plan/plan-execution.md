@@ -32,7 +32,7 @@ prove from the lease, branches, and open pull requests that no other run holds t
 ## Sequence
 
 1. **Read the plan before the steps:** the Delivery page's rules and DAG, or the local file's Goal, Entry criteria,
-   Invariants, and Exit criteria. The TRD and PRD hold the content.
+   Invariants, and Exit criteria. The PRD, the TRD, and any UI Design page hold the content.
 2. **Confirm each step's checkout,** synced per [Integration Path](../../development/workflow/integration-path.md), and
    prove the access it needs per
    [Access](../../conventions/structure/plans/010-authorization-and-execution-record.md#access-before-execution);
@@ -62,7 +62,9 @@ prove from the lease, branches, and open pull requests that no other run holds t
    failure, pre-existing included. Meet every adopted standard and plan requirement covering what a step touches,
    refactoring as far as that takes; never write in a departure or deferral to avoid that work, per
    [Standards Bind in Full](../../principles/standards-bind-in-full.md). A change to the plan's order or criteria is
-   written on the page and in its Execution Record first.
+   written on the page and in its Execution Record first. A step that changes an API or a command-line command or flag
+   updates the TRD's list in the same change, per
+   [Technical Shape](../../conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
 10. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
     its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
 11. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run

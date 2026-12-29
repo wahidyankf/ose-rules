@@ -48,8 +48,8 @@ compares it with its recorded revision.
 ## Revision in the Gate Verdict
 
 A verdict's revision entry lists the revision the gate left on each page, such as
-`main 7, BRD 3, PRD 4, TRD 5, Delivery 6`, taken from the working ledger. When the last repair was not audited again,
-the verdict's evidence says `unaudited repair`.
+`main 7, BRD 3, PRD 4, TRD 5, Delivery 6`, taken from the working ledger. A plan with a UI Design page lists it between
+the PRD and the TRD. When the last repair was not audited again, the verdict's evidence says `unaudited repair`.
 
 ## Enforcement
 

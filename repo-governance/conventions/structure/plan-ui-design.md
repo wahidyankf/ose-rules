@@ -1,7 +1,7 @@
 ---
 description: >-
   Requires a plan that changes a user interface to carry its exploration as accessible assets, document the selected
-  design, and trace device-level proof through delivery.
+  design on a UI Design child page, and trace device-level proof through delivery.
 when_to_use: >-
   Use when a formal plan creates or materially changes user interface behaviour.
 ---
@@ -51,21 +51,45 @@ page; that stays the [Technical Shape](plans/003-technical-shape-and-companions.
 Mockups are interface assets rather than conceptual diagrams, so the [Diagrams](../writing/diagrams.md) authoring rule
 does not govern them.
 
-## The UI Design Section
+## The UI Design Page
 
-A section of the TRD, or a UI-design supporting page under it, embeds every asset the exploration produced, labels each
-alternative selected or not selected, places the rationale beside the comparison, and states:
+A formal plan that creates or materially changes a user interface carries a child page titled `UI Design`, a peer of the
+PRD and the TRD, placed between them. Its child pages are then, in this order: BRD, PRD, UI Design, TRD, Delivery. A
+plan that changes no interface has no UI Design page and keeps four child pages. A
+[Bug-Fix Plan](plans/019-bug-fix-plan.md) keeps its single page.
+
+The design answers the PRD's requirements, and the TRD builds what the design specifies, so it belongs to neither.
+
+The UI Design page embeds every asset the exploration produced, labels each alternative selected or not selected, places
+the rationale beside the comparison, and states:
 
 - the user, their job, the interface states, and the real copy;
 - each alternative's behaviour across devices;
 - the selected alternative's trade-offs, its palette, type, and layout tokens, and the components it introduces or
   reuses;
 - keyboard, focus, error, empty, loading, reduced-motion, and responsive behaviour; and
-- every implementation, test, specification, and asset path, through the plan's [File Impact](plans/013-file-impact.md)
-  tree.
+- one table of the affected routes or screens, their rendered states, and the supported viewport classes.
 
-The main page shows at least one selected high-fidelity asset and links the full comparison, so the direction is visible
-before the design is read.
+It is a single page: it has no supporting pages.
+
+The pages around it keep their own parts:
+
+- **PRD.** Each interface-affecting acceptance criterion still names its screens, states, and viewports, as
+  [Acceptance and Delivery](#acceptance-and-delivery) requires, and links to the UI Design page.
+- **TRD.** It says how the design is built and links to the UI Design page, copying none of it.
+  [File Impact](plans/013-file-impact.md) stays with the TRD, and its tree names every implementation, test,
+  specification, and asset path.
+- **Main page.** It shows at least one selected high-fidelity asset and links the UI Design page, so the direction is
+  visible before the design is read.
+
+The rule is followed when an interface-changing plan has a child page `UI Design` directly after the PRD. It is violated
+when the design lives in a section or supporting page of the TRD or the PRD, or when a plan with no interface change
+carries an empty UI Design page.
+
+An existing plan whose design sits under the TRD is moved to this shape when it is next changed, not before.
+
+Unenforced by decision: no check in this catalog reads a wiki. A missing, misplaced, or empty UI Design page is a
+finding for the [plan quality gate](../../workflows/quality/plan-quality-gate.md).
 
 ## Acceptance and Delivery
 

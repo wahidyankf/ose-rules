@@ -13,7 +13,7 @@ Each module is a self-contained part of the rule the [Project Plan Convention](.
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | [001 Planning Tiers and Local Plans](001-planning-tiers-and-local-plans.md)               | the three tiers, the local plan file, and who may ask for a PP         |
 | [002 Required Documents](002-required-documents.md)                                       | the pages of a PP, acceptance criteria, and what no page carries       |
-| [003 Technical Shape and Ordered Companions](003-technical-shape-and-companions.md)       | the TRD shapes and numbered supporting pages                           |
+| [003 Technical Shape and Ordered Companions](003-technical-shape-and-companions.md)       | the TRD shapes, its schema and interface lists, and supporting pages   |
 | [004 Delivery Contract](004-delivery-contract.md)                                         | phases, waves, steps, checkpoints, and agent execution                 |
 | [005 Workflows and Skills](005-workflows-and-skills.md)                                   | the required capabilities and how they divide                          |
 | [006 Identifier and Status](006-identifier-and-status.md)                                 | the id, title, number allocation, and three statuses                   |

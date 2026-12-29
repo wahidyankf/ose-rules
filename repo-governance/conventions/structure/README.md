@@ -19,7 +19,7 @@ before opening it and a validator can check that prediction mechanically.
 | [Project Plan](plans.md)                                    | the plan system: planning tiers, pages, delivery, and closing                            |
 | [Plan Specification Changes](plan-specification-changes.md) | a plan's specification and architecture delta                                            |
 | [Plan Migrations](plan-migrations.md)                       | preserving data and structure through a planned transition                               |
-| [Plan UI Design](plan-ui-design.md)                         | a plan's interface exploration, assets, and device proof                                 |
+| [Plan UI Design](plan-ui-design.md)                         | a plan's interface exploration, assets, UI Design page, and device proof                 |
 | [Capability Naming](capability-naming.md)                   | the scope-first grammar for agent and workflow names                                     |
 | [CI Workflow File Naming](ci-workflow-file-naming.md)       | deriving a CI workflow's filename from its declared name                                 |
 | [Command-Line Interface](command-line-interface.md)         | exit vocabulary, streams, and output a tool owes callers                                 |
