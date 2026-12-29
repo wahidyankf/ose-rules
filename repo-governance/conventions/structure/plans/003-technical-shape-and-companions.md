@@ -43,8 +43,9 @@ result that the TRD does not list.
 
 ## Supporting Page Naming
 
-The UI Design page takes no supporting pages, per [Plan UI Design](../plan-ui-design.md#the-ui-design-page). Each
-supporting page is a child of the page it supports, usually the TRD, titled `NNN - Title`:
+The UI Design page takes supporting pages for non-selected alternatives only, per
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page). Each supporting page is a child of the page it supports,
+usually the TRD, titled `NNN - Title`:
 
 - `NNN` is exactly three digits, zero-padded: `001`, `002`, … `010`.
 - Numbering starts at `001` and is contiguous. No gaps, no duplicates, no `000`.

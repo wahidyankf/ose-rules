@@ -93,8 +93,9 @@ An interface-changing plan draws genuinely different alternatives before choosin
 [Interface Alternatives](../../../repo-governance/development/quality/manual-verification/004-interface-alternatives.md).
 Judgement sharpens the alternatives: inventory the components and tokens already present, so they are reused; study how
 comparable products handle the task, so alternatives are informed; and judge each candidate on the smallest device class
-it must serve first, since a layout that only works wide cannot be the selected alternative. The comparison and the
-selected design go on the plan's UI Design page, never in a section of the TRD or the PRD.
+it must serve first, since a layout that only works wide cannot be the selected alternative. Draw every alternative
+directly in high fidelity; there is no low-fidelity stage. The comparison and the selected design go on the plan's UI
+Design page, and each other alternative on its own supporting page under it, never in a section of the TRD or the PRD.
 
 ## The TRD States Schemas and Interfaces
 

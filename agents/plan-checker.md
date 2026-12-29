@@ -65,7 +65,8 @@ These parts are required only by what the work touches, so each is checked again
 naming the page:
 
 - an interface-changing plan with no `UI Design` page directly after the PRD, a design held in a section or supporting
-  page of the TRD or the PRD, or an empty UI Design page on a plan that changes no interface, per
+  page of the TRD or the PRD, an empty UI Design page on a plan that changes no interface, a low-fidelity asset, a
+  non-selected alternative whose assets sit on the UI Design page, or an alternative that exists only as text, per
   [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page);
 - a plan that adds or changes a database table while its TRD names only the engine, or describes the data in prose
   alone; and

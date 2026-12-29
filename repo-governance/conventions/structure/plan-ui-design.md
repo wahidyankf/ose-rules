@@ -16,35 +16,28 @@ record their reasons belong to
 [Interface Alternatives](../../development/quality/manual-verification/004-interface-alternatives.md); this convention
 fixes how a plan carries them.
 
-## The Fidelity Matrix
+## High Fidelity Only
 
-Both fidelity stages use the same representative task and content, so the comparison is between designs rather than
-between examples.
-
-| Stage         | Produces                                                                                        |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| low fidelity  | the alternatives Interface Alternatives requires, across the device classes it names            |
-| selection     | the reasoned comparison and single selection that module requires                               |
-| high fidelity | the alternative or alternatives Interface Alternatives advances, at desktop, tablet, and mobile |
-
-How many alternatives are drawn, which device classes they cover, and the criteria that select one are fixed by
-[Interface Alternatives](../../development/quality/manual-verification/004-interface-alternatives.md), not restated
-here.
+A plan's interface exploration has no low-fidelity stage. Every alternative that
+[Interface Alternatives](../../development/quality/manual-verification/004-interface-alternatives.md) requires is drawn
+directly in high fidelity, at desktop, tablet, and mobile, with the same representative task and content, so the
+comparison is between designs rather than between examples. The owner reads designs at the fidelity they will be built
+at.
 
 Where another product is studied, record which disciplines are adopted and which visual or product choices are rejected.
 A reference is evidence, not permission to copy another identity.
 
 ## Assets
 
-Assets are attachments of the PP. They are design artifacts, not plan pages, and assets alone never justify a supporting
-page; that stays the [Technical Shape](plans/003-technical-shape-and-companions.md) decision.
+Assets are attachments of the PP. They are design artifacts, not plan pages, and assets alone never justify a TRD
+supporting page; that stays the [Technical Shape](plans/003-technical-shape-and-companions.md) decision.
 
 - **Format.** SVG by default, because it is deterministic and reviewable as text. Raster only where bitmap fidelity is
   material to the decision.
 - **Accessibility.** Every SVG carries a unique `<title>` and `<desc>`, every embed carries a text alternative saying
   what the design shows, and no meaning relies on colour alone.
-- **Naming.** `ui-<option>-<fidelity>-<device>.<ext>`, where `<ext>` is `svg` by default, fidelity is `lofi` or `hifi`,
-  and device is `desktop`, `tablet`, or `mobile`.
+- **Naming.** `ui-<option>-hifi-<device>.<ext>`, where `<ext>` is `svg` by default and device is `desktop`, `tablet`, or
+  `mobile`. No `lofi` asset is produced.
 - **Content.** Real product copy, and never a real account, credential, or personal value; see
   [Evidence Safety and Accessibility](../../development/quality/manual-verification/005-evidence-safety.md).
 
@@ -60,36 +53,42 @@ plan that changes no interface has no UI Design page and keeps four child pages.
 
 The design answers the PRD's requirements, and the TRD builds what the design specifies, so it belongs to neither.
 
-The UI Design page embeds every asset the exploration produced, labels each alternative selected or not selected, places
-the rationale beside the comparison, and states:
+The UI Design page shows the selected alternative: it embeds its assets, compares all the alternatives, each labelled
+selected or not selected, with the reason for the selection beside the comparison, and states:
 
 - the user, their job, the interface states, and the real copy;
-- each alternative's behaviour across devices;
-- the selected alternative's trade-offs, its palette, type, and layout tokens, and the components it introduces or
-  reuses;
+- the selected alternative's behaviour across devices, its trade-offs, its palette, type, and layout tokens, and the
+  components it introduces or reuses;
 - keyboard, focus, error, empty, loading, reduced-motion, and responsive behaviour; and
 - one table of the affected routes or screens, their rendered states, and the supported viewport classes.
 
-It is a single page: it has no supporting pages.
+Each alternative that was not selected has its own supporting page under the UI Design page, titled
+`NNN - Alternative <name>` under
+[Supporting Page Naming](plans/003-technical-shape-and-companions.md#supporting-page-naming). That page holds the
+alternative's high-fidelity assets, its behaviour across devices, and the reason it was not selected. The UI Design page
+lists and links those pages in numeric order, and has supporting pages for non-selected alternatives only, which keeps
+the design page itself short.
 
 The pages around it keep their own parts:
 
-- **PRD.** Each interface-affecting acceptance criterion still names its screens, states, and viewports, as
-  [Acceptance and Delivery](#acceptance-and-delivery) requires, and links to the UI Design page.
+- **PRD.** Each interface-affecting acceptance criterion links to the UI Design page and still names its screens,
+  states, and viewports, as [below](#acceptance-and-delivery).
 - **TRD.** It says how the design is built and links to the UI Design page, copying none of it.
   [File Impact](plans/013-file-impact.md) stays with the TRD, and its tree names every implementation, test,
   specification, and asset path.
 - **Main page.** It shows at least one selected high-fidelity asset and links the UI Design page, so the direction is
   visible before the design is read.
 
-The rule is followed when an interface-changing plan has a child page `UI Design` directly after the PRD. It is violated
-when the design lives in a section or supporting page of the TRD or the PRD, or when a plan with no interface change
-carries an empty UI Design page.
+Followed: an interface-changing plan has a child page `UI Design` directly after the PRD, that page shows only the
+selected design's assets, and each other alternative is a numbered supporting page with high-fidelity assets at three
+device classes. Violated: the design lives in a section or supporting page of the TRD or the PRD, a plan with no
+interface change carries an empty UI Design page, a low-fidelity asset is produced or embedded, a non-selected
+alternative's assets sit on the UI Design page, or an alternative exists only as text.
 
 An existing plan whose design sits under the TRD is moved to this shape when it is next changed, not before.
 
-Unenforced by decision: no check in this catalog reads a wiki. A missing, misplaced, or empty UI Design page is a
-finding for the [plan quality gate](../../workflows/quality/plan-quality-gate.md).
+Unenforced by decision: no check in this catalog reads a wiki. Each violation above is a finding for the
+[plan quality gate](../../workflows/quality/plan-quality-gate.md).
 
 ## Acceptance and Delivery
 

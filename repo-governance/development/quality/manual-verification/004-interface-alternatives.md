@@ -1,34 +1,34 @@
 ---
 description: >-
-  Requires three low-fidelity interface alternatives spanning three device classes, one reasoned selection, and only the
-  selected one advancing.
+  Requires three interface alternatives, each drawn in high fidelity at three device classes with no low-fidelity stage,
+  one reasoned selection, and only the selected one being built.
 when_to_use: >-
-  Use when a plan requires interface design exploration, before any high-fidelity work begins.
+  Use when a plan requires interface design exploration, before any alternative is drawn.
 ---
 
 # Interface Alternatives
 
 ## Three Alternatives, Three Device Classes
 
-A plan requiring interface exploration produces three low-fidelity alternatives, and between them they cover mobile,
-tablet, and desktop constraints.
+A plan requiring interface exploration produces three alternatives, each drawn directly in high fidelity at desktop,
+tablet, and mobile, with the same representative task and content. There is no low-fidelity stage.
 
 **Meaningfully different** is the requirement. Three variations on one layout are one alternative drawn three times, and
 they make the eventual choice look considered without ever having offered one.
 
-Low fidelity is deliberate. Alternatives are for deciding direction, and polish makes them expensive to discard — which
-is the same as making the decision before it was taken.
+High fidelity is deliberate. A design is read at the fidelity it will be built at, so the choice is made between the
+interfaces a user would actually meet.
 
 The three device classes are covered because they impose genuinely different constraints: what fits, what can be
 reached, what can be pointed at precisely. An alternative that works on all three either accounts for that or has not
 been tested against it.
 
-## Exactly One Advances
+## Exactly One Is Selected
 
-One alternative is marked selected, and only it goes to high fidelity — unless the product requirements explicitly ask
-for more, in which case they say how many and why.
+One alternative is marked selected, and only it is built — unless the product requirements explicitly ask for more, in
+which case they say how many and why.
 
-Advancing two is not thoroughness. It defers the decision to whichever finishes better, which means the decision gets
+Selecting two is not thoroughness. It defers the decision to whichever finishes better, which means the decision gets
 made by execution effort rather than by the criteria.
 
 ## The Selection Is Reasoned
