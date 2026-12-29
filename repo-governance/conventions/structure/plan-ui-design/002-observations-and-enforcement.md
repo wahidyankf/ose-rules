@@ -24,6 +24,7 @@ when_to_use: >-
 - A plan carries alternative designs, a comparison of them, or a low-fidelity drawing.
 - Only one screen is drawn, or a listed screen has no design.
 - A journey exists only as a sentence.
+- The screens are out of the order the user meets them, or a screen shows another state before its main state.
 
 ## Enforcement
 

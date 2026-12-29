@@ -75,10 +75,10 @@ What shows these rules followed or violated, and how they are enforced, is in
 Each interface-affecting acceptance criterion names its affected routes or screens, rendered states, and supported
 viewport classes.
 
-The Delivery page traces exploration, selection, implementation, and accessibility checks. It then carries a manual
-check of that route, state, and viewport matrix against the running result, at the exact address it is served from,
-recording a pass or fail for each combination without private values. Automation, code inspection, inferred layout, and
-static assets supplement that check; none replaces it.
+The Delivery page traces design, implementation, and accessibility checks. It then carries a manual check of that route,
+state, and viewport matrix against the running result, at the exact address it is served from, recording a pass or fail
+for each combination without private values. Automation, code inspection, inferred layout, and static assets supplement
+that check; none replaces it.
 
 Every interface-affecting plan, whatever its size, also carries the
 [Exploratory and Usability Review](../../workflows/quality/exploratory-usability-review.md) as required checkpoints,

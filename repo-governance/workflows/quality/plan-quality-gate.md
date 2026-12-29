@@ -73,7 +73,7 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
    journey diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing
    screen design or journey is a blocking finding, rated `HIGH`; and
 8. the TRD states, wherever the plan's result has one, the schema with its diagram, the interfaces and commands, the
-   state machines, and the failure behaviour of each link and machine, per
+   state machines, and the failure behaviour of each link, process, and machine, per
    [TRD Contents](../../conventions/structure/plans/020-trd-contents.md); each one the result has and the TRD does not
    state is a blocking finding, rated `HIGH`.
 

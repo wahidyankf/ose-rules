@@ -79,8 +79,9 @@ A part the plan's result has and the TRD does not state is a blocking finding to
 
 Each of these is a finding naming the page as well: an interface-changing plan with no `UI Design` page directly after
 the PRD, a design held in a section or supporting page of the TRD or the PRD, an empty UI Design page on a plan that
-changes no interface, a UI Design page with child pages, or a plan that carries alternative designs, a comparison of
-them, or a low-fidelity drawing.
+changes no interface, a UI Design page with child pages, screens out of the order the user meets them or a state shown
+before its screen's main state, or a plan that carries alternative designs, a comparison of them, or a low-fidelity
+drawing.
 
 ## Distinguish Blocking From Not
 

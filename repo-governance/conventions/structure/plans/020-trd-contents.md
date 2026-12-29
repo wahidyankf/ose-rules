@@ -1,7 +1,7 @@
 ---
 description: >-
   Requires the TRD to state a changed database schema with its diagram, each changed API or command, each state machine,
-  and the failure behaviour of each link and machine, wherever the plan's result has one.
+  and the failure behaviour of each link, process, and machine, wherever the plan's result has one.
 when_to_use: >-
   Use when a plan changes a database schema, an API, a command-line command, or a lifecycle, or when its result runs in
   more than one process or machine or over a network.

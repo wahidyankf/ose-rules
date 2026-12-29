@@ -61,9 +61,9 @@ and viewports table has its high-fidelity design at each listed viewport, and ev
 screen is in at least one journey diagram. A missing screen design or a missing journey is blocking, rated `HIGH`.
 
 Then compare the plan's result with its TRD. A schema with its diagram, an interface or command, a state machine, or the
-failure behaviour of a link or machine that the result has and the TRD does not state is blocking too, rated `HIGH`, per
-[TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md). A plan that carries
-alternative designs, a comparison of them, or a low-fidelity drawing is a finding.
+failure behaviour of a link, process, or machine that the result has and the TRD does not state is blocking too, rated
+`HIGH`, per [TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md). A plan that
+carries alternative designs, a comparison of them, or a low-fidelity drawing is a finding.
 
 ## Granularity
 

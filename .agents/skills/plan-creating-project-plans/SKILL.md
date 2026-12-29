@@ -100,9 +100,9 @@ the plan's UI Design page, never in a section of the TRD or the PRD.
 Wherever the plan's result has one, the TRD states it, per
 [TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md): a changed database schema,
 table by table, beside a Mermaid `erDiagram`; each added, renamed, removed, or changed API or command-line command or
-flag; each state machine, with a Mermaid `stateDiagram-v2` above two states; and what happens when each link, process,
-or machine fails. Give each step that changes an interface a checkpoint that updates the TRD's list in the same change,
-so the page never trails the result.
+flag; each state machine, with a Mermaid `stateDiagram-v2` above two states; and, where the result runs in more than one
+process or machine or over a network, what happens when each link, process, or machine fails. Give each step that
+changes an interface a checkpoint that updates the TRD's list in the same change, so the page never trails the result.
 
 ## Behaviour Changes Show the Test Failing First
 
