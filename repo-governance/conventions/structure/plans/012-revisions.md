@@ -30,7 +30,7 @@ working ledger the revision each of its writes returns.
 - A gate's first cycle uses the revision its caller froze before it.
 - Execution uses the revision in the latest quality-gate verdict, read from the gate's ledger per
   [Check Records](022-check-records.md#reading-a-record); with no verdict, or no ledger at hand, the revision read at
-  the first start.
+  the first start, and it tells its caller that no gate verdict names that revision.
 - An Execution Check uses the revision its caller froze at the check's start.
 - A resume uses the recorded revision in its working ledger. With no ledger, it asks the owner once whether to trust the
   current revision, and records the answer.

@@ -58,13 +58,15 @@ scratch, so a run on another machine, or in a cleaned checkout, has none at hand
 | a Bug-Fix Plan's run        | the latest gate ledger's verdict       | does not execute until the gate runs again |
 | closing a PP                | the execution run's working ledger     | runs the Execution Check again             |
 
+Execution that starts with no ledger at hand tells its caller that its baseline is a revision no gate verdict names.
 Plan Propagation confirms from its ledger that the plan is the one audited. A Bug-Fix Plan with no verdict at hand has
 none to run on. Closing reads the Execution Check's verdict before it sets `Status: Done`.
 
 ## Followed and Violated
 
-- **Followed:** the main page holds its `Status:` line, takeaway, overview, links to its child pages, an asset of the
-  design where the plan changes an interface, and Learnings, and the ledger file holds every run.
+- **Followed:** the main page holds its `Status:` line, takeaway, overview, the line pointing to any open question on
+  the TRD, links to its child pages, an asset of the design where the plan changes an interface, and Learnings, and the
+  ledger file holds every run.
 - **Violated:** the main page lists "run 4: FAIL, 2 cycles, revisions main 16 ...".
 
 ## Enforcement

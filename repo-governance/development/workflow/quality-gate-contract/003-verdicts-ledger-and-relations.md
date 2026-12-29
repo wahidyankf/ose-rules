@@ -43,7 +43,9 @@ directory that [Temporary Files](../../../conventions/structure/temporary-files.
 | `status`      | `open`, `resolved`, `not-resolved`, `not-applicable`, or `needs-decision` |
 | `evidence`    | What proves the status                                                    |
 
-A verdict block closes the ledger. It records the verdict, the cycles used, and the entry and exit tooling results.
+A verdict block closes the ledger. It records the verdict, the cycles used, and the entry and exit tooling results. A
+family may require more in it: a plan gate's block also binds the verdict to a commit and to page revisions, per
+[Revisions](../../../conventions/structure/plans/012-revisions.md#revision-in-the-gate-verdict).
 
 ## Human Review
 
