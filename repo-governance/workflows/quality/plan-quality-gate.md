@@ -62,7 +62,9 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 
 1. the acceptance criteria are testable, and are the right ones for the stated outcome;
 2. the Delivery page is executable by someone who was not present, with phases and steps stating entry criteria,
-   invariants, and exit criteria, and one execution DAG matching the `Depends on` lines;
+   invariants, and exit criteria, one execution DAG matching the `Depends on` lines, and every owner action in the
+   opening or the closing sitting and listed in the sittings table, per
+   [Owner Sittings](../../conventions/structure/plans/021-owner-sittings.md);
 3. the technical shape matches the work, and each page answers its own question;
 4. for a bug-fix plan, the root cause carries checkable evidence and the solution cites references;
 5. every decision the plan relies on is applied in its pages, so an executor invents no policy;

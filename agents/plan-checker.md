@@ -53,6 +53,12 @@ A checkpoint whose proof is not a **Deterministic proof**, or that is not **Exec
 finding naming the checkpoint and the missing check or the context it would need. Steps the execution DAG leaves free to
 run together while sharing a write are a `HIGH` finding naming the steps and the shared resource.
 
+## Owner Actions Sit at the Ends
+
+An owner action in a middle step that blocks the steps after it, although it could have been done up front or deferred,
+is a finding naming the step. So is an owner action the sittings table does not list, or one that stays in place with no
+stated reason, per [Owner Sittings](../repo-governance/conventions/structure/plans/021-owner-sittings.md).
+
 ## A Departure From a Standard Rates `HIGH`
 
 A requirement, step, or exclusion that departs from or defers a covering standard without that standard's own exception
