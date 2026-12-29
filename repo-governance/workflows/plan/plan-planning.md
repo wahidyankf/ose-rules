@@ -33,11 +33,13 @@ the adopter's recorded status), which a calling workflow may pass.
 3. **Verify unstable facts before authoring.** Check each flagged claim, such as a library version or third-party
    behaviour, against an authoritative source, and cite it. A finding that changes an answer reopens that branch of the
    pre-write gate.
-4. **Author the main page and child pages.** The main page, BRD, PRD, TRD with any supporting pages, and Delivery, per
-   the [Project Plan Convention](../../conventions/structure/plans.md), numbered per
-   [Identifier and Status](../../conventions/structure/plans/006-identifier-and-status.md), in the owning project's
-   "Project Plan" section. A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md) is not planned
-   through this workflow. No plan file is written in any repository.
+4. **Author the main page and child pages.** The main page, BRD, PRD, UI Design where the plan changes an interface, TRD
+   with any supporting pages, and Delivery, per the [Project Plan Convention](../../conventions/structure/plans.md),
+   numbered per [Identifier and Status](../../conventions/structure/plans/006-identifier-and-status.md), in the owning
+   project's "Project Plan" section, as its first child per
+   [Page Order](../../conventions/structure/plans.md#page-order). A
+   [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md) is not planned through this workflow. No plan
+   file is written in any repository.
 5. **Write the Delivery page last.** It depends on every other page, and it carries the execution DAG, per
    [Execution Graph and Worktrees](../../conventions/structure/plans/015-execution-graph-and-worktrees.md).
 6. **Check structure before judgement.** Read the PP back, confirm its status line and every part the convention

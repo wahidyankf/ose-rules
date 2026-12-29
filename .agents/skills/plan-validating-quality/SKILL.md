@@ -49,9 +49,20 @@ perfectly testable criteria and still not deliver what it was for.
 
 The common failure is a document that answers someone else's. A BRD that describes the solution has skipped the argument
 for doing it at all. A PRD full of tasks has stopped stating outcomes. A TRD that re-argues whether the work is
-worthwhile is defending a decision that was already made.
+worthwhile is defending a decision that was already made. A TRD or PRD that holds the interface design, or a UI Design
+page that says how it is built, has put one page's answer on another.
 
 Read each page alone. If it only makes sense alongside another, one of them is doing the other's job.
+
+## Complete Design, Stated Schema, Interfaces, and States
+
+Judge the plan whole, not piece by piece. Ask whether the UI Design page is complete: every row of its routes, states,
+and viewports table has its high-fidelity design at each listed viewport, and every acceptance criterion that names a
+screen is in at least one journey diagram. A missing screen design or a missing journey is blocking, rated `HIGH`.
+
+Then compare the plan's result with its TRD. A schema, an interface, or a status the result has and the TRD does not
+state is blocking too, rated `HIGH`, per
+[Technical Shape](../../../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
 
 ## Granularity
 

@@ -1,7 +1,7 @@
 ---
 description: >-
-  Requires every formal plan to be one main page with BRD, PRD, TRD, and Delivery child pages, one H4 per acceptance
-  criterion, no decision log, and no time estimate.
+  Requires every formal plan to be one main page with BRD, PRD, TRD, and Delivery child pages, plus a UI Design page
+  when it changes an interface, one H4 per acceptance criterion, no decision log, and no time estimate.
 when_to_use: >-
   Use when creating a PP, reviewing one for completeness, writing acceptance criteria, or deciding whether a page may
   state a time estimate.
@@ -12,19 +12,23 @@ when_to_use: >-
 [Back to Project Plan Convention](../plans.md)
 
 Every formal plan is one main wiki page with four child pages, in this order: `BRD - Business Requirement Document`,
-`PRD - Product Requirement Document`, `TRD - Technical Requirement Document`, and `Delivery`. The main page is the PP
-itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single page carries these roles as sections.
+`PRD - Product Requirement Document`, `TRD - Technical Requirement Document`, and `Delivery`. A plan that creates or
+materially changes a user interface carries a fifth, `UI Design`, between the PRD and the TRD, per
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page); a plan that changes no interface has none. The main page is
+the PP itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single page carries these roles as
+sections.
 
-| Page      | Answers                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------- |
-| main page | an overview only, as below                                                                  |
-| BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks     |
-| PRD       | personas, user stories, acceptance criteria, product scope, product risks                   |
-| TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)          |
-| Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
+| Page      | Answers                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------- |
+| main page | an overview only, as below                                                                   |
+| BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks      |
+| PRD       | personas, user stories, acceptance criteria, product scope, product risks                    |
+| UI Design | the interface alternatives and the selected design, only where the plan changes an interface |
+| TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)           |
+| Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG  |
 
 The main page holds the `Status:` line first, a one-line takeaway, a short overview (why, scope, done-when, and how),
-one line pointing to any open question on the TRD, links to the four child pages, the gate verdicts, and the Learnings
+one line pointing to any open question on the TRD, links to its child pages, the gate verdicts, and the Learnings
 section. It holds nothing that a child page owns.
 
 The overview names prerequisites on one line, `Depends-on: <PP id>[, <PP id> ...]`. Each named PP must exist, and
@@ -47,6 +51,7 @@ sits on the TRD, with its options and one recommendation, only while it is open.
 The BRD and PRD separate concerns that are routinely conflated: why the work is worth doing, and what the result must
 do. The TRD says how it will be built. Collapsing them produces a document that argues for itself, which nobody can
 review. Delivery exists because a plan that cannot be executed step by step has not finished being a plan.
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page) says why an interface-changing plan adds a fifth.
 
 Learnings sits on the main page, and it is the part most often dropped. Execution always discovers something, such as a
 wrong assumption or a tool that does not behave as documented. It is transient by design: see

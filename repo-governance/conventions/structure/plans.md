@@ -28,11 +28,26 @@ plans.
 
 Work below a PP needs no wiki, per [Planning Tiers](plans/001-planning-tiers-and-local-plans.md).
 
+## Page Order
+
+Child pages sit in the wiki tree in their reading order. The plans inside a "Project Plan" section go newest first: the
+plan with the highest year and number is the first child, so the most recent plan is read first. Numbered supporting
+pages under a page go lowest number first, per
+[Technical Shape](plans/003-technical-shape-and-companions.md#supporting-page-naming). A writer that creates a plan or a
+supporting page puts it at its position in the same task, with the wiki's move command, and confirms the order by
+reading the tree.
+
+A reader opening a section wants the current plan first, and a reader of supporting pages wants them in the order they
+are read. The rule is followed when a section lists `PP-2026-0003` above `PP-2026-0002` above `PP-2026-0001`. It is
+violated when a newly created plan is left below older ones, or supporting pages sit out of numeric order. Unenforced by
+decision: no check in this catalog reads a wiki.
+
 ## Parts of a PP
 
 A PP is a main page that holds only an overview, plus the BRD, PRD, TRD, and Delivery child pages that
-[Required Documents](plans/002-required-documents.md) names. A [Bug-Fix Plan](plans/019-bug-fix-plan.md) is one page.
-Its id, title, and status follow [Identifier and Status](plans/006-identifier-and-status.md).
+[Required Documents](plans/002-required-documents.md) names, and a UI Design page between the PRD and the TRD when the
+plan changes an interface. A [Bug-Fix Plan](plans/019-bug-fix-plan.md) is one page. Its id, title, and status follow
+[Identifier and Status](plans/006-identifier-and-status.md).
 
 ## Permitted Content
 

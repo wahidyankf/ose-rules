@@ -90,7 +90,7 @@ material, and neither is a tick, a result, or a note.
 ## When It Stops Being One
 
 A fix that needs a design decision, changes an interface its consumers rely on, or needs more than one delivery unit is
-not a bug-fix plan. Expand it to the main page and four child pages in place, keeping its id, and run the decision gates
+not a bug-fix plan. Expand it to the main page and its child pages in place, keeping its id, and run the decision gates
 before continuing.
 
 ## Creating the Plan First

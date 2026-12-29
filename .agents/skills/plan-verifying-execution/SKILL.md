@@ -27,7 +27,8 @@ doubt, and which a plan can be while describing work that did not happen.
 
 **Scope drift.** Work added quietly because it seemed necessary, or dropped quietly because it turned out not to be.
 Both are invisible in a checklist where every box is ticked. Compare what was delivered against what the PRD said, not
-against what the Delivery page recorded.
+against what the Delivery page recorded. An endpoint or command in the result that the TRD does not list is the same
+drift.
 
 **Evidence that does not establish its claim.** A passing test filed under a criterion it does not exercise. A
 screenshot filed as proof of a behaviour it does not show. These pass a glance and fail on reading.
