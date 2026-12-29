@@ -59,21 +59,27 @@ A requirement, step, or exclusion that departs from or defers a covering standar
 or the owner's explicit decision, quoted, is a `HIGH` finding, as is touched work with no step to meet the standard
 covering it, per [Standards Bind in Full](../repo-governance/principles/standards-bind-in-full.md).
 
-## Three Parts Presence Alone Misses
+## Parts Presence Alone Misses
 
-These parts are required only by what the work touches, so each is checked against the work, and each is a finding
-naming the page:
+These parts are required only by what the work touches, so each is checked against the work, never page by page.
 
-- an interface-changing plan with no `UI Design` page directly after the PRD, a design held in a section or supporting
-  page of the TRD or the PRD, an empty UI Design page on a plan that changes no interface, a low-fidelity asset, a
-  non-selected alternative whose assets sit on the UI Design page, or an alternative that exists only as text, per
-  [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page);
-- a plan that adds or changes a database table while its TRD names only the engine, or describes the data in prose
-  alone; and
-- an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list.
+A UI Design page is complete when every row of its routes, states, and viewports table has its high-fidelity design at
+each listed viewport, and every acceptance criterion that names a screen is in at least one journey diagram. A missing
+screen design or a missing journey is a blocking finding, rated `HIGH`, per
+[Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page).
 
-The last two follow
-[Technical Shape](../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
+A schema, an interface, or a status in the plan's result that the TRD does not state is a blocking finding too, rated
+`HIGH`, per
+[Technical Shape](../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states):
+
+- a database table the plan adds or changes while its TRD names only the engine, or describes the data in prose alone;
+- an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list; and
+- a status in the schema, an API, or a screen with no stated transitions, or states named only inside prose.
+
+Each of these is a finding naming the page as well: an interface-changing plan with no `UI Design` page directly after
+the PRD, a design held in a section or supporting page of the TRD or the PRD, an empty UI Design page on a plan that
+changes no interface, a low-fidelity asset, a non-selected alternative whose assets sit on the UI Design page, or an
+alternative that exists only as text.
 
 ## Distinguish Blocking From Not
 

@@ -29,20 +29,8 @@ A reference is evidence, not permission to copy another identity.
 
 ## Assets
 
-Assets are attachments of the PP. They are design artifacts, not plan pages, and assets alone never justify a TRD
-supporting page; that stays the [Technical Shape](plans/003-technical-shape-and-companions.md) decision.
-
-- **Format.** SVG by default, because it is deterministic and reviewable as text. Raster only where bitmap fidelity is
-  material to the decision.
-- **Accessibility.** Every SVG carries a unique `<title>` and `<desc>`, every embed carries a text alternative saying
-  what the design shows, and no meaning relies on colour alone.
-- **Naming.** `ui-<option>-hifi-<device>.<ext>`, where `<ext>` is `svg` by default and device is `desktop`, `tablet`, or
-  `mobile`. No `lofi` asset is produced.
-- **Content.** Real product copy, and never a real account, credential, or personal value; see
-  [Evidence Safety and Accessibility](../../development/quality/manual-verification/005-evidence-safety.md).
-
-Mockups are interface assets rather than conceptual diagrams, so the [Diagrams](../writing/diagrams.md) authoring rule
-does not govern them.
+Every design is an accessible high-fidelity asset attached to the PP, named
+`ui-<option>-<screen>[-<state>]-hifi-<device>.<ext>`, per [Assets](plan-ui-design/001-assets.md).
 
 ## The UI Design Page
 
@@ -62,6 +50,11 @@ selected or not selected, with the reason for the selection beside the compariso
 - keyboard, focus, error, empty, loading, reduced-motion, and responsive behaviour; and
 - one table of the affected routes or screens, their rendered states, and the supported viewport classes.
 
+The page is complete. It shows every screen the plan creates or changes, in high fidelity, at each viewport class that
+screen's acceptance criteria name, with the states that change its layout. It shows every user journey of the plan as a
+diagram from its entry point to its outcome, each step naming its screen and the acceptance criteria it serves. A design
+that shows one screen leaves the rest to the builder, and a flow nobody drew is found broken only when it is built.
+
 Each alternative that was not selected has its own supporting page under the UI Design page, titled
 `NNN - Alternative <name>` under
 [Supporting Page Naming](plans/003-technical-shape-and-companions.md#supporting-page-naming). That page holds the
@@ -79,16 +72,10 @@ The pages around it keep their own parts:
 - **Main page.** It shows at least one selected high-fidelity asset and links the UI Design page, so the direction is
   visible before the design is read.
 
-Followed: an interface-changing plan has a child page `UI Design` directly after the PRD, that page shows only the
-selected design's assets, and each other alternative is a numbered supporting page with high-fidelity assets at three
-device classes. Violated: the design lives in a section or supporting page of the TRD or the PRD, a plan with no
-interface change carries an empty UI Design page, a low-fidelity asset is produced or embedded, a non-selected
-alternative's assets sit on the UI Design page, or an alternative exists only as text.
-
 An existing plan whose design sits under the TRD is moved to this shape when it is next changed, not before.
 
-Unenforced by decision: no check in this catalog reads a wiki. Each violation above is a finding for the
-[plan quality gate](../../workflows/quality/plan-quality-gate.md).
+What shows these rules followed or violated, and how they are enforced, is in
+[Observations and Enforcement](plan-ui-design/002-observations-and-enforcement.md).
 
 ## Acceptance and Delivery
 
@@ -103,6 +90,11 @@ static assets supplement that check; none replaces it.
 Every interface-affecting plan, whatever its size, also carries the
 [Exploratory and Usability Review](../../workflows/quality/exploratory-usability-review.md) as required checkpoints,
 with its findings routed to Learnings. Captures follow [Evidence Files](plans/016-evidence-files.md).
+
+## Modules
+
+1. [Assets](plan-ui-design/001-assets.md)
+2. [Observations and Enforcement](plan-ui-design/002-observations-and-enforcement.md)
 
 ## Principles
 

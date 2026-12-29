@@ -1,11 +1,11 @@
 ---
 description: >-
-  Permits a TRD page alone or a TRD page with supporting pages, requires the TRD to state a changed database schema and
-  each changed API or command, and fixes the contiguous numbered naming that ordered supporting pages and file
-  companions must use.
+  Permits a TRD page alone or a TRD page with supporting pages, requires the TRD to state a changed database schema,
+  each changed API or command, and each state machine, and fixes the contiguous numbered naming that ordered supporting
+  pages and file companions must use.
 when_to_use: >-
-  Use when choosing between a single TRD page and supporting pages, when a plan changes a database schema, an API, or a
-  command-line command, or when naming or reordering companions.
+  Use when choosing between a single TRD page and supporting pages, when a plan changes a database schema, an API, a
+  command-line command, or a lifecycle, or when naming or reordering companions.
 ---
 
 # Technical Shape and Ordered Companions
@@ -22,8 +22,8 @@ creates it, so the list never lags behind the tree.
 
 ## What the TRD States
 
-Two parts of a design go on the TRD, or on a TRD supporting page. A plan that touches no database, or no such interface,
-says nothing about it.
+Three parts of a design go on the TRD, or on a TRD supporting page. A plan that touches no database, no such interface,
+or no lifecycle says nothing about it.
 
 - **Database schema.** A formal plan whose work creates or changes a database schema states that schema: every table it
   adds or changes with its columns, keys, and constraints, and an entity relationship diagram drawn as a Mermaid
@@ -35,11 +35,18 @@ says nothing about it.
   updates that page in the same change. It is followed when every such interface in the result is on that page. It is
   violated when an endpoint or command exists that the TRD does not list. An interface is a contract with its callers; a
   change that is not written down is found by the caller when it breaks.
+- **State machines.** A formal plan whose result has things with a lifecycle states each state machine: its states, and
+  for each transition the event that causes it, any guard, and who or what may cause it. A state machine with more than
+  two states is also drawn as a Mermaid `stateDiagram-v2`. It is followed when every state column or status field of the
+  plan's data model and every status the interface shows has its states and transitions on that page. It is violated
+  when a status exists in the schema, an API, or a screen with no stated transitions, or states are named only inside
+  prose. States left implicit are decided differently by the server, the client, and the tests.
 
-Both are unenforced by decision: no check in this catalog reads a wiki. The
-[plan quality gate](../../../workflows/quality/plan-quality-gate.md) reports a schema or an interface change the TRD
-does not state, and the [Execution Check](../../../workflows/plan/plan-execution-check.md) reports an interface in the
-result that the TRD does not list.
+All three are unenforced by decision: no check in this catalog reads a wiki. The
+[plan quality gate](../../../workflows/quality/plan-quality-gate.md) checks them together: a schema, an interface, or a
+status in the plan's result that the TRD does not state is a blocking finding, rated `HIGH`. The
+[Execution Check](../../../workflows/plan/plan-execution-check.md) reports an interface in the result that the TRD does
+not list.
 
 ## Supporting Page Naming
 

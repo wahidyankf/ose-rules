@@ -60,6 +60,7 @@ before opening it and a validator can check that prediction mechanically.
 - [Plan Migrations](plan-migrations.md)
 - [Plan Migrations Modules](plan-migrations/README.md) — source inventory and contracts, transition, and recovery
 - [Plan UI Design](plan-ui-design.md)
+- [Plan UI Design Modules](plan-ui-design/README.md) — interface assets, observations, and enforcement
 - [Capability Naming](capability-naming.md)
 - [CI Workflow File Naming](ci-workflow-file-naming.md)
 - [Command-Line Interface](command-line-interface.md)

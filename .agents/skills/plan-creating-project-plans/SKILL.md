@@ -94,16 +94,19 @@ An interface-changing plan draws genuinely different alternatives before choosin
 Judgement sharpens the alternatives: inventory the components and tokens already present, so they are reused; study how
 comparable products handle the task, so alternatives are informed; and judge each candidate on the smallest device class
 it must serve first, since a layout that only works wide cannot be the selected alternative. Draw every alternative
-directly in high fidelity; there is no low-fidelity stage. The comparison and the selected design go on the plan's UI
-Design page, and each other alternative on its own supporting page under it, never in a section of the TRD or the PRD.
+directly in high fidelity; there is no low-fidelity stage. Draw every screen the plan creates or changes, and every user
+journey as a diagram. The comparison and the selected design go on the plan's UI Design page, and each other alternative
+on its own supporting page under it, never in a section of the TRD or the PRD.
 
-## The TRD States Schemas and Interfaces
+## The TRD States Schemas, Interfaces, and State Machines
 
 A plan that creates or changes a database schema writes every added or changed table on the TRD, with its columns, keys,
 and constraints, beside a Mermaid `erDiagram`. A plan that adds, renames, removes, or changes an API or a command-line
 command or flag lists each change there, per
 [Technical Shape](../../../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
-Give each step that changes such an interface a checkpoint that updates that list in the same change, so the page never
+A plan whose result has things with a lifecycle states each state machine there too: its states and, for each
+transition, the event, any guard, and who or what may cause it, with a Mermaid `stateDiagram-v2` above two states. Give
+each step that changes such an interface a checkpoint that updates that list in the same change, so the page never
 trails the result.
 
 ## Behaviour Changes Show the Test Failing First

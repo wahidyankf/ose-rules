@@ -65,9 +65,16 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
    invariants, and exit criteria, and one execution DAG matching the `Depends on` lines;
 3. the technical shape matches the work, and each page answers its own question;
 4. for a bug-fix plan, the root cause carries checkable evidence and the solution cites references;
-5. every decision the plan relies on is applied in its pages, so an executor invents no policy; and
+5. every decision the plan relies on is applied in its pages, so an executor invents no policy;
 6. every checkpoint carries a **Deterministic proof** and is **Execution-tier executable**, per
-   [Delivery Contract](../../conventions/structure/plans/004-delivery-contract.md); either breach is `HIGH`.
+   [Delivery Contract](../../conventions/structure/plans/004-delivery-contract.md); either breach is `HIGH`;
+7. the UI Design page, where the plan has one, is complete: every row of its routes, states, and viewports table has its
+   high-fidelity design at each listed viewport, and every acceptance criterion that names a screen is in at least one
+   journey diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing
+   screen design or journey is `HIGH`; and
+8. the TRD states every schema, interface, and status in the plan's result, per
+   [Technical Shape](../../conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states); one
+   it does not state is `HIGH`.
 
 The checker raises only essential findings: executability, correctness, or decision completeness; wording preference,
 style, and speculative cases without executability impact are never findings, per
