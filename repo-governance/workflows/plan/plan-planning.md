@@ -46,7 +46,8 @@ the adopter's recorded status), which a calling workflow may pass.
    requires, and fix what is missing, so later gates weigh substance.
 7. **Run the post-write gate,** a separate gate on the complete draft resolving what became visible only once the plan
    existed. See [Decision Gates](../../development/agents/planning-capabilities/003-decision-gates.md).
-8. **Run the [Quality Gate](../quality/plan-quality-gate.md)** and record its verdict on the main page.
+8. **Run the [Quality Gate](../quality/plan-quality-gate.md)** and report its verdict, which stays in the gate's ledger
+   and is written on no plan page, per [Check Records](../../conventions/structure/plans/022-check-records.md).
 9. **Confirm the PP reads back** at its target status, then release any checkout used while writing it per
    [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md).
 

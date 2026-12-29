@@ -28,8 +28,8 @@ sections.
 | Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
 
 The main page holds the `Status:` line first, a one-line takeaway, a short overview (why, scope, done-when, and how),
-one line pointing to any open question on the TRD, links to its child pages, the gate verdicts, and the Learnings
-section. It holds nothing that a child page owns.
+one line pointing to any open question on the TRD, links to its child pages, and the Learnings section. It holds nothing
+that a child page owns, and no record of a check of the plan, per [Check Records](022-check-records.md).
 
 The overview names prerequisites on one line, `Depends-on: <PP id>[, <PP id> ...]`. Each named PP must exist, and
 execution starts only once each is satisfied, per [Between Plans](014-dependency-graph-and-recovery.md#between-plans).

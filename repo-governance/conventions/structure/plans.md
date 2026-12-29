@@ -1,7 +1,7 @@
 ---
 description: >-
-  Defines the Project Plan (PP): one wiki page tree outside every repository, what it may carry, where its gate verdict
-  is recorded, and the modules that hold the whole plan system.
+  Defines the Project Plan (PP): one wiki page tree outside every repository, what it may carry, where the records of
+  its checks stay, and the modules that hold the whole plan system.
 when_to_use: >-
   Use when creating, numbering, gating, executing, or closing a plan, or when adopting the plan system into a
   repository.
@@ -56,12 +56,12 @@ never carries a password, secret, token, private key, API key, or other credenti
 placeholder such as `<api-token>` stands in for one. Whether it may carry host names or private addresses is the
 adopter's recorded decision under its security conventions, and nothing recorded means it may not.
 
-## Gate Verdict
+## Check Records
 
-The [quality gate](../../workflows/quality/plan-quality-gate.md) is manual. Its verdict is recorded on the PP's main
-page: the gate, the verdict, its evidence, the commit SHA of the repository it ran against, the date, and the revision
-of each page, per [Revisions](plans/012-revisions.md). The gate's row-by-row working ledger stays in the repository's
-scratch location and is never committed. No tracked file in a repository records a gate verdict for a PP.
+The [quality gate](../../workflows/quality/plan-quality-gate.md) is manual. Its verdict, and every other record of a
+check of the plan, stays in that check's working ledger and reaches no plan page, per
+[Check Records](plans/022-check-records.md). The ledger stays in the repository's scratch location and is never
+committed. No tracked file in a repository records a gate verdict for a PP.
 
 ## Modules
 
@@ -86,6 +86,7 @@ scratch location and is never committed. No tracked file in a repository records
 19. [Bug-Fix Plan](plans/019-bug-fix-plan.md)
 20. [TRD Contents](plans/020-trd-contents.md)
 21. [Owner Sittings](plans/021-owner-sittings.md)
+22. [Check Records](plans/022-check-records.md)
 
 ## Conditional Conventions
 

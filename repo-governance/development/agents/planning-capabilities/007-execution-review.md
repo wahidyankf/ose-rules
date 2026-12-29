@@ -29,8 +29,9 @@ Reordering does not merely change the sequence of findings; it changes which fin
 
 ## Terminal Verdict
 
-The review records one terminal verdict on the plan's main page. Setting `Status: Done` proceeds only on a verdict that
-permits it.
+The review returns one terminal verdict to its caller, which keeps it in the run's working ledger and writes it on no
+plan page, per [Check Records](../../../conventions/structure/plans/022-check-records.md). Setting `Status: Done`
+proceeds only on a verdict that permits it.
 
 An unresolved acceptance criterion, unproven cleanup due before closing, or unrouted learning blocks `Done`. Required
 post-delivery cleanup is marked `pending`, not `met`, and does not block closing; it remains open until actual cleanup

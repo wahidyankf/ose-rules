@@ -23,8 +23,9 @@ A PP is `Status: Ready`, moved to `In progress` by one status-line update before
 stops at the unmet one. Its gate verdict is advisory and execution never runs the gate, except that a
 [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), or a PP one links as a
 [match](../../development/workflow/upstream-tool-defects.md#on-a-sighting), runs only when its latest verdict is `PASS`
-or `PASS_WITH_FINDINGS` and no material change has voided it. A local plan has no status; it runs once its file is
-complete, and a local Bug-Fix Plan also needs that verdict in its Notes.
+or `PASS_WITH_FINDINGS` and no material change has voided it, read as
+[Check Records](../../conventions/structure/plans/022-check-records.md#reading-a-record) says. A local plan has no
+status; it runs once its file is complete, and a local Bug-Fix Plan also needs that verdict.
 
 Page revisions are checked per [Revisions](../../conventions/structure/plans/012-revisions.md). Before worktree work,
 prove from the lease, branches, and open pull requests that no other run holds the plan.
@@ -66,7 +67,8 @@ prove from the lease, branches, and open pull requests that no other run holds t
    updates the TRD's list in the same change, per
    [Technical Shape](../../conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
 10. **PP only: run the [Execution Check](plan-execution-check.md)** once every substantive checkpoint is terminal. Only
-    its verdict permits `Status: Done`. A local plan has none; its exit criteria close it.
+    its verdict permits `Status: Done`; it is kept in the run's working ledger and written on no plan page. A local plan
+    has none; its exit criteria close it.
 11. **Close** per [Knowledge Capture](../../conventions/structure/plans/008-knowledge-capture-and-archival.md), then run
     [Dev Artifact Clean-Up](../maintenance/dev-artifact-clean-up.md) and record its proof. Keep the worktrees and
     branches of units that did not land until it verifies.

@@ -1,8 +1,8 @@
 ---
 name: plan-quality-gate
 description: >-
-  Judges a complete Project Plan draft in at most three bounded cycles and returns one advisory verdict, recorded on the
-  PP main page, with its working findings in an uncommitted ledger.
+  Judges a complete Project Plan draft in at most three bounded cycles and returns one advisory verdict, kept with its
+  working findings in an uncommitted ledger.
 when_to_use: >-
   Use after a complete Project Plan draft and its post-write gate, or after a material change to a plan, when someone
   names this gate or a listed caller runs it. Execution requires it only for a Bug-Fix Plan.
@@ -73,11 +73,14 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 7. the UI Design page, where the plan has one, is complete: every row of its routes, states, and viewports table has its
    high-fidelity design at each listed viewport, and every acceptance criterion that names a screen is in at least one
    journey diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing
-   screen design or journey is a blocking finding, rated `HIGH`; and
+   screen design or journey is a blocking finding, rated `HIGH`;
 8. the TRD states, wherever the plan's result has one, the schema with its diagram, the interfaces and commands, the
    state machines, and the failure behaviour of each link, process, and machine, per
    [TRD Contents](../../conventions/structure/plans/020-trd-contents.md); each one the result has and the TRD does not
-   state is a blocking finding, rated `HIGH`.
+   state is a blocking finding, rated `HIGH`; and
+9. no page or local file's Notes records a check of the plan, per
+   [Check Records](../../conventions/structure/plans/022-check-records.md); each such record is a finding naming the
+   page.
 
 The checker raises only essential findings: executability, correctness, or decision completeness; wording preference,
 style, and speculative cases without executability impact are never findings, per
@@ -102,14 +105,15 @@ applies unchanged. This gate adds no row.
 A [Bug-Fix Plan](../../conventions/structure/plans/019-bug-fix-plan.md#gate-before-execution), and a PP it links as a
 match, are the exception to the table: each executes only while its latest verdict is `PASS` or `PASS_WITH_FINDINGS`,
 and on `FAIL` or `BLOCKED` its run records the verdict and stops. Otherwise no verdict stops the caller. No verdict
-authorizes execution, a commit, or a push. The verdict is recorded on the PP's main page, per
-[Gate Verdict](../../conventions/structure/plans.md#gate-verdict), or in a local Bug-Fix Plan file's Notes.
+authorizes execution, a commit, or a push. The table's records go in the ledger only, per
+[Check Records](../../conventions/structure/plans/022-check-records.md).
 
 ## Ledger
 
 `local-tmp/quality/plan/<pp-id>__<YYYYMMDDTHHMMZ>.md`, with the columns and closing verdict block in
 [the contract](../../development/workflow/quality-gate-contract/003-verdicts-ledger-and-relations.md#ledger). It is
-never committed; only the verdict reaches the PP's main page, or a local file's Notes.
+never committed and is a run's only record; its verdict block also holds the commit and page revisions, per
+[Revisions](../../conventions/structure/plans/012-revisions.md#revision-in-the-gate-verdict).
 
 ## Example Usage
 

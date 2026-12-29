@@ -26,3 +26,8 @@ Split from [plan-creating-project-plans](../SKILL.md), which links this section,
 
 A page that answers someone else's question is the most common defect, and it is invisible while writing: each paragraph
 feels relevant. The check is to read each page alone and ask whether it still makes sense.
+
+No page records a check of the plan: write no "Quality gate" section, gate verdict, count of findings or cycles, or
+audited page revision on any page, per
+[Check Records](../../../../repo-governance/conventions/structure/plans/022-check-records.md). The gate's ledger holds
+them.

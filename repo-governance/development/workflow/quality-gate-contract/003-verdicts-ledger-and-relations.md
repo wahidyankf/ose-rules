@@ -21,8 +21,9 @@ match, execute only on `PASS` or `PASS_WITH_FINDINGS`.
 Only deterministic tooling, such as a hosted check or a configured gate runner, can refuse a commit, merge, or push.
 Advisory covers gate verdicts only. A plan's closing condition and the verdict of
 [Execution Check](../../../workflows/plan/plan-execution-check.md), which permits or blocks closing, judge finished
-execution, not a gate, and this contract leaves them blocking. A plan that runs a gate writes one line on its main page,
-for example `plan-quality-gate: PASS_WITH_FINDINGS (2 cycles, 3 LOW open)`, and commits no other gate evidence.
+execution, not a gate, and this contract leaves them blocking. A plan's pages record no check of the plan: that verdict
+stays in the ledger, per [Check Records](../../../conventions/structure/plans/022-check-records.md). A gate that a
+delivery checkpoint runs over the work is that checkpoint's result, and no gate evidence is committed.
 
 ## Ledger
 
@@ -42,7 +43,9 @@ directory that [Temporary Files](../../../conventions/structure/temporary-files.
 | `status`      | `open`, `resolved`, `not-resolved`, `not-applicable`, or `needs-decision` |
 | `evidence`    | What proves the status                                                    |
 
-A verdict block closes the ledger. It records the verdict, the cycles used, and the entry and exit tooling results.
+A verdict block closes the ledger. It records the verdict, the cycles used, and the entry and exit tooling results. A
+family may require more in it: a plan gate's block also binds the verdict to a commit and to page revisions, per
+[Revisions](../../../conventions/structure/plans/012-revisions.md#revision-in-the-gate-verdict).
 
 ## Human Review
 

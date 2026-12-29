@@ -43,7 +43,7 @@ An objective must hold across two or more repositories in a parity relationship 
 
 ## Exit
 
-Every repository holds a PP with a terminal quality-gate verdict, and every matrix row carries a decision and
+Every repository holds a PP whose quality gate returned a terminal verdict, and every matrix row carries a decision and
 justification.
 
 Outputs: `plans` (`string`, one PP id per repository), `deviation-matrix` (`table`, kept with the run's scratch report

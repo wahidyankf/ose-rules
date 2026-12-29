@@ -22,8 +22,8 @@ pages, through the adopter's recorded wiki tool.
 
 ## Responsibility
 
-1. Record the page revisions it is auditing, and the commit of any repository it reads. A moving draft cannot be
-   audited.
+1. Record, for the gate's ledger, the page revisions it is auditing, and the commit of any repository it reads. A moving
+   draft cannot be audited.
 2. Confirm every part the plan convention requires is present, reporting each missing one.
 3. Review what presence cannot reach: whether the acceptance criteria are testable and sufficient, whether the Delivery
    page is executable by someone who was not present, whether the technical shape matches the work, and whether each
@@ -58,6 +58,13 @@ run together while sharing a write are a `HIGH` finding naming the steps and the
 An owner action in a middle step that blocks the steps after it, although it could have been done up front or deferred,
 is a finding naming the step. So is an owner action the sittings table does not list, or one that stays in place with no
 stated reason, per [Owner Sittings](../repo-governance/conventions/structure/plans/021-owner-sittings.md).
+
+## A Page Holds No Check Record
+
+A plan page, or a local file's Notes, that records a check of the plan is a finding naming the page: a "Quality gate"
+section, a list of gate runs, a verdict, a count of findings or cycles, an audited page revision, a check's commit SHA,
+or an `unaudited repair` note, per [Check Records](../repo-governance/conventions/structure/plans/022-check-records.md).
+A checkpoint's result and the Execution Record record the work, and are not such findings.
 
 ## A Departure From a Standard Rates `HIGH`
 
