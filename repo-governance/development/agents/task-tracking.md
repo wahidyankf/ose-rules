@@ -1,9 +1,10 @@
 ---
 description: >-
   Requires a task list of small checkable items before every task, conversational ones included, kept in sync as work
-  happens and reconciled before new direction is acted on.
+  happens and reconciled before new direction is acted on, and fixes how a progress question is answered.
 when_to_use: >-
-  Use before starting any task, whenever progress on it changes, and when new direction arrives while a list is open.
+  Use before starting any task, whenever progress on it changes, when new direction arrives while a list is open, and
+  when the owner asks how far a plan or long task has got.
 ---
 
 # Task Tracking
@@ -25,6 +26,7 @@ unfinished item says exactly where to restart.
 1. [List Lifecycle](task-tracking/001-list-lifecycle.md)
 2. [Direction and Continuity](task-tracking/002-direction-and-continuity.md)
 3. [Bindings and Verification](task-tracking/003-bindings-and-verification.md)
+4. [Progress Answers](task-tracking/004-progress-answers.md)
 
 ## Scope
 
@@ -33,4 +35,4 @@ agents exactly as it binds the main thread, and every harness, whatever it calls
 
 A plan's delivery checklist as a document is governed by the
 [Delivery Contract](../../conventions/structure/plans/004-delivery-contract.md). This standard governs the live list
-kept while any work, planned or not, is in progress.
+kept while any work, planned or not, is in progress, and the answer to a question about how far that work has got.
