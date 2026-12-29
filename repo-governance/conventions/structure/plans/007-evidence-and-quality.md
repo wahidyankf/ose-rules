@@ -21,9 +21,9 @@ A quality gate returns exactly one of four results against a frozen snapshot of 
 | `FAIL`               | at least one blocking finding remains open                       |
 | `BLOCKED`            | the gate could not judge: red tooling, changed input, no tool    |
 
-All four are terminal, and all four are advisory: the caller records the verdict and continues. "Almost passing",
-"passing pending a fix", and "re-run it and see" are not verdicts; they let work proceed on an unresolved question while
-appearing to have cleared a gate.
+All four are terminal, and all four are advisory: the caller continues, and the verdict stays in the gate's ledger,
+never on a plan page, per [Check Records](022-check-records.md). "Almost passing", "passing pending a fix", and "re-run
+it and see" are not verdicts; they let work proceed on an unresolved question while appearing to have cleared a gate.
 
 The snapshot is frozen because a gate that re-reads a changing plan is measuring a moving target and cannot say what it
 verified, per [Revisions](012-revisions.md).
@@ -57,7 +57,8 @@ surface, and the unsafe detail stays out.
 ## Evidence Location
 
 Plan evidence lives in the PP itself, inline or as an attachment, per [Evidence Files](016-evidence-files.md). A PP
-never cites a scratch path as evidence: the file is untracked and a later reviewer finds nothing there.
+never cites a scratch path as evidence: the file is untracked and a later reviewer finds nothing there. A check of the
+plan is not plan evidence, and its record stays in the ledger, per [Check Records](022-check-records.md).
 
 ## Manual Verification
 

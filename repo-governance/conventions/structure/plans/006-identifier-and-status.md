@@ -47,7 +47,7 @@ A PP carries exactly one status, as the first line of its main page.
 | --------------------- | ------------------------------------------------------ |
 | `Status: Ready`       | complete and waiting; not being executed               |
 | `Status: In progress` | being executed                                         |
-| `Status: Done`        | the Execution Check recorded a verdict that permits it |
+| `Status: Done`        | the Execution Check returned a verdict that permits it |
 
 Status moves forward from `Ready` to `In progress` to `Done`, with one reverse edge: a PP that turns out not to be ready
 returns from `In progress` to `Ready`. A [Bug-Fix Plan](019-bug-fix-plan.md) starts `In progress`. There is no idea

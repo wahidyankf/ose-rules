@@ -42,9 +42,11 @@ plan's scope, and it becomes a PP only when the owner asks, per [Planning Tiers]
 
 ## Execution Review Precedes Closing
 
-Before a PP is closed, its execution is reviewed against its substantive phases in a fixed order, and the review records
-a terminal verdict. Closing is not permitted while any acceptance criterion or delivery unit is unresolved. Substantive
-completion and closing stay separate: a plan can be finished and not yet closed; the reverse must not be possible.
+Before a PP is closed, its execution is reviewed against its substantive phases in a fixed order, and the review returns
+a terminal verdict, kept in the run's working ledger and written on no plan page, per
+[Check Records](022-check-records.md). Closing is not permitted while any acceptance criterion or delivery unit is
+unresolved. Substantive completion and closing stay separate: a plan can be finished and not yet closed; the reverse
+must not be possible.
 
 ## Resolution Is Not a Tick
 
@@ -68,7 +70,7 @@ holds only when all of these do:
 
 Closing is one transaction, in this order:
 
-1. confirm the recorded execution verdict permits it;
+1. confirm the execution verdict permits it, read as [Check Records](022-check-records.md#reading-a-record) says;
 2. bring the design documents and System Landscape of what the plan changed up to date, or record that nothing in them
    changed, per [Design Documents](../design-documents.md);
 3. set the PP's status line to `Status: Done`; and

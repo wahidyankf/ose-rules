@@ -59,4 +59,6 @@ It stops when every row has a status and evidence, or when the plan moved under 
 ## What It Does Not Do
 
 It does not author or restructure a plan, which [Plan Maker](plan-maker.md) owns, raise findings, which
-[Plan Checker](plan-checker.md) owns, edit anything outside that plan, commit, or decide whether another cycle runs.
+[Plan Checker](plan-checker.md) owns, edit anything outside that plan, commit, or decide whether another cycle runs. It
+writes no record of the check, such as a verdict or an `unaudited repair` note, on any plan page, per
+[Check Records](../repo-governance/conventions/structure/plans/022-check-records.md); those stay on the ledger.

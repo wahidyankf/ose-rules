@@ -59,3 +59,7 @@ the moment it was cheapest to keep.
 
 Report what is unresolved plainly rather than passing with a caveat. A caveat in a verdict is read as a pass by everyone
 who skims it.
+
+Return the verdict to the caller. It is written on no plan page, per
+[Check Records](../../../repo-governance/conventions/structure/plans/022-check-records.md): the `Status:` line is all a
+page shows of this check.

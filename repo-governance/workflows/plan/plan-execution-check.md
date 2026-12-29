@@ -1,7 +1,7 @@
 ---
 name: plan-execution-check
 description: >-
-  Evaluates finished execution of a Project Plan in a fixed order and records the terminal verdict that permits or
+  Evaluates finished execution of a Project Plan in a fixed order and returns the terminal verdict that permits or
   blocks Done.
 when_to_use: >-
   Use once every substantive delivery checkpoint of a PP is terminal, before it is set to Done.
@@ -36,9 +36,10 @@ past record alone is not a finding.
 
 ## Exit
 
-One terminal verdict is recorded on the PP's main page. Setting `Status: Done` proceeds only on a verdict that permits
-it. The verdict does not claim that pending post-delivery cleanup is complete; the task stays open until that cleanup is
-verified and recorded.
+One terminal verdict is returned to the caller and entered in the execution run's working ledger. No plan page records
+it, per [Check Records](../../conventions/structure/plans/022-check-records.md). Setting `Status: Done` proceeds only on
+a verdict that permits it. The verdict does not claim that pending post-delivery cleanup is complete; the task stays
+open until that cleanup is verified and recorded.
 
 ## Done Is Blocked, Not Warned
 

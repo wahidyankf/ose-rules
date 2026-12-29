@@ -22,7 +22,8 @@ plan's wiki pages, through the adopter's recorded wiki tool; it changes no track
 ## Responsibility
 
 Evaluate in this fixed order — scope, requirements, checklist evidence, gates, cleanup, knowledge capture — and return
-one terminal verdict for the caller to record on the plan's main page.
+one terminal verdict to the caller, which keeps it in the run's working ledger and writes it on no plan page, per
+[Check Records](../repo-governance/conventions/structure/plans/022-check-records.md).
 
 The order is not stylistic. Each step assumes the previous held; checking evidence before scope produces correct
 findings about work that should not have been done.

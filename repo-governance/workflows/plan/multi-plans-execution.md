@@ -11,8 +11,9 @@ when_to_use: >-
 
 ## Entry
 
-Two or more PPs are named; a missing quality-gate verdict is recorded as `plan-quality-gate: not run (manual-only)`,
-never a stop.
+Two or more PPs are named. A quality-gate verdict is read from the gate's ledger, per
+[Check Records](../../conventions/structure/plans/022-check-records.md#reading-a-record); a missing one is recorded in
+the run's ledger as `plan-quality-gate: not run (manual-only)`, never a stop.
 
 - `plans` (`string`, required): PP ids, or a status selector (`all-in-progress`, `all-ready`, `all`) with the
   collection, exclusions optional.
@@ -27,7 +28,7 @@ never a stop.
 ## Sequence
 
 1. **Resolve and freeze the scope.** Resolve the selector once, echo the set, never re-expand.
-2. **Record verdicts and prove access.** Verdicts are advisory. Confirm access per
+2. **Record verdicts in the run's ledger and prove access.** Verdicts are advisory. Confirm access per
    [Access](../../conventions/structure/plans/010-authorization-and-execution-record.md#access-before-execution);
    missing access stops the member. **Proceed only on the caller's confirmation** of set, nodes, and edges.
 3. **Parse each Delivery page into nodes:** one per step, with its plan, `Depends on` lines, and resources.

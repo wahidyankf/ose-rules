@@ -41,7 +41,7 @@ starts with `Fix` and names the symptom, not the suspected cause: `Fix gate skip
 An adopter with no wiki writes it as `local-tmp/plan-<slug>.md`: the six sections of
 [the local plan file](001-planning-tiers-and-local-plans.md#the-local-plan-file), with Bug Report, Duplicate Check, Root
 Cause, and Solution between Goal and Entry criteria. Its Checkpoints keep the Delivery order: failing regression test,
-fix, verification, release. Its Notes take the learnings and the gate verdict. It has no id, no status line, no
+fix, verification, release. Its Notes take the learnings, and no gate verdict. It has no id, no status line, no
 `## Execution Record`, and no execution check; its exit criteria close it.
 
 ## What Makes Each Section Useful
@@ -81,11 +81,12 @@ only on a `PASS` or `PASS_WITH_FINDINGS` verdict. A `FAIL` or `BLOCKED` verdict 
 be met, so the run records the verdict, reports it, and stops.
 
 Before execution starts, the executor resolves each open non-blocking finding where it makes sense, and records each it
-leaves, with the reason, beside the verdict: on the PP page, or in the local file's Notes.
+leaves, with the reason, beside the verdict in the gate's ledger, never on the page or in the file's Notes.
 
-The latest verdict governs. A material change to the plan or the fix's scope, such as to the root cause, the solution,
-or a checkpoint, voids it: run the gate again before execution goes on. Resolving a recorded non-blocking finding is not
-material, and neither is a tick, a result, or a note.
+The latest verdict governs, read as [Check Records](022-check-records.md#reading-a-record) says. A material change to
+the plan or the fix's scope, such as to the root cause, the solution, or a checkpoint, voids it: run the gate again
+before execution goes on. Resolving a recorded non-blocking finding is not material, and neither is a tick, a result, or
+a note.
 
 ## When It Stops Being One
 

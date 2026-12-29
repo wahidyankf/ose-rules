@@ -1,7 +1,8 @@
 ---
 description: >-
   Defines the revision protocol every writer of a Project Plan follows: each writer records its own writes, checks the
-  page revision before each write, runs one writer per PP at a time, and records page revisions in a gate verdict.
+  page revision before each write, runs one writer per PP at a time, and records page revisions in the gate ledger's
+  verdict block.
 when_to_use: >-
   Use before a gate cycle, an execution start or resume, or any write to a PP, and when recording a gate verdict.
 ---
@@ -27,7 +28,8 @@ working ledger the revision each of its writes returns.
 ## Baseline
 
 - A gate's first cycle uses the revision its caller froze before it.
-- Execution uses the revision in the latest quality-gate verdict on the main page; with no verdict, the revision read at
+- Execution uses the revision in the latest quality-gate verdict, read from the gate's ledger per
+  [Check Records](022-check-records.md#reading-a-record); with no verdict, or no ledger at hand, the revision read at
   the first start.
 - An Execution Check uses the revision its caller froze at the check's start.
 - A resume uses the recorded revision in its working ledger. With no ledger, it asks the owner once whether to trust the
@@ -47,9 +49,11 @@ compares it with its recorded revision.
 
 ## Revision in the Gate Verdict
 
-A verdict's revision entry lists the revision the gate left on each page, such as
-`main 7, BRD 3, PRD 4, TRD 5, Delivery 6`, taken from the working ledger. A plan with a UI Design page lists it between
-the PRD and the TRD. When the last repair was not audited again, the verdict's evidence says `unaudited repair`.
+The verdict block that closes a gate's working ledger lists the revision the gate left on each page, such as
+`main 7, BRD 3, PRD 4, TRD 5, Delivery 6`, with the commit SHA of each repository the gate read and the date. A plan
+with a UI Design page lists it between the PRD and the TRD. When the last repair was not audited again, the block says
+`unaudited repair`. This binds the verdict to what was judged. None of it is written on a plan page, per
+[Check Records](022-check-records.md).
 
 ## Enforcement
 

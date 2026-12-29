@@ -18,7 +18,7 @@ Three lifecycle workflows live here, with three companion workflows listed after
 | ----------------------------------------------- | ------------------------------------------------------- |
 | [Planning](plan-planning.md)                    | a complete Project Plan has its quality-gate verdict    |
 | [Execution](plan-execution.md)                  | every checkpoint of a PP or local plan file is terminal |
-| [Quality Gate](../quality/plan-quality-gate.md) | an advisory verdict is recorded on the PP's main page   |
+| [Quality Gate](../quality/plan-quality-gate.md) | an advisory verdict is recorded in the gate's ledger    |
 | [Execution Check](plan-execution-check.md)      | a terminal execution verdict permits or blocks `Done`   |
 
 Together with [Gherkin Implementation Review](../quality/gherkin-implementation-review.md) and

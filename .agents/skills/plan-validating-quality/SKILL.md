@@ -65,6 +65,13 @@ failure behaviour of a link, process, or machine that the result has and the TRD
 `HIGH`, per [TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md). A plan that
 carries alternative designs, a comparison of them, or a low-fidelity drawing is a finding.
 
+## No Check Records on a Page
+
+Read every page, the main page first, for a record of a check of the plan: a "Quality gate" section, a list of gate
+runs, a verdict, a count of findings or cycles, an audited page revision, or a check's commit SHA. Each is a finding
+naming the page, per [Check Records](../../../repo-governance/conventions/structure/plans/022-check-records.md). A
+checkpoint's result and the Execution Record record the work, not a check of the plan, and are not findings.
+
 ## Granularity
 
 Checkpoints should be small enough that failing one is informative. Two symptoms of one that is too large: it cannot be

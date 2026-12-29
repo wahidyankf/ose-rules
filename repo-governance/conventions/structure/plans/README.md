@@ -32,3 +32,4 @@ Each module is a self-contained part of the rule the [Project Plan Convention](.
 | [019 Bug-Fix Plan](019-bug-fix-plan.md)                                                   | the one-page plan for a single defect                                      |
 | [020 TRD Contents](020-trd-contents.md)                                                   | the schema, interfaces, state machines, and failure behaviour a TRD states |
 | [021 Owner Sittings](021-owner-sittings.md)                                               | the two sittings that gather a plan's owner actions                        |
+| [022 Check Records](022-check-records.md)                                                 | where the records of a plan's checks stay, and that no page holds one      |

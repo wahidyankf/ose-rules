@@ -28,8 +28,9 @@ it authors, through the adopter's recorded wiki tool.
 3. Write the main page and child pages, Delivery last; a bug-fix plan is one page per the plan convention's Bug-Fix Plan
    module.
 4. For a full PP, run the post-write decision gate on the complete draft.
-5. Submit the draft to the [Plan Quality Gate](../repo-governance/workflows/quality/plan-quality-gate.md) and record its
-   verdict on the plan's main page.
+5. Submit the draft to the [Plan Quality Gate](../repo-governance/workflows/quality/plan-quality-gate.md) and report its
+   verdict, which stays in the gate's ledger. Write no record of the check on any plan page, per
+   [Check Records](../repo-governance/conventions/structure/plans/022-check-records.md).
 
 Every requirement and step meets the adopted standards covering what it touches, with the refactoring planned as steps.
 It never writes or offers a departure, deferral, or follow-up to avoid that work, per

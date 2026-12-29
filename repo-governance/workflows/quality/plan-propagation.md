@@ -42,12 +42,13 @@ The [Plan Quality Gate](plan-quality-gate.md) hands over a frozen ledger, or an 
 
 ### Sequence
 
-1. **Confirm the plan is the one audited** by page revision, per
+1. **Confirm the plan is the one audited** by comparing each page's revision with the one the ledger records, per
    [Revisions](../../conventions/structure/plans/012-revisions.md). A PP changed since the ledger froze ends the run
    `input-changed`, with nothing edited.
 2. **Repair within the plan's own decisions.** Rewrite an untestable criterion as a testable one, reorder or split a
    checkpoint, or copy a decision the plan already states into the page that needs it. A repair never changes the plan's
-   stated outcome, scope, or acceptance.
+   stated outcome, scope, or acceptance, and writes no record of the check on any page, per
+   [Check Records](../../conventions/structure/plans/022-check-records.md).
 3. **Leave policy to the owner.** A row whose repair needs a decision the plan does not state is `needs-decision`. The
    owner settles it through the `grill-me` skill after the verdict, never inside a cycle.
 4. **Verify each row** as Row Verification states, reading the page back after each write.
