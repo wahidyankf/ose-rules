@@ -26,7 +26,7 @@ The reason: a chart shows where the work stands at a glance, which prose does no
   [Outside a Plan](003-bindings-and-verification.md#outside-a-plan) requires.
 - **Limit.** Say in one line what the chart does not cover.
 
-One harness's call looks like this:
+One harness's call looks like this, in Claude Code with a chart plugin that registers the tool:
 
 ```binding-example
 mcp__easel__chart  form: bars  x: phase  y: [done, remaining]  combine: sum
