@@ -67,7 +67,6 @@ record, never rewritten to match what is true now.
 | [Decision Gates](../development/agents/planning-capabilities/003-decision-gates.md)                    | each choice is applied in a page, because conversation is not durable   |
 | [Knowledge Capture and Archival](../conventions/structure/plans/008-knowledge-capture-and-archival.md) | every learning reaches a durable owner or is discarded with a reason    |
 | [Required Documents](../conventions/structure/plans/002-required-documents.md)                         | a plan holds a place for discoveries so they are not lost mid-execution |
-| [Interface Alternatives](../development/quality/manual-verification/004-interface-alternatives.md)     | every rejected alternative records why it lost                          |
 | [Phase Boundaries](../conventions/structure/plans/011-phase-boundaries-and-delivery-choices.md)        | a closed plan is history, never quietly edited                          |
 | [Diagrams](../conventions/writing/diagrams.md)                                                         | reversing the authoring rule records the change and its reason          |
 | [Portability](../conventions/structure/plans/009-portability.md)                                       | an adopter's divergence is recorded with a reason, never left silent    |

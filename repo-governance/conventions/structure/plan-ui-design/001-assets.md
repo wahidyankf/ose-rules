@@ -17,9 +17,10 @@ supporting page; that stays the [Technical Shape](../plans/003-technical-shape-a
   material to the decision.
 - **Accessibility.** Every SVG carries a unique `<title>` and `<desc>`, every embed carries a text alternative saying
   what the design shows, and no meaning relies on colour alone.
-- **Naming.** `ui-<option>-<screen>[-<state>]-hifi-<device>.<ext>`, where `<ext>` is `svg` by default and device is
-  `desktop`, `tablet`, or `mobile`. A plan draws several screens, so the name takes a screen and an optional state; the
-  plan's home screen may take the short form `ui-<option>-hifi-<device>.<ext>`. No `lofi` asset is produced.
+- **Naming.** `ui-<option>-<screen>[-<state>]-hifi-<device>.<ext>`, where `<option>` is the design's short name, `<ext>`
+  is `svg` by default, and device is `desktop`, `tablet`, or `mobile`. A plan draws several screens, so the name takes a
+  screen and an optional state; the plan's home screen may take the short form `ui-<option>-hifi-<device>.<ext>`. No
+  `lofi` asset is produced.
 - **Content.** Real product copy, and never a real account, credential, or personal value; see
   [Evidence Safety and Accessibility](../../../development/quality/manual-verification/005-evidence-safety.md).
 

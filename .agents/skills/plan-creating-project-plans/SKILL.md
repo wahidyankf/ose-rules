@@ -86,28 +86,23 @@ A delivery unit that changes what a README, documentation page, or specification
 [landing](../../../repo-governance/conventions/structure/plans/009-portability.md#what-landed-means) together with that
 change.
 
-## Interface Plans Widen Before They Narrow
+## Interface Plans Draw One Complete Design
 
-An interface-changing plan draws genuinely different alternatives before choosing, per
-[Plan UI Design](../../../repo-governance/conventions/structure/plan-ui-design.md) and
-[Interface Alternatives](../../../repo-governance/development/quality/manual-verification/004-interface-alternatives.md).
-Judgement sharpens the alternatives: inventory the components and tokens already present, so they are reused; study how
-comparable products handle the task, so alternatives are informed; and judge each candidate on the smallest device class
-it must serve first, since a layout that only works wide cannot be the selected alternative. Draw every alternative
-directly in high fidelity; there is no low-fidelity stage. Draw every screen the plan creates or changes, and every user
-journey as a diagram. The comparison and the selected design go on the plan's UI Design page, and each other alternative
-on its own supporting page under it, never in a section of the TRD or the PRD.
+An interface-changing plan draws one design, directly in high fidelity, with no alternatives and no low-fidelity stage,
+per [Plan UI Design](../../../repo-governance/conventions/structure/plan-ui-design.md). Inventory the components and
+tokens already present, so they are reused; study how comparable products handle the task; and judge the design on the
+smallest device class it must serve first, since a layout that only works wide cannot be built there. Draw every screen
+the plan creates or changes, in the order the user meets them, and every user journey as a diagram. The design goes on
+the plan's UI Design page, never in a section of the TRD or the PRD.
 
-## The TRD States Schemas, Interfaces, and State Machines
+## The TRD States What the Result Has
 
-A plan that creates or changes a database schema writes every added or changed table on the TRD, with its columns, keys,
-and constraints, beside a Mermaid `erDiagram`. A plan that adds, renames, removes, or changes an API or a command-line
-command or flag lists each change there, per
-[Technical Shape](../../../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states).
-A plan whose result has things with a lifecycle states each state machine there too: its states and, for each
-transition, the event, any guard, and who or what may cause it, with a Mermaid `stateDiagram-v2` above two states. Give
-each step that changes such an interface a checkpoint that updates that list in the same change, so the page never
-trails the result.
+Wherever the plan's result has one, the TRD states it, per
+[TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md): a changed database schema,
+table by table, beside a Mermaid `erDiagram`; each added, renamed, removed, or changed API or command-line command or
+flag; each state machine, with a Mermaid `stateDiagram-v2` above two states; and what happens when each link, process,
+or machine fails. Give each step that changes an interface a checkpoint that updates the TRD's list in the same change,
+so the page never trails the result.
 
 ## Behaviour Changes Show the Test Failing First
 

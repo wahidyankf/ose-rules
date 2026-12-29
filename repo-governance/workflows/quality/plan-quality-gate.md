@@ -71,10 +71,11 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 7. the UI Design page, where the plan has one, is complete: every row of its routes, states, and viewports table has its
    high-fidelity design at each listed viewport, and every acceptance criterion that names a screen is in at least one
    journey diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing
-   screen design or journey is `HIGH`; and
-8. the TRD states every schema, interface, and status in the plan's result, per
-   [Technical Shape](../../conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states); one
-   it does not state is `HIGH`.
+   screen design or journey is a blocking finding, rated `HIGH`; and
+8. the TRD states, wherever the plan's result has one, the schema with its diagram, the interfaces and commands, the
+   state machines, and the failure behaviour of each link and machine, per
+   [TRD Contents](../../conventions/structure/plans/020-trd-contents.md); each one the result has and the TRD does not
+   state is a blocking finding, rated `HIGH`.
 
 The checker raises only essential findings: executability, correctness, or decision completeness; wording preference,
 style, and speculative cases without executability impact are never findings, per

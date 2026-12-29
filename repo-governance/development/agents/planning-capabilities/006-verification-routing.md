@@ -35,8 +35,8 @@ being written rather than at the end.
 Where a change has a user-facing surface, automation is necessary and not sufficient, and substantive completion stays
 false while a required layer is unresolved.
 
-What each layer proves, what an assertion must state before it runs, and how interface alternatives are chosen belong to
-the [Manual Verification](../../quality/manual-verification.md) standard. This module owns only the routing rule: every
+What each layer proves, what an assertion must state before it runs, and how an interface design is drawn belong to the
+[Manual Verification](../../quality/manual-verification.md) standard. This module owns only the routing rule: every
 behaviour-changing checkpoint names its layer.
 
 ## Evidence Is Recorded, Not Asserted

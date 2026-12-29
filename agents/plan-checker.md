@@ -68,18 +68,19 @@ each listed viewport, and every acceptance criterion that names a screen is in a
 screen design or a missing journey is a blocking finding, rated `HIGH`, per
 [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page).
 
-A schema, an interface, or a status in the plan's result that the TRD does not state is a blocking finding too, rated
-`HIGH`, per
-[Technical Shape](../repo-governance/conventions/structure/plans/003-technical-shape-and-companions.md#what-the-trd-states):
+A part the plan's result has and the TRD does not state is a blocking finding too, rated `HIGH`, per
+[TRD Contents](../repo-governance/conventions/structure/plans/020-trd-contents.md):
 
 - a database table the plan adds or changes while its TRD names only the engine, or describes the data in prose alone;
-- an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list; and
-- a status in the schema, an API, or a screen with no stated transitions, or states named only inside prose.
+- an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list;
+- a status in the schema, an API, or a screen with no stated transitions, or states named only inside prose; and
+- a link, process, or machine of the architecture with no stated failure behaviour, or timeouts and retries named only
+  inside prose.
 
 Each of these is a finding naming the page as well: an interface-changing plan with no `UI Design` page directly after
 the PRD, a design held in a section or supporting page of the TRD or the PRD, an empty UI Design page on a plan that
-changes no interface, a low-fidelity asset, a non-selected alternative whose assets sit on the UI Design page, or an
-alternative that exists only as text.
+changes no interface, a UI Design page with child pages, or a plan that carries alternative designs, a comparison of
+them, or a low-fidelity drawing.
 
 ## Distinguish Blocking From Not
 
