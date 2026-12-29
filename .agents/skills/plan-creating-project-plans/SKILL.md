@@ -41,6 +41,13 @@ and worktree, and draw the one execution DAG, per
 so independent steps can run concurrently. Declare inter-plan dependencies on the main page's `Depends-on` line, per
 [Dependency Graph and Recovery](../../../repo-governance/conventions/structure/plans/014-dependency-graph-and-recovery.md).
 
+## Gather the Owner's Steps
+
+Put every owner action that can be done before the work into one sitting in the first step, and every one that needs the
+finished result into one closing sitting, per
+[Owner Sittings](../../../repo-governance/conventions/structure/plans/021-owner-sittings.md). List both in one table
+before the phases. A check left for the end blocks only its closing checkpoint, never the step that built the thing.
+
 ## Granularity Is the Hard Part
 
 A step holds a few checkpoints, and a checkpoint should be small enough that failing it is informative. "Implement the

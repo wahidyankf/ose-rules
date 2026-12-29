@@ -9,7 +9,8 @@ when_to_use: >-
 
 # Executor Authority
 
-An agent does every checkpoint of a plan. Delivery pages carry no executor labels.
+An agent does every checkpoint of a plan. Delivery pages carry no executor labels, except `Owner action` on a checkpoint
+only the owner can do, placed as [Owner Sittings](../../../conventions/structure/plans/021-owner-sittings.md) says.
 
 ## Safety Steps Replace Human Approval
 

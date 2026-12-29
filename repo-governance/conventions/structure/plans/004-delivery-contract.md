@@ -1,7 +1,8 @@
 ---
 description: >-
   Defines the Delivery page: phases and steps with entry criteria, invariants, and exit criteria; waves that only group
-  steps; a few checkpoints per step; agents doing every checkpoint; and what a cold executor needs to resume.
+  steps; a few checkpoints per step; agents doing every checkpoint; owner actions gathered into two sittings; and what a
+  cold executor needs to resume.
 when_to_use: >-
   Use when writing or reviewing a Delivery page or a local plan file, or when deciding whether a checkpoint may wait for
   a person.
@@ -51,8 +52,9 @@ without other context or a policy choice.
 
 ## Agents Do Every Checkpoint
 
-An agent does every checkpoint, and a checkpoint carries no executor label. Where a person's approval might otherwise be
-asked, the plan names a safety step instead:
+An agent does every checkpoint, and a checkpoint carries no executor label, except `Owner action` on one only the owner
+can do, placed as [Owner Sittings](#owner-sittings) says. Where a person's approval might otherwise be asked, the plan
+names a safety step instead:
 
 - **Archive before delete:** tag or copy the object, delete it, and record why.
 - **Save, apply, read back, restore on failure:** for settings and protection rules.
@@ -66,11 +68,17 @@ never replaces a repository's own security convention, leak review, waiting peri
 Where the outcome is genuinely uncertain, the checkpoint names a bounded attempt with a predeclared fallback: what is
 tried, how many attempts, and what happens at the ceiling, decided when the plan is written.
 
+## Owner Sittings
+
+A plan gathers its human steps into two owner sittings, one in its first step and one at the end, and no step between
+them waits for the owner, unless the plan says why an owner action cannot move. The Delivery page lists both in one
+table before its phases. [Owner Sittings](021-owner-sittings.md) holds the rule.
+
 ## Structure
 
 Before its phases, the Delivery page declares the **execution checkout**, the **delivery units** (each with one owner,
-one testable outcome, and one rollback), and **pause safety**. Phases follow in dependency order. Closing checkpoints
-sit after every substantive phase, because a plan can be finished without being closed.
+one testable outcome, and one rollback), **pause safety**, and the owner sittings table. Phases follow in dependency
+order. Closing checkpoints sit after every substantive phase, because a plan can be finished without being closed.
 
 ## Single Progress Surface
 
