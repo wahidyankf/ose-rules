@@ -71,8 +71,8 @@ tried, how many attempts, and what happens at the ceiling, decided when the plan
 ## Owner Sittings
 
 A plan gathers its human steps into two owner sittings, one in its first step and one at the end, and no step between
-them waits for the owner. The Delivery page lists both in one table before its phases.
-[Owner Sittings](021-owner-sittings.md) holds the rule.
+them waits for the owner, unless the plan says why an owner action cannot move. The Delivery page lists both in one
+table before its phases. [Owner Sittings](021-owner-sittings.md) holds the rule.
 
 ## Structure
 
