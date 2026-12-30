@@ -27,7 +27,7 @@ A reference is evidence, not permission to copy another identity.
 ## Assets
 
 Every design is an accessible high-fidelity asset attached to the PP, named
-`ui-<option>-<screen>[-<state>]-hifi-<device>.<ext>`, per [Assets](plan-ui-design/001-assets.md).
+`ui-<design>-<screen>[-<state>]-hifi-<device>.<ext>`, per [Assets](plan-ui-design/001-assets.md).
 
 ## The UI Design Page
 

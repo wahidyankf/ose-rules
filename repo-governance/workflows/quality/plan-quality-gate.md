@@ -64,7 +64,7 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 2. the Delivery page is executable by someone who was not present, with phases and steps stating entry criteria,
    invariants, and exit criteria, one execution DAG matching the `Depends on` lines, and every owner action in the
    opening or the closing sitting, or kept in its step for a stated reason, and listed in the sittings table, per
-   [Owner Sittings](../../conventions/structure/plans/021-owner-sittings.md);
+   [Owner Sittings](../../conventions/structure/plans/021-owner-sittings.md); each breach of it is `MEDIUM`;
 3. the technical shape matches the work, and each page answers its own question;
 4. for a bug-fix plan, the root cause carries checkable evidence and the solution cites references;
 5. every decision the plan relies on is applied in its pages, so an executor invents no policy;
@@ -79,8 +79,8 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
    [TRD Contents](../../conventions/structure/plans/020-trd-contents.md); each one the result has and the TRD does not
    state is a blocking finding, rated `HIGH`; and
 9. no page or local file's Notes records a check of the plan, per
-   [Check Records](../../conventions/structure/plans/022-check-records.md); each such record is a finding naming the
-   page.
+   [Check Records](../../conventions/structure/plans/022-check-records.md); each such record is a `HIGH` finding naming
+   the page, except on a finished earlier plan.
 
 The checker raises only essential findings: executability, correctness, or decision completeness; wording preference,
 style, and speculative cases without executability impact are never findings, per

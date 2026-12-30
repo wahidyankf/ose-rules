@@ -38,4 +38,5 @@ An owner who is asked once at the start and once at the end can leave the work t
 
 Unenforced by decision: no check in this catalog reads a wiki. The Delivery question of the
 [plan quality gate](../../../workflows/quality/plan-quality-gate.md) asks it, and its checker reports an owner action in
-a middle step, one the table does not list, or one that stays in place with no stated reason.
+a middle step, one the table does not list, or one that stays in place with no stated reason. Each is a finding rated
+`MEDIUM`.
