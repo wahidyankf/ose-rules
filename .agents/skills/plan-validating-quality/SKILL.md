@@ -68,9 +68,11 @@ carries alternative designs, a comparison of them, or a low-fidelity drawing is 
 ## No Check Records on a Page
 
 Read every page, the main page first, for a record of a check of the plan: a "Quality gate" section, a list of gate
-runs, a verdict, a count of findings or cycles, an audited page revision, or a check's commit SHA. Each is a finding
-naming the page, per [Check Records](../../../repo-governance/conventions/structure/plans/022-check-records.md). A
-checkpoint's result and the Execution Record record the work, not a check of the plan, and are not findings.
+runs, a verdict, a count of findings or cycles, an audited page revision, or a check's commit SHA. Each is a `HIGH`
+finding naming the page, per [Check Records](../../../repo-governance/conventions/structure/plans/022-check-records.md).
+A checkpoint's result and the Execution Record record the work, not a check of the plan, and are not findings. A record
+on an earlier plan that is finished is not a finding either, per
+[Plans It Binds](../../../repo-governance/conventions/structure/plans/022-check-records.md#plans-it-binds).
 
 ## Granularity
 

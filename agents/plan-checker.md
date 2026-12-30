@@ -56,15 +56,17 @@ run together while sharing a write are a `HIGH` finding naming the steps and the
 ## Owner Actions Sit at the Ends
 
 An owner action in a middle step that blocks the steps after it, although it could have been done up front or deferred,
-is a finding naming the step. So is an owner action the sittings table does not list, or one that stays in place with no
-stated reason, per [Owner Sittings](../repo-governance/conventions/structure/plans/021-owner-sittings.md).
+is a `MEDIUM` finding naming the step. So is an owner action the sittings table does not list, or one that stays in
+place with no stated reason, per [Owner Sittings](../repo-governance/conventions/structure/plans/021-owner-sittings.md).
 
 ## A Page Holds No Check Record
 
-A plan page, or a local file's Notes, that records a check of the plan is a finding naming the page: a "Quality gate"
-section, a list of gate runs, a verdict, a count of findings or cycles, an audited page revision, a check's commit SHA,
-or an `unaudited repair` note, per [Check Records](../repo-governance/conventions/structure/plans/022-check-records.md).
-A checkpoint's result and the Execution Record record the work, and are not such findings.
+A plan page, or a local file's Notes, that records a check of the plan is a `HIGH` finding naming the page: a "Quality
+gate" section, a list of gate runs, a verdict, a count of findings or cycles, an audited page revision, a check's commit
+SHA, or an `unaudited repair` note, per
+[Check Records](../repo-governance/conventions/structure/plans/022-check-records.md). A checkpoint's result and the
+Execution Record record the work, and are not such findings. Neither is a record on an earlier plan that is finished,
+per [Plans It Binds](../repo-governance/conventions/structure/plans/022-check-records.md#plans-it-binds).
 
 ## A Departure From a Standard Rates `HIGH`
 
@@ -87,7 +89,7 @@ A part the plan's result has and the TRD does not state is a blocking finding to
 - a database table the plan adds or changes while its TRD names only the engine, or describes the data in prose alone;
 - an API or a command-line command or flag the plan adds, renames, removes, or changes that its TRD does not list;
 - a status in the schema, an API, or a screen with no stated transitions, or states named only inside prose; and
-- a link, process, or machine of the architecture with no stated failure behaviour, or timeouts and retries named only
+- a link, process, or machine of the plan's result with no stated failure behaviour, or timeouts and retries named only
   inside prose.
 
 Each of these is a finding naming the page as well: an interface-changing plan with no `UI Design` page directly after

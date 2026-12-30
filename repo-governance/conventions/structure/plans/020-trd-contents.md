@@ -3,8 +3,8 @@ description: >-
   Requires the TRD to state a changed database schema with its diagram, each changed API or command, each state machine,
   and the failure behaviour of each link, process, and machine, wherever the plan's result has one.
 when_to_use: >-
-  Use when a plan changes a database schema, an API, a command-line command, or a lifecycle, or when its result runs in
-  more than one process or machine or over a network.
+  Use when a plan changes a database schema, an API, a command-line command, or a lifecycle, or when its result has a
+  process, a machine, or a network link.
 ---
 
 # TRD Contents
@@ -51,12 +51,13 @@ States left implicit are decided differently by the server, the client, and the 
 
 ## Failure Behaviour
 
-A formal plan whose result runs in more than one process or machine, or over a network, states what happens when each
-link, process, or machine fails: who notices, within what time, what is lost, and how the work goes on.
+A formal plan whose result has a process, a machine, or a network link states what happens when each one fails: who
+notices, within what time, what is lost, and how the work goes on. The rule holds whether or not the plan draws an
+architecture diagram.
 
-- **Followed:** every link and machine of the plan's architecture diagram has a row.
-- **Violated:** the plan names timeouts or retries only inside prose, or a link of the architecture has no stated
-  failure behaviour.
+- **Followed:** every link, process, and machine of the plan's result has a row.
+- **Violated:** the plan names timeouts or retries only inside prose, or a link, a process, or a machine of the result
+  has no stated failure behaviour.
 
 Recovery that is not designed is discovered in production.
 

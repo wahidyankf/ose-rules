@@ -20,7 +20,7 @@ gate runs: no verdicts, no counts of findings, no cycle counts, no page revision
 and how far the work has got.
 
 The history helps nobody who reads or executes the plan, and it buries what the page is for. The rule is required and
-has no exception.
+has no exception; [Plans It Binds](#plans-it-binds) says when an earlier plan is cleaned.
 
 ## Scope
 
@@ -32,6 +32,12 @@ A record of the work is not a record of a check of the plan, and it stays on the
 the events of the [Execution Record](010-authorization-and-execution-record.md#the-execution-record), which log the
 gates the work ran and never a check of the plan, Learnings, and the `Status:` line. The status line is all a page shows
 of the Execution Check.
+
+## Plans It Binds
+
+The rule binds every plan written from 2026-12-30 on. An earlier plan that is finished, at `Status: Done`, stays as it
+is. An earlier plan that is still running is cleaned when its page is next edited: that edit removes every check record
+the page holds. An earlier plan still at `Status: Ready` is cleaned the same way.
 
 ## Where Each Record Stays
 
@@ -67,10 +73,13 @@ none to run on. Closing reads the Execution Check's verdict before it sets `Stat
 - **Followed:** the main page holds its `Status:` line, takeaway, overview, the line pointing to any open question on
   the TRD, links to its child pages, an asset of the design where the plan changes an interface, and Learnings, and the
   ledger file holds every run.
+- **Also followed:** a plan finished before 2026-12-30 keeps the "Quality gate" section it had.
 - **Violated:** the main page lists "run 4: FAIL, 2 cycles, revisions main 16 ...".
+- **Also violated:** an edit to a running plan's page leaves that page's check records in place.
 
 ## Enforcement
 
 Unenforced by decision: no check in this catalog reads a wiki. A page that holds a check record is a finding for the
-[plan quality gate](../../../workflows/quality/plan-quality-gate.md#cycle). Its checker asks whether any page of the
-plan, or the Notes of a local file, records a check of the plan, and reports each such record, naming the page.
+[plan quality gate](../../../workflows/quality/plan-quality-gate.md#cycle), rated `HIGH`. Its checker asks whether any
+page of the plan, or the Notes of a local file, records a check of the plan, and reports each such record, naming the
+page. It reports none on an earlier plan that is finished.
