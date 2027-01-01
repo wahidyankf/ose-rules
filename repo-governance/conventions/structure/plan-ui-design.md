@@ -21,6 +21,10 @@ design before execution, so comparing alternatives inside the plan has no use, a
 will be built at. [Interface Design](../../development/quality/manual-verification/004-interface-design.md) says the
 same of the drawing itself.
 
+Before drawing, inventory the components and tokens already present, so they are reused, and study how comparable
+products handle the task. Judge the design on the smallest device class it must serve first, since a layout that only
+works wide cannot be built there.
+
 Where another product is studied, record which disciplines are adopted and which visual or product choices are rejected.
 A reference is evidence, not permission to copy another identity.
 
