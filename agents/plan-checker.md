@@ -101,8 +101,8 @@ Each of these is a finding naming the page as well: a plan that creates or mater
 UI Design page on a plan that changes no interface, a UI Design page with child pages, screens out of the order the user
 meets them or a state shown before its screen's main state, or a plan that carries alternative designs, a comparison of
 them, or a low-fidelity drawing. A Bug-Fix Plan is exempt from the UI Design rules. None of these is raised on an
-existing plan, or a finished one, until its next change under
-[Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md).
+existing plan until its next change under [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md);
+a finished plan stays as it is.
 
 ## Distinguish Blocking From Not
 
