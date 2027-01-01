@@ -16,7 +16,10 @@ overrides:
   "markdown-it@<14.3.3": 14.3.3
   "katex@<0.18.2": 0.18.10
   smol-toml: 1.9.1
-  # Transitive security fixes for c8's test-exclude (glob and minimatch). Each pin is the newest release at least 14 days
-  # old on the bump date (2026-12-27, cutoff 2026-12-13) with no OSV entry. See docs/reference/security-waivers.md.
-  "minimatch@>=7.0.0 <11.0.13": 11.0.13
-  "glob@>=13.0.0 <14.0.9": 14.0.9
+  # Transitive security fixes for c8's test-exclude (glob and minimatch). Each pin patches every advisory the audit
+  # reported and was the newest release past the seven-day floor on 2027-01-01. glob 15.0.14 requires minimatch
+  # ^11.0.26, so one minimatch serves both. See docs/reference/security-waivers.md.
+  "minimatch@>=7.0.0 <11.0.26": 11.0.26
+  "glob@>=9.2.0 <15.0.14": 15.0.14
+  # Transitive security fix for js-yaml (GHSA-2xrw-5p2q-h55j, patched in 4.3.3). See docs/reference/security-waivers.md.
+  "js-yaml@>=4.0.0 <4.3.3": 4.3.3

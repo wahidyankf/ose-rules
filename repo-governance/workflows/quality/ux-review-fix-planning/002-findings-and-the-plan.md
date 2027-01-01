@@ -47,7 +47,7 @@ scenarios are accepted. A local plan file carries these under its Goal, Checkpoi
   [Specification Maintenance](../../../development/quality/evidence/specification-maintenance.md);
 - on its main page, each top risk labelled with the pass that found it;
 - on its UI Design page, the design [Plan UI Design](../../../conventions/structure/plan-ui-design.md) requires,
-  whenever a fix adds or changes a screen or component; and
+  whenever a fix creates or materially changes a user interface; and
 - the near-end retest
   [Closing a User-Facing Plan](../../../development/quality/user-interfaces/user-facing-delivery-hardening/002-closing-a-user-facing-plan.md)
   requires, for a plan that changes a user-facing surface.

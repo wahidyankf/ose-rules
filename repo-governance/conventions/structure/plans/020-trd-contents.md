@@ -19,9 +19,10 @@ about it.
 A formal plan whose work creates or changes a database schema states that schema: every table it adds or changes with
 its columns, keys, and constraints, and an entity relationship diagram drawn as a Mermaid `erDiagram`.
 
-- **Followed:** the TRD lists the tables and carries the diagram.
-- **Violated:** the plan adds or changes a table and the TRD names only the engine, or describes the data in prose
-  alone.
+- **Followed:** the TRD lists each added or changed table with its columns, keys, and constraints, and carries the
+  diagram.
+- **Violated:** the plan adds or changes a table and the TRD names only the engine, describes the data in prose alone,
+  lists the table without its columns, keys, and constraints, or omits the diagram.
 
 A schema left to the executor is decided mid-execution, with less context, and cannot be reviewed before it is built.
 
@@ -31,8 +32,10 @@ A formal plan that adds, renames, removes, or changes an API (an endpoint, a cha
 command-line command or flag lists each such change, and a step that changes one during execution updates that page in
 the same change.
 
-- **Followed:** every such interface in the result is on that page.
-- **Violated:** an endpoint or command exists that the TRD does not list.
+- **Followed:** every interface the plan adds, renames, removes, or changes (API, channel, event, agent tool, command,
+  flag) is on that page.
+- **Violated:** an interface the plan adds, renames, removes, or changes (API, channel, event, agent tool, command, or
+  flag) is missing from that page.
 
 An interface is a contract with its callers; a change that is not written down is found by the caller when it breaks.
 
@@ -44,8 +47,8 @@ drawn as a Mermaid `stateDiagram-v2`.
 
 - **Followed:** every state column or status field of the plan's data model and every status the interface shows has its
   states and transitions on that page.
-- **Violated:** a status exists in the schema, an API, or a screen with no stated transitions, or states are named only
-  inside prose.
+- **Violated:** a status exists in the schema, an API, or a screen with no stated transitions, states are named only
+  inside prose, or a state machine with more than two states has no `stateDiagram-v2`.
 
 States left implicit are decided differently by the server, the client, and the tests.
 

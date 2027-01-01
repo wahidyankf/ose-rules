@@ -71,8 +71,8 @@ none to run on. Closing reads the Execution Check's verdict before it sets `Stat
 ## Followed and Violated
 
 - **Followed:** the main page holds its `Status:` line, takeaway, overview, the line pointing to any open question on
-  the TRD, links to its child pages, an asset of the design where the plan changes an interface, and Learnings, and the
-  ledger file holds every run.
+  the TRD, links to its child pages, an asset of the design where the plan creates or materially changes a user
+  interface, and Learnings, and the ledger file holds every run.
 - **Also followed:** a plan finished before 2026-12-30 keeps the "Quality gate" section it had.
 - **Violated:** the main page lists "run 4: FAIL, 2 cycles, revisions main 16 ...".
 - **Also violated:** an edit to a running plan's page leaves that page's check records in place.

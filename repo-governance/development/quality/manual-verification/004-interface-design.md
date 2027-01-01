@@ -1,7 +1,7 @@
 ---
 description: >-
-  Requires a plan that changes an interface to draw one design, directly in high fidelity, with no alternatives and no
-  low-fidelity stage.
+  Requires a plan that creates or materially changes a user interface to draw one design, directly in high fidelity,
+  with no alternatives and no low-fidelity stage.
 when_to_use: >-
   Use when a plan requires interface design, before anything is drawn.
 ---
@@ -10,8 +10,9 @@ when_to_use: >-
 
 ## One Design, No Alternatives
 
-A plan that changes an interface draws one design. It draws no alternatives and records no comparison of them. The owner
-iterates on the plan's design before execution, so comparing alternatives inside the plan has no use.
+A plan that creates or materially changes a user interface draws one design. It draws no alternatives and records no
+comparison of them. The owner iterates on the plan's design before execution, so comparing alternatives inside the plan
+has no use.
 
 ## High Fidelity
 

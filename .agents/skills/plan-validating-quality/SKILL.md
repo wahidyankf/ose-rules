@@ -56,14 +56,20 @@ Read each page alone. If it only makes sense alongside another, one of them is d
 
 ## Complete Design and Stated TRD Parts
 
-Judge the plan whole, not piece by piece. Ask whether the UI Design page is complete: every row of its routes, states,
-and viewports table has its high-fidelity design at each listed viewport, and every acceptance criterion that names a
-screen is in at least one journey diagram. A missing screen design or a missing journey is blocking, rated `HIGH`.
+Judge the plan whole, not piece by piece. Ask whether the UI Design page is complete: every screen the plan creates or
+changes, named by an acceptance criterion or by File Impact, has a row in its routes, states, and viewports table; every
+row has its high-fidelity design at each listed viewport, with the main state and each layout-changing state; and every
+acceptance criterion that names a screen is in at least one journey diagram. A missing row, screen design, or journey is
+blocking, rated `HIGH`.
 
-Then compare the plan's result with its TRD. A schema with its diagram, an interface or command, a state machine, or the
+Then compare the plan's result with its TRD. A schema with its columns, keys, constraints, and diagram, an interface the
+plan adds, renames, removes, or changes (API, channel, event, agent tool, command, flag), a state machine whose states
+and transitions the TRD does not state, a state machine of more than two states with no `stateDiagram-v2`, or the
 failure behaviour of a link, process, or machine that the result has and the TRD does not state is blocking too, rated
 `HIGH`, per [TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md). A plan that
-carries alternative designs, a comparison of them, or a low-fidelity drawing is a finding.
+carries alternative designs, a comparison of them, or a low-fidelity drawing is a finding. Existing plans are judged as
+[Plan UI Design](../../../repo-governance/conventions/structure/plan-ui-design.md) says: their placement and
+completeness wait until their PRD, design, or Delivery content next changes, and a finished plan stays as it is.
 
 ## No Check Records on a Page
 

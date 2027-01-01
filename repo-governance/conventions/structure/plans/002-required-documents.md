@@ -1,7 +1,8 @@
 ---
 description: >-
   Requires every formal plan to be one main page with BRD, PRD, TRD, and Delivery child pages, plus a UI Design page
-  when it changes an interface, one H4 per acceptance criterion, no decision log, and no time estimate.
+  when it creates or materially changes a user interface, one H4 per acceptance criterion, no decision log, and no time
+  estimate.
 when_to_use: >-
   Use when creating a PP, reviewing one for completeness, writing acceptance criteria, or deciding whether a page may
   state a time estimate.
@@ -14,16 +15,16 @@ when_to_use: >-
 Every formal plan is one main wiki page with four child pages, in this order: `BRD - Business Requirement Document`,
 `PRD - Product Requirement Document`, `TRD - Technical Requirement Document`, and `Delivery`. A plan that creates or
 materially changes a user interface carries a fifth, `UI Design`, between the PRD and the TRD, per
-[Plan UI Design](../plan-ui-design.md#the-ui-design-page); a plan that changes no interface has none. The main page is
-the PP itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose single page carries these roles as
-sections.
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page); a plan that neither creates nor materially changes a user
+interface has none. The main page is the PP itself. The one exception is a [Bug-Fix Plan](019-bug-fix-plan.md), whose
+single page carries these roles as sections.
 
 | Page      | Answers                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------- |
 | main page | an overview only, as below                                                                  |
 | BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks     |
 | PRD       | personas, user stories, acceptance criteria, product scope, product risks                   |
-| UI Design | the interface design, only where the plan changes an interface                              |
+| UI Design | the interface design, only where the plan creates or materially changes a user interface    |
 | TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)          |
 | Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
 
@@ -51,7 +52,8 @@ sits on the TRD, with its options and one recommendation, only while it is open.
 The BRD and PRD separate concerns that are routinely conflated: why the work is worth doing, and what the result must
 do. The TRD says how it will be built. Collapsing them produces a document that argues for itself, which nobody can
 review. Delivery exists because a plan that cannot be executed step by step has not finished being a plan.
-[Plan UI Design](../plan-ui-design.md#the-ui-design-page) says why an interface-changing plan adds a fifth.
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page) says why a plan that creates or materially changes a user
+interface adds a fifth.
 
 Learnings sits on the main page, and it is the part most often dropped. Execution always discovers something, such as a
 wrong assumption or a tool that does not behave as documented. It is transient by design: see

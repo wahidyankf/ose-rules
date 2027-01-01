@@ -1,7 +1,7 @@
 ---
 description: >-
-  Requires a plan that changes a user interface to carry one complete high-fidelity design, with no alternatives, on a
-  UI Design child page, and to trace device-level proof through delivery.
+  Requires a plan that creates or materially changes a user interface to carry one complete high-fidelity design, with
+  no alternatives, on a UI Design child page, and to trace device-level proof through delivery.
 when_to_use: >-
   Use when a formal plan creates or materially changes user interface behaviour.
 ---
@@ -21,6 +21,10 @@ design before execution, so comparing alternatives inside the plan has no use, a
 will be built at. [Interface Design](../../development/quality/manual-verification/004-interface-design.md) says the
 same of the drawing itself.
 
+Before drawing, inventory the components and tokens already present, so they are reused, and study how comparable
+products handle the task. Judge the design on the smallest device class it must serve first, since a layout that only
+works wide cannot be built there.
+
 Where another product is studied, record which disciplines are adopted and which visual or product choices are rejected.
 A reference is evidence, not permission to copy another identity.
 
@@ -33,7 +37,7 @@ Every design is an accessible high-fidelity asset attached to the PP, named
 
 A formal plan that creates or materially changes a user interface carries a child page titled `UI Design`, a peer of the
 PRD and the TRD, placed between them. Its child pages are then, in this order: BRD, PRD, UI Design, TRD, Delivery. A
-plan that changes no interface has no UI Design page and keeps four child pages. A
+plan that neither creates nor materially changes a user interface has no UI Design page and keeps four child pages. A
 [Bug-Fix Plan](plans/019-bug-fix-plan.md) keeps its single page.
 
 The design answers the PRD's requirements, and the TRD builds what the design specifies, so it belongs to neither.
@@ -65,7 +69,10 @@ The pages around it keep their own parts:
 - **Main page.** It shows at least one high-fidelity asset of the design and links the UI Design page, so the direction
   is visible before the design is read.
 
-An existing plan whose design sits under the TRD is moved to this shape when it is next changed, not before.
+An existing plan, whatever its shape, is moved to this shape when its PRD, design, or Delivery content is next changed.
+A change to its status, Learnings, or execution record does not count. A finished plan, at `Status: Done`, stays as it
+is. Until it moves, the checker raises no finding on its UI Design page or its placement, including alternatives drawn
+before the one-design rule, and none on the page's completeness (rows, states, and journeys).
 
 What shows these rules followed or violated, and how they are enforced, is in
 [Observations and Enforcement](plan-ui-design/002-observations-and-enforcement.md).
