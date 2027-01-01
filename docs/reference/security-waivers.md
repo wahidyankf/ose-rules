@@ -194,17 +194,19 @@ not list one by one.
 ## Release-Age Exception: Pins of Pull Request 211
 
 - **Rule excepted:** the 14-day age floor that the review of pull request 211 applies. That rule does not change.
-- **Scope:** one-off. It covers only the four pins below, in pull request 211, and is no precedent for any other
+- **Scope:** one-off. It covers only the five pins below, in pull request 211, and is no precedent for any other
   package, version, or pull request.
 
-| Package and version                    | Published         | Clears 14 days    | Review date |
-| -------------------------------------- | ----------------- | ----------------- | ----------- |
-| HIPPO v0.15.0                          | 2027-01-01T11:51Z | 2027-01-15T11:51Z | 2027-01-15  |
-| minimatch 11.0.26                      | 2026-12-25T21:36Z | 2027-01-08T21:36Z | 2027-01-08  |
-| glob 15.0.14                           | 2026-12-25T21:52Z | 2027-01-08T21:52Z | 2027-01-08  |
-| @isaacs/nonrecursive-glob-match 1.1.13 | 2026-12-25T17:58Z | 2027-01-08T17:58Z | 2027-01-08  |
+| Package and version                          | Published         | Clears 14 days    | Review date |
+| -------------------------------------------- | ----------------- | ----------------- | ----------- |
+| HIPPO v0.15.0                                | 2027-01-01T11:51Z | 2027-01-15T11:51Z | 2027-01-15  |
+| minimatch 11.0.26                            | 2026-12-25T21:36Z | 2027-01-08T21:36Z | 2027-01-08  |
+| glob 15.0.14                                 | 2026-12-25T21:52Z | 2027-01-08T21:52Z | 2027-01-08  |
+| @isaacs/nonrecursive-glob-match 1.1.13       | 2026-12-25T17:58Z | 2027-01-08T17:58Z | 2027-01-08  |
+| path-scurry 4.1.5 (required by glob 15.0.14) | 2026-12-22T20:31Z | 2027-01-05T20:31Z | 2027-01-08  |
 
-- **Approval:** the repository owner, in chat, 2027-01-01.
+- **Approval:** the repository owner, in chat, 2027-01-01. It covers the merge of this pull request with its pins inside
+  the floor.
 - **Review:** on each review date, re-check the advisories for the pins listed with it.
 - **Recorded by:** the implementation agent (swe-developer) on 2027-01-01, from the approval as the coordinating session
   reported it.
