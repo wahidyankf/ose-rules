@@ -11,10 +11,11 @@ when_to_use: >-
 This register records each version that this repository pins against a published advisory, or pins through the security
 waiver path of the [Dependency Bump Policy](../../repo-governance/development/workflow/dependency-bump-policy.md). Each
 entry names the package and the pinned version, each advisory with its link and severity, the pinned version's release
-date, the justification, and who applied it.
+date, the justification, and who applied it. It also records each release-age exception, with the approval behind it.
 
 Facts were checked on 2026-12-25 (DU-24) and 2026-12-27 (DU-43) against the OSV database (api.osv.dev), the GitHub
 Advisory Database, and PyPI and python.org release dates. An advisory published after that date is not reflected here.
+The entries dated 2027-01-01 state their own check date.
 
 ## Bump Record: Delivery Unit DU-43
 
@@ -74,8 +75,8 @@ Advisory Database, and PyPI and python.org release dates. An advisory published 
 | opentelemetry-instrumentation, -requests, -threading       | 0.66b2  | 2026-10-29 | clear            | no OSV entry for the packages checked                     |
 | c8                                                         | 12.0.0  | 2026-07-14 | clear, soak path | no OSV entry; the newest c8 release, past the soak        |
 | coverage (Python)                                          | 7.17.0  | 2026-10-22 | clear, soak path | no OSV entry; 7.18.0 (2026-11-29) is past the cutoff      |
-| minimatch                                                  | 11.0.13 | 2026-12-12 | waiver           | no OSV entry; the 14-day rule applies, see the waiver     |
-| glob                                                       | 14.0.9  | 2026-12-08 | waiver           | patches two advisories on 13.x and 14.0.x; see the waiver |
+| minimatch                                                  | 11.0.26 | 2026-12-25 | waiver           | patches every advisory listed in its waiver               |
+| glob                                                       | 15.0.14 | 2026-12-25 | waiver           | patches every advisory listed in its waiver               |
 
 The pip-audit gate audits the whole locked graph, including the transitive OpenTelemetry packages that this table does
 not list one by one.
@@ -132,17 +133,27 @@ not list one by one.
 
 ## Waiver: minimatch and glob
 
-- **Packages and pins:** minimatch 11.0.13 (released 2026-12-12) and glob 14.0.9 (released 2026-12-08), reached through
-  `c8` 12.0.0 and `test-exclude` 8.0.0 as devDependencies. The overrides in `pnpm-workspace.yaml` replace the installed
-  glob 13.0.7 and minimatch 10.2.6.
-- **Age rule:** this bump, dated 2026-12-27, takes only releases at least 14 days old, so released on or before the
-  cutoff 2026-12-13. That rule was set for this bump. The Dependency Bump Policy sets a 60-day soak, under which every
-  minimatch release on or before its 2026-10-28 cutoff, and every glob release on or before it, has a listed advisory,
-  so the security waiver path applies to both packages.
-- **Why these pins:** the newest minimatch 11.x released on or before the cutoff with no OSV entry is 11.0.13. 11.0.11
-  and 11.0.12 are also clear and older. 11.0.20 and later are younger than the cutoff. glob 14.0.9 is the newest 14.x
-  release on or before the cutoff, and it has no OSV entry. glob 15.x is a major line and was not evaluated.
-- **Advisories cleared by minimatch 11.0.13:**
+- **Packages and pins:** minimatch 11.0.26 (released 2026-12-25T21:36Z) and glob 15.0.14 (released 2026-12-25T21:52Z),
+  reached through `c8` 12.0.0 and `test-exclude` 8.0.0 as devDependencies. The overrides in `pnpm-workspace.yaml`
+  replace minimatch below 11.0.26 from 7.0.0, and glob below 15.0.14 from 9.2.0. The lockfile holds one version of each.
+- **History:** delivery unit DU-43 pinned minimatch 11.0.13 and glob 14.0.9 on 2026-12-27. Advisories published on
+  2026-12-30 and 2026-12-31 reached both pins. The audit fix of 2027-01-01 replaced them once the patched releases
+  passed the seven-day floor of `minimumReleaseAge`.
+- **Path:** Path C, the security-override waiver. No release of either package is both past the 60-day soak and free of
+  these advisories. Each pin was the newest release past the seven-day floor when applied on 2027-01-01.
+- **Why minimatch 11.0.26 and not 11.0.25:** 11.0.25 is the first release that patches every minimatch advisory below.
+  glob 15.0.14 requires minimatch `^11.0.26`, and 11.0.26 also passed the floor, so one version serves both consumers.
+- **Advisories on the DU-43 pins, cleared by this audit fix:**
+
+| Advisory            | CVE             | Severity (GitHub) | Published  | Package   | Affected range     | Patched |
+| ------------------- | --------------- | ----------------- | ---------- | --------- | ------------------ | ------- |
+| GHSA-p9q2-3w37-w9wr | CVE-2026-162207 | medium            | 2026-12-30 | minimatch | >=11.0.0 <11.0.25  | 11.0.25 |
+| GHSA-69rp-mmxg-f33g | CVE-2026-162208 | medium            | 2026-12-31 | minimatch | >=11.0.0 <=11.0.22 | 11.0.23 |
+| GHSA-x3pc-7mcg-p4r2 | CVE-2026-162209 | medium            | 2026-12-31 | minimatch | >=11.0.8 <11.0.14  | 11.0.14 |
+| GHSA-ph72-6qx5-m2gq | CVE-2026-162270 | medium            | 2026-12-30 | glob      | >=10.4.0 <=15.0.4  | 15.0.5  |
+| GHSA-w4g8-mp59-hhc3 | CVE-2026-162268 | low               | 2026-12-31 | glob      | >=9.2.0 <15.0.14   | 15.0.14 |
+
+- **Advisories on earlier minimatch releases, also cleared:**
 
 | Advisory            | CVE             | Severity (OSV) | Published  | Summary                                                               |
 | ------------------- | --------------- | -------------- | ---------- | --------------------------------------------------------------------- |
@@ -152,19 +163,33 @@ not list one by one.
 | GHSA-hqmv-qgp3-jx75 | CVE-2026-140007 | moderate       | 2026-12-01 | Global pattern cache retains large expansions (11.0.3 to 11.0.7)      |
 | GHSA-3924-r96c-gp9w | CVE-2026-141514 | low, CVSS 3.7  | 2026-12-04 | Proto key bypasses cache-key weighting in the shared matcher cache    |
 
-- **Advisories cleared by glob 14.0.9:**
+- **Advisories on earlier glob releases, also cleared:**
 
 | Advisory            | CVE             | Severity (OSV) | Published  | Summary                                                                  |
 | ------------------- | --------------- | -------------- | ---------- | ------------------------------------------------------------------------ |
 | GHSA-qxr8-q827-836c | CVE-2026-137196 | moderate       | 2026-12-01 | `ignore` patterns lack the braceExpandMax limit applied to `pattern`     |
 | GHSA-3g3m-2fjr-6pw4 | CVE-2026-118773 | moderate       | 2026-10-30 | AbortSignal cancellation bypass allows post-timeout filesystem traversal |
 
+- **Major line change (glob 14 to 15):** glob 15 removes the stream API, requires Node 20 or 22 and later, and moves to
+  path-scurry 4. `test-exclude` calls only `glob()` and `glob.sync()`, and the repository's Node 24.24.0 meets the
+  range. With this repository's coverage settings, and with two other include and exclude sets, `test-exclude` listed
+  the same files through both calls before and after the move.
 - **Justification:** c8 is a development dependency that measures test coverage on trusted local checkouts. Neither
-  package ships with the catalog, and each pin is clear of every advisory listed for it in OSV. The coverage gate
-  (`pnpm run test:coverage`) runs the c8 path against the pins, which verifies API compatibility.
-- **Re-check:** move to a newer minimatch 11.x once it passes the 14-day age (11.0.14 on 2026-12-31), and evaluate glob
-  15.x as its own bump.
-- **Applied by:** implementation agent, delivery unit DU-43, on 2026-12-27.
+  package ships with the catalog, and the GitHub Advisory Database listed no advisory for minimatch 11.0.26 or glob
+  15.0.14 on 2027-01-01. The coverage gate (`pnpm run test:coverage`) runs the c8 path against the pins.
+- **Applied by:** agent-applied by the implementation agent (swe-developer), audit fix, on 2027-01-01. The earlier pins
+  were applied by delivery unit DU-43.
+
+## Release-Age Exception: HIPPO
+
+- **Package and pin:** HIPPO v0.15.0, released 2027-01-01T11:51Z, pinned in `hippo.lock` in place of v0.14.0.
+- **Rule excepted:** the release was less than one day old at the repin, inside both the 60-day soak of the Dependency
+  Bump Policy and the seven-day dependency age this repository applies. HIPPO is the owner's own tool.
+- **Advisories:** none listed in the HIPPO repository's security advisories on 2027-01-01.
+- **Approval:** approved by the repository owner in chat, 2027-01-01 (before 00:40 UTC), covering the HIPPO v0.15.0
+  release and repin.
+- **Applied by:** the repin commit of 2027-01-01, on that approval; recorded by the implementation agent (swe-developer)
+  on 2027-01-01.
 
 ## Toolchain Pins
 
@@ -227,24 +252,13 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
 - **Path:** Path C, the security-override waiver. No clean release of either package is both past the 60-day soak and
   free of these advisories. The pins are the newest patched releases that pass the seven-day floor of
   `minimumReleaseAge` on 2027-01-01. js-yaml 4.3.3 is the newest 4.x release. For @isaacs/nonrecursive-glob-match,
-  1.1.13 passes the floor from 2027-01-01T17:58Z and 1.1.14 from 2027-01-04T22:05Z; move to the newest eligible patch
-  then (minimatch 11.0.25 needs 1.1.13 or later).
+  1.1.13 passes the floor from 2027-01-01T17:58Z and 1.1.14 from 2027-01-04T22:05Z.
+- **Later the same day:** minimatch 11.0.26 requires @isaacs/nonrecursive-glob-match `^1.1.13`, so the lockfile now
+  holds 1.1.13 (released 2026-12-25) through that range. Nothing requests a version below 1.1.11, so its override was
+  removed. The database also lists no advisory for 1.1.13. js-yaml is unchanged.
 - **Clearance:** the GitHub Advisory Database lists no advisory for js-yaml 4.3.3 or @isaacs/nonrecursive-glob-match
   1.1.11 as of 2027-01-01.
 - **Applied by:** agent-applied by the implementation agent (swe-developer), audit fix, on 2027-01-01.
-
-## Pending Audit Fixes: glob and minimatch
-
-- **glob 14.0.9 (pinned):** two advisories. GHSA-ph72-6qx5-m2gq (medium, published 2026-12-30, affected <=15.0.4,
-  patched 15.0.5) and GHSA-w4g8-mp59-hhc3 (low, published 2026-12-31, affected <15.0.14, patched 15.0.14). The patched
-  glob 15.0.14 was released 2026-12-25T21:52Z and passes the seven-day floor at 2027-01-01T21:52Z. Glob 15.0.5 was
-  released 2026-12-14 and clears only the medium advisory, so it is not taken as an interim pin. The move is a major
-  line change (14 to 15), verified by the c8 coverage gate on CI.
-- **minimatch 11.0.13 (pinned):** three advisories. GHSA-69rp-mmxg-f33g (medium, patched 11.0.23), GHSA-x3pc-7mcg-p4r2
-  (medium, patched 11.0.14), and GHSA-p9q2-3w37-w9wr (medium, published 2026-12-30, patched 11.0.25). minimatch 11.0.25
-  was released 2026-12-25T21:29Z and passes the seven-day floor at 2027-01-01T21:29Z. It needs
-  @isaacs/nonrecursive-glob-match ^1.1.13, eligible from 2027-01-01T17:58Z. Until then the pnpm floor refuses it.
-- **Status:** both stay open on this branch. Nothing is waived for them; the pins are unchanged until the floor passes.
 
 ## Open Points
 
@@ -254,6 +268,3 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
    version that patches the advisories, while the settled decision keeps 13.0.0 and 1.45.2. The owner decides whether a
    follow-up bump moves them.
 3. **The uv pin differs from the plan**, for the reason in the uv section above.
-4. **glob and minimatch wait for the seven-day floor.** Both audit fixes are listed under Pending Audit Fixes: glob
-   15.0.14 from 2027-01-01T21:52Z, minimatch 11.0.25 from 2027-01-01T21:29Z, with @isaacs/nonrecursive-glob-match 1.1.13
-   from 2027-01-01T17:58Z.
