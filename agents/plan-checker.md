@@ -78,31 +78,17 @@ covering it, per [Standards Bind in Full](../repo-governance/principles/standard
 
 These parts are required only by what the work touches, so each is checked against the work, never page by page.
 
-A UI Design page is complete when every screen the plan creates or changes, named by an acceptance criterion or by File
-Impact, has a row in its routes, states, and viewports table; every row has its high-fidelity design at each listed
-viewport, with the main state and each state that changes its layout; and every acceptance criterion that names a screen
-is in at least one journey diagram. A missing row, a missing screen design, or a missing journey is a blocking finding,
-rated `HIGH`, per [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page).
+A UI Design page and the TRD parts are judged by their owning conventions, not restated here.
+[Observations and Enforcement](../repo-governance/conventions/structure/plan-ui-design/002-observations-and-enforcement.md)
+holds the page's Followed and Violated lists and its completeness test.
+[TRD Contents](../repo-governance/conventions/structure/plans/020-trd-contents.md) holds the schema, interface, state,
+and failure parts. A missing row, screen design, or journey, and a missing TRD part the plan's result has, is a blocking
+finding rated `HIGH`; every other violation is a finding naming the page.
 
-A part the plan's result has and the TRD does not state is a blocking finding too, rated `HIGH`, per
-[TRD Contents](../repo-governance/conventions/structure/plans/020-trd-contents.md):
-
-- a database table the plan adds or changes while its TRD names only the engine, describes the data in prose alone, or
-  lists the table without its columns, keys, and constraints or without the diagram;
-- an interface the plan adds, renames, removes, or changes (API, channel, event, agent tool, command, or flag) that its
-  TRD does not list;
-- a status in the schema, an API, or a screen with no stated transitions, states named only inside prose, or a state
-  machine with more than two states and no `stateDiagram-v2`; and
-- a link, process, or machine of the plan's result with no stated failure behaviour, or timeouts and retries named only
-  inside prose.
-
-Each of these is a finding naming the page as well: a plan that creates or materially changes a user interface with no
-`UI Design` page directly after the PRD, a design held in a section or supporting page of the TRD or the PRD, an empty
-UI Design page on a plan that changes no interface, a UI Design page with child pages, screens out of the order the user
-meets them or a state shown before its screen's main state, or a plan that carries alternative designs, a comparison of
-them, or a low-fidelity drawing. A Bug-Fix Plan is exempt from the UI Design rules. None of these is raised on an
-existing plan until its next change under [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md);
-a finished plan stays as it is.
+A Bug-Fix Plan has no UI Design child page: its single page carries that role as a section, per
+[Required Documents](../repo-governance/conventions/structure/plans/002-required-documents.md). Existing plans are not
+judged on the UI Design page's shape until they move, as
+[Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page) says.
 
 ## Distinguish Blocking From Not
 

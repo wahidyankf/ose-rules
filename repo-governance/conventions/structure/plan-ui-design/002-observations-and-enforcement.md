@@ -21,11 +21,12 @@ when_to_use: >-
 ## Violated
 
 - The design lives in a section or supporting page of the TRD or the PRD.
-- A plan with no interface change carries an empty UI Design page.
+- A plan that neither creates nor materially changes a user interface carries an empty UI Design page.
 - A plan carries alternative designs, a comparison of them, or a low-fidelity drawing.
 - A screen the plan creates or changes has no row in the table, or a listed row has no design.
 - A journey exists only as a sentence.
 - The screens are out of the order the user meets them, or a screen shows another state before its main state.
+- The UI Design page has child pages.
 
 ## Enforcement
 

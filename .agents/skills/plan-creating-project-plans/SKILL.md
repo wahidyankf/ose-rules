@@ -93,23 +93,25 @@ A delivery unit that changes what a README, documentation page, or specification
 [landing](../../../repo-governance/conventions/structure/plans/009-portability.md#what-landed-means) together with that
 change.
 
-## Interface Plans Draw One Complete Design
+## Plans That Change a User Interface Draw One Complete Design
 
-An interface-changing plan draws one design, directly in high fidelity, with no alternatives and no low-fidelity stage,
-per [Plan UI Design](../../../repo-governance/conventions/structure/plan-ui-design.md). Inventory the components and
-tokens already present, so they are reused; study how comparable products handle the task; and judge the design on the
-smallest device class it must serve first, since a layout that only works wide cannot be built there. Draw every screen
-the plan creates or changes, in the order the user meets them, and every user journey as a diagram. The design goes on
-the plan's UI Design page, never in a section of the TRD or the PRD.
+A plan that creates or materially changes a user interface draws one design, directly in high fidelity, with no
+alternatives and no low-fidelity stage, per
+[Plan UI Design](../../../repo-governance/conventions/structure/plan-ui-design.md). Inventory the components and tokens
+already present, so they are reused; study how comparable products handle the task; and judge the design on the smallest
+device class it must serve first, since a layout that only works wide cannot be built there. Draw every screen the plan
+creates or changes, in the order the user meets them, and every user journey as a diagram. The design goes on the plan's
+UI Design page, never in a section of the TRD or the PRD.
 
 ## The TRD States What the Result Has
 
 Wherever the plan's result has one, the TRD states it, per
 [TRD Contents](../../../repo-governance/conventions/structure/plans/020-trd-contents.md): a changed database schema,
-table by table, beside a Mermaid `erDiagram`; each added, renamed, removed, or changed API or command-line command or
-flag; each state machine, with a Mermaid `stateDiagram-v2` above two states; and, where the result has a process, a
-machine, or a network link, what happens when each one fails. Give each step that changes an interface a checkpoint that
-updates the TRD's list in the same change, so the page never trails the result.
+table by table with its columns, keys, and constraints, beside a Mermaid `erDiagram`; each added, renamed, removed, or
+changed interface (API, channel, event, agent tool, command, or flag); each state machine, with a Mermaid
+`stateDiagram-v2` above two states; and, where the result has a process, a machine, or a network link, what happens when
+each one fails. Give each step that changes an interface a checkpoint that updates the TRD's list in the same change, so
+the page never trails the result.
 
 ## Behaviour Changes Show the Test Failing First
 

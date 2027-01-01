@@ -34,8 +34,8 @@ the same change.
 
 - **Followed:** every interface the plan adds, renames, removes, or changes (API, channel, event, agent tool, command,
   flag) is on that page.
-- **Violated:** an interface the plan adds, renames, removes, or changes is missing from that page, or an endpoint or
-  command exists that the TRD does not list.
+- **Violated:** an interface the plan adds, renames, removes, or changes (API, channel, event, agent tool, command, or
+  flag) is missing from that page.
 
 An interface is a contract with its callers; a change that is not written down is found by the caller when it breaks.
 
