@@ -70,11 +70,11 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 5. every decision the plan relies on is applied in its pages, so an executor invents no policy;
 6. every checkpoint carries a **Deterministic proof** and is **Execution-tier executable**, per
    [Delivery Contract](../../conventions/structure/plans/004-delivery-contract.md); either breach is `HIGH`;
-7. the UI Design page, where the plan has one, is complete: every screen the plan creates or changes, as its acceptance
-   criteria or File Impact name it, has a row; each row has its design at each listed viewport, with its main and
-   layout-changing states; and each screen-naming criterion is in a journey diagram, per
-   [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing row, design, or journey
-   is blocking, rated `HIGH`;
+7. unless an existing plan is still exempt, the UI Design page, where the plan has one, is complete: every screen the
+   plan creates or changes, as its acceptance criteria or File Impact name it, has a row; each row has its design at
+   each listed viewport, with its main and layout-changing states; and each screen-naming criterion is in a journey
+   diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing row,
+   design, or journey is blocking, rated `HIGH`;
 8. the TRD states every part that [TRD Contents](../../conventions/structure/plans/020-trd-contents.md) names and the
    result has (schema, interfaces, state machines, failure behaviour); each one the TRD does not state is a blocking
    finding, rated `HIGH`; and

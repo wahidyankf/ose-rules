@@ -86,8 +86,9 @@ and failure parts. A missing row, screen design, or journey, and a missing TRD p
 finding rated `HIGH`; every other violation is a finding naming the page.
 
 A Bug-Fix Plan has no UI Design child page: its single page carries that role as a section, per
-[Required Documents](../repo-governance/conventions/structure/plans/002-required-documents.md). Existing plans are not
-judged on the UI Design page's shape until they move, as
+[Required Documents](../repo-governance/conventions/structure/plans/002-required-documents.md). An existing plan moves
+when its PRD, design, or Delivery content next changes; until then, report nothing on its UI Design page, that page's
+placement, or its completeness (rows, states, and journeys). A finished plan stays as it is, as
 [Plan UI Design](../repo-governance/conventions/structure/plan-ui-design.md#the-ui-design-page) says.
 
 ## Distinguish Blocking From Not

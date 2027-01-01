@@ -470,7 +470,7 @@
     {
       "id": "agent/plan-checker",
       "path": "agents/plan-checker.md",
-      "digest": "f669c5f3da275e5864d3ec0ddfe9c27522848a4923f879853230895cfe350be2"
+      "digest": "0ea49ad79b77d94d5c4a357f36effc55137954d9604efc685506b0945cecf456"
     },
     {
       "id": "agent/plan-execution-checker",

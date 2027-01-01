@@ -35,4 +35,5 @@ Unenforced by decision: no check in this catalog reads a wiki. Each violation ab
 complete: every screen the plan creates or changes, named by an acceptance criterion or by File Impact, has a row; every
 row has its high-fidelity design at each listed viewport, with the main state and each layout-changing state; and every
 acceptance criterion that names a screen is in at least one journey diagram. A missing row, screen design, or journey is
-a blocking finding, rated `HIGH`, so a plan is not judged piece by piece.
+a blocking finding, rated `HIGH`, so a plan is not judged piece by piece. An existing plan is exempt until it moves, as
+[Plan UI Design](../plan-ui-design.md#the-ui-design-page) says.
