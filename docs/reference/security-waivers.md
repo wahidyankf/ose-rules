@@ -212,6 +212,40 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
 - **Re-check:** move to the first release that patches the two open advisories.
 - **Applied by:** implementation agent, delivery unit DU-24, on 2026-12-25.
 
+## Waiver: js-yaml and @isaacs/nonrecursive-glob-match (audit fix, 2027-01-01)
+
+- **Packages and pins:** js-yaml 4.3.3, released 2026-12-06, and @isaacs/nonrecursive-glob-match 1.1.11, released
+  2026-12-25. Both are transitive dependencies. The overrides in `pnpm-workspace.yaml` replace js-yaml 4.3.2 and
+  @isaacs/nonrecursive-glob-match 1.1.9.
+- **Advisories cleared:**
+
+| Advisory            | Package                         | Severity (GitHub) | Published  | Affected range   | Patched |
+| ------------------- | ------------------------------- | ----------------- | ---------- | ---------------- | ------- |
+| GHSA-2xrw-5p2q-h55j | js-yaml                         | high              | 2026-12-30 | >=4.0.0 <4.3.3   | 4.3.3   |
+| GHSA-69rp-mmxg-f33g | @isaacs/nonrecursive-glob-match | medium            | 2026-12-31 | >=1.0.1 <=1.1.10 | 1.1.11  |
+
+- **Path:** Path C, the security-override waiver. No clean release of either package is both past the 60-day soak and
+  free of these advisories. The pins are the newest patched releases that pass the seven-day floor of
+  `minimumReleaseAge` on 2027-01-01. js-yaml 4.3.3 is the newest 4.x release. For @isaacs/nonrecursive-glob-match,
+  1.1.13 passes the floor from 2027-01-01T17:58Z and 1.1.14 from 2027-01-04T22:05Z; move to the newest eligible patch
+  then (minimatch 11.0.25 needs 1.1.13 or later).
+- **Clearance:** the GitHub Advisory Database lists no advisory for js-yaml 4.3.3 or @isaacs/nonrecursive-glob-match
+  1.1.11 as of 2027-01-01.
+- **Applied by:** agent-applied by the implementation agent (swe-developer), audit fix, on 2027-01-01.
+
+## Pending Audit Fixes: glob and minimatch
+
+- **glob 14.0.9 (pinned):** two advisories. GHSA-ph72-6qx5-m2gq (medium, published 2026-12-30, affected <=15.0.4,
+  patched 15.0.5) and GHSA-w4g8-mp59-hhc3 (low, published 2026-12-31, affected <15.0.14, patched 15.0.14). The patched
+  glob 15.0.14 was released 2026-12-25T21:52Z and passes the seven-day floor at 2027-01-01T21:52Z. Glob 15.0.5 was
+  released 2026-12-14 and clears only the medium advisory, so it is not taken as an interim pin. The move is a major
+  line change (14 to 15), verified by the c8 coverage gate on CI.
+- **minimatch 11.0.13 (pinned):** three advisories. GHSA-69rp-mmxg-f33g (medium, patched 11.0.23), GHSA-x3pc-7mcg-p4r2
+  (medium, patched 11.0.14), and GHSA-p9q2-3w37-w9wr (medium, published 2026-12-30, patched 11.0.25). minimatch 11.0.25
+  was released 2026-12-25T21:29Z and passes the seven-day floor at 2027-01-01T21:29Z. It needs
+  @isaacs/nonrecursive-glob-match ^1.1.13, eligible from 2027-01-01T17:58Z. Until then the pnpm floor refuses it.
+- **Status:** both stay open on this branch. Nothing is waived for them; the pins are unchanged until the floor passes.
+
 ## Open Points
 
 1. **Two CPython advisories stay open on 3.14.11.** No published release patches them; see Waiver: CPython.
@@ -220,3 +254,6 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
    version that patches the advisories, while the settled decision keeps 13.0.0 and 1.45.2. The owner decides whether a
    follow-up bump moves them.
 3. **The uv pin differs from the plan**, for the reason in the uv section above.
+4. **glob and minimatch wait for the seven-day floor.** Both audit fixes are listed under Pending Audit Fixes: glob
+   15.0.14 from 2027-01-01T21:52Z, minimatch 11.0.25 from 2027-01-01T21:29Z, with @isaacs/nonrecursive-glob-match 1.1.13
+   from 2027-01-01T17:58Z.
