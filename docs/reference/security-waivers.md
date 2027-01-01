@@ -239,9 +239,9 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
 
 ## Waiver: js-yaml and @isaacs/nonrecursive-glob-match (audit fix, 2027-01-01)
 
-- **Packages and pins:** js-yaml 4.3.3, released 2026-12-06, and @isaacs/nonrecursive-glob-match 1.1.11, released
-  2026-12-25. Both are transitive dependencies. The overrides in `pnpm-workspace.yaml` replace js-yaml 4.3.2 and
-  @isaacs/nonrecursive-glob-match 1.1.9.
+- **Packages and pins:** js-yaml 4.3.3, released 2026-12-06, and @isaacs/nonrecursive-glob-match 1.1.13, released
+  2026-12-25. Both are transitive dependencies. An override in `pnpm-workspace.yaml` replaces js-yaml 4.3.2.
+  @isaacs/nonrecursive-glob-match has no override: minimatch 11.0.26 requires `^1.1.13`, and the lockfile holds 1.1.13.
 - **Advisories cleared:**
 
 | Advisory            | Package                         | Severity (GitHub) | Published  | Affected range   | Patched |
@@ -250,14 +250,14 @@ both the soak path and vulnerability clearance, so the pin is under the waiver b
 | GHSA-69rp-mmxg-f33g | @isaacs/nonrecursive-glob-match | medium            | 2026-12-31 | >=1.0.1 <=1.1.10 | 1.1.11  |
 
 - **Path:** Path C, the security-override waiver. No clean release of either package is both past the 60-day soak and
-  free of these advisories. The pins are the newest patched releases that pass the seven-day floor of
-  `minimumReleaseAge` on 2027-01-01. js-yaml 4.3.3 is the newest 4.x release. For @isaacs/nonrecursive-glob-match,
-  1.1.13 passes the floor from 2027-01-01T17:58Z and 1.1.14 from 2027-01-04T22:05Z.
-- **Later the same day:** minimatch 11.0.26 requires @isaacs/nonrecursive-glob-match `^1.1.13`, so the lockfile now
-  holds 1.1.13 (released 2026-12-25) through that range. Nothing requests a version below 1.1.11, so its override was
-  removed. The database also lists no advisory for 1.1.13. js-yaml is unchanged.
+  free of these advisories. Each pin was the newest patched release past the seven-day floor of `minimumReleaseAge` on
+  2027-01-01. js-yaml 4.3.3 is the newest 4.x release. @isaacs/nonrecursive-glob-match 1.1.14 passes the floor from
+  2027-01-04T22:05Z.
+- **History:** the first step of this audit fix pinned @isaacs/nonrecursive-glob-match 1.1.11 by override, replacing
+  1.1.9, before 1.1.13 passed the floor. The minimatch fix later that day raised it to 1.1.13 and the override was
+  removed.
 - **Clearance:** the GitHub Advisory Database lists no advisory for js-yaml 4.3.3 or @isaacs/nonrecursive-glob-match
-  1.1.11 as of 2027-01-01.
+  1.1.13 as of 2027-01-01.
 - **Applied by:** agent-applied by the implementation agent (swe-developer), audit fix, on 2027-01-01.
 
 ## Open Points
