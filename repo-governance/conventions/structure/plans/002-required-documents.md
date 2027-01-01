@@ -23,7 +23,7 @@ sections.
 | main page | an overview only, as below                                                                  |
 | BRD       | the business goal, the roles it serves, the outcomes, the non-goals, the business risks     |
 | PRD       | personas, user stories, acceptance criteria, product scope, product risks                   |
-| UI Design | the interface design, only where the plan changes an interface                              |
+| UI Design | the interface design, only where the plan creates or materially changes a user interface    |
 | TRD       | how it will be built, per [Technical Shape](003-technical-shape-and-companions.md)          |
 | Delivery  | phases, waves, and steps with their criteria, checkpoints with proof, and the execution DAG |
 

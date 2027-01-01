@@ -65,7 +65,9 @@ The pages around it keep their own parts:
 - **Main page.** It shows at least one high-fidelity asset of the design and links the UI Design page, so the direction
   is visible before the design is read.
 
-An existing plan whose design sits under the TRD is moved to this shape when it is next changed, not before.
+An existing plan whose design sits under the TRD, or whose design draws alternatives, is moved to this shape when its
+PRD, design, or Delivery content is next changed. A change to its status, Learnings, or execution record does not count.
+A finished plan, at `Status: Done`, stays as it is. Until then, the checker does not raise the old shape.
 
 What shows these rules followed or violated, and how they are enforced, is in
 [Observations and Enforcement](plan-ui-design/002-observations-and-enforcement.md).

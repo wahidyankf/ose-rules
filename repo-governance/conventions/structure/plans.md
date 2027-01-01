@@ -46,8 +46,8 @@ decision: no check in this catalog reads a wiki.
 
 A PP is a main page that holds only an overview, plus the BRD, PRD, TRD, and Delivery child pages that
 [Required Documents](plans/002-required-documents.md) names, and a UI Design page between the PRD and the TRD when the
-plan changes an interface. A [Bug-Fix Plan](plans/019-bug-fix-plan.md) is one page. Its id, title, and status follow
-[Identifier and Status](plans/006-identifier-and-status.md).
+plan creates or materially changes a user interface. A [Bug-Fix Plan](plans/019-bug-fix-plan.md) is one page. Its id,
+title, and status follow [Identifier and Status](plans/006-identifier-and-status.md).
 
 ## Permitted Content
 

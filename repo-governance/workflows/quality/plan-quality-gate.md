@@ -70,14 +70,14 @@ reads the PP at the revision [Revisions](../../conventions/structure/plans/012-r
 5. every decision the plan relies on is applied in its pages, so an executor invents no policy;
 6. every checkpoint carries a **Deterministic proof** and is **Execution-tier executable**, per
    [Delivery Contract](../../conventions/structure/plans/004-delivery-contract.md); either breach is `HIGH`;
-7. the UI Design page, where the plan has one, is complete: every row of its routes, states, and viewports table has its
-   high-fidelity design at each listed viewport, and every acceptance criterion that names a screen is in at least one
-   journey diagram, per [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing
-   screen design or journey is a blocking finding, rated `HIGH`;
-8. the TRD states, wherever the plan's result has one, the schema with its diagram, the interfaces and commands, the
-   state machines, and the failure behaviour of each link, process, and machine, per
-   [TRD Contents](../../conventions/structure/plans/020-trd-contents.md); each one the result has and the TRD does not
-   state is a blocking finding, rated `HIGH`; and
+7. the UI Design page, where the plan has one, is complete: every screen the plan creates or changes, as its acceptance
+   criteria or File Impact name it, has a row; each row has its design at each listed viewport, with its main and
+   layout-changing states; and each screen-naming criterion is in a journey diagram, per
+   [Plan UI Design](../../conventions/structure/plan-ui-design.md#the-ui-design-page); a missing row, design, or journey
+   is blocking, rated `HIGH`;
+8. the TRD states every part that [TRD Contents](../../conventions/structure/plans/020-trd-contents.md) names and the
+   result has (schema, interfaces, state machines, failure behaviour); each one the TRD does not state is a blocking
+   finding, rated `HIGH`; and
 9. no page or local file's Notes records a check of the plan, per
    [Check Records](../../conventions/structure/plans/022-check-records.md); each such record is a `HIGH` finding naming
    the page, except on a finished earlier plan.
